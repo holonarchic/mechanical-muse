@@ -6,7 +6,7 @@ A standalone engine for writing long fiction with language models: like SillyTav
 |---|---|
 | [SPEC.md](SPEC.md) | What it is and why it is built this way (v1.1, minimal; the engine still implements v1.0, see [docs/CUT-LIST.md](docs/CUT-LIST.md)) |
 | [GOAL.md](GOAL.md) | The test it must pass |
-| [requirements.xlsx](requirements.xlsx) | Past test results (they describe v0.2) |
+| [docs/archive/requirements.xlsx](docs/archive/requirements.xlsx) | Past test results (they describe v0.2) |
 
 ## Project alignment
 
