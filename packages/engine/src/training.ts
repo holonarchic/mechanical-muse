@@ -70,6 +70,13 @@ const shuffle = <T>(list: T[]): T[] => {
  * Training for one profile (SPEC §8). Everything lives in <profile>/training/: the
  * scene prompts, every round with every draft, and the log of every packet. Nothing is overwritten, so no good version is lost.
  */
+const DIALOGUE_LINES = 30
+
+/** Lines inside quotation marks, in order, at most `max`. */
+export function spokenLines(text: string, max: number): string[] {
+  return [...text.matchAll(/"([^"\n]{2,300})"|“([^”\n]{2,300})”|「([^」\n]{2,300})」/g)].map((m) => (m[1] ?? m[2] ?? m[3]).trim()).filter(Boolean).slice(0, max)
+}
+
 export class Trainer {
   readonly lib: Library
   readonly ref: string
@@ -158,6 +165,21 @@ export class Trainer {
     const own = ctx.items.filter((i) => !i.fixed && i.for.includes('writer'))
     if (!own.length) return []
     return [{ name: 'standard', source: `rules of ${this.ref}`, text: own.map((i) => `- ${i.text}`).join('\n') }]
+  }
+
+  /**
+   * The reference's spoken lines next to the drafts', so the evaluator hears how people talk
+   * in each: voice is what the drafts miss most, and it is easiest to judge line by line.
+   */
+  #dialogue(ctx: ContextSet, turn: number, drafts: string[]): Input[] {
+    const ref = this.reference(ctx)
+    if (!ref || ref.kind === 'guideline') return []
+    const passages = spread(referencePassages(ref, ctx.settings.training.evaluatorPassageWords), ctx.settings.training.evaluatorPassages, turn)
+    const book = spokenLines(passages.join('\n'), DIALOGUE_LINES)
+    const ours = spokenLines(drafts.join('\n'), DIALOGUE_LINES)
+    if (book.length < 3 || ours.length < 3) return []
+    const list = (l: string[]) => l.map((x) => `- ${x}`).join('\n')
+    return [{ name: 'dialogue', source: 'spoken lines, side by side', text: `In the reference:\n${list(book)}\n\nIn the drafts:\n${list(ours)}` }]
   }
 
   /** Automatic rounds need something to measure against. */
@@ -404,6 +426,7 @@ export class Trainer {
           ...(steered ? [{ name: 'comments', source: 'user comments', text: r.comments.map((c) => `- ${c.scene}${c.quote ? ` "${c.quote}"` : ''}: ${c.text}`).join('\n') }] : []),
           ...(r.question ? [{ name: 'answers', source: 'user answers', text: `You asked: ${r.question}\n${r.answers.map((a) => `The user answered: ${a}`).join('\n')}` }] : []),
           ...drafts.map((d) => ({ name: 'drafts', source: `draft ${d.id}`, text: `Scene prompt: ${this.prompt(d.id).text}\n\n${d.text}` })),
+          ...this.#dialogue(ctx, n, drafts.map((d) => d.text)),
         ],
       },
       { logDir: this.logDir },

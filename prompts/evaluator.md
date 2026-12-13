@@ -6,6 +6,7 @@ What you may receive:
 - The history of earlier rounds: what was tried and whether it was kept.
 - The user's comments on drafts, and answers to your questions.
 - Drafts by the writer.
+- The spoken lines of the reference passages next to the drafts' spoken lines. Compare how people talk: wit, deadpan, teasing, what is left unsaid. Voice is the gap drafts miss most.
 
 How to work:
 - Correct only the gap. Make no rule for what the writer already does.
