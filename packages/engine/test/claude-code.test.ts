@@ -1,0 +1,76 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { budgetFor, hostFactory } from '../src/app.ts'
+import { ClaudeCodeClient, parseReply, transcript } from '../src/claude-code.ts'
+import { type Experiment, runExperiment } from '../src/experiment.ts'
+import { Limiter } from '../src/limits.ts'
+import { noUsage } from '../src/limits.ts'
+import { fakeDeepSeek } from './fake-deepseek.ts'
+import { BOOK, tempLibrary } from './helpers.ts'
+
+const FAKE = [process.execPath, join(import.meta.dirname, 'fake-claude.ts')]
+const limiter = () => new Limiter({ maxCalls: 12, deadlineMs: 20_000, maxTokensPerCall: 4000 })
+
+test('a reply with a <tool_calls> block becomes tool calls; a broken block is reported back to the agent', () => {
+  const r = parseReply('Reading first.\n<tool_calls>[{"name": "read_story_file", "arguments": {"path": "a.md"}}]</tool_calls>', noUsage())
+  assert.equal(r.finishReason, 'tool_calls')
+  assert.equal(r.message.content, 'Reading first.')
+  assert.deepEqual(r.message.tool_calls?.map((c) => [c.function.name, JSON.parse(c.function.arguments)]), [['read_story_file', { path: 'a.md' }]])
+  const bad = parseReply('<tool_calls>[{"name": oops}]</tool_calls>', noUsage())
+  assert.match(bad.message.tool_calls![0].function.name, /unreadable <tool_calls> block/)
+  assert.equal(parseReply('Just prose.', noUsage()).finishReason, 'stop')
+  // Later turns replay the whole exchange.
+  const t = transcript([
+    { role: 'system', content: 'S' },
+    { role: 'user', content: 'U' },
+    { role: 'assistant', content: null, tool_calls: r.message.tool_calls },
+    { role: 'tool', tool_call_id: r.message.tool_calls![0].id, content: 'file text' },
+  ])
+  assert.match(t, /<user>\nU\n<\/user>[\s\S]*<tool_calls>\[\{"name":"read_story_file"[\s\S]*<tool_result id="call_\d+">\nfile text/)
+  assert.equal(transcript([{ role: 'system', content: 'S' }, { role: 'user', content: 'U' }]), 'U')
+})
+
+test('a signed-out Claude Code stops the run at once with a clear message', async () => {
+  process.env.FAKE_CLAUDE_FAIL = 'auth'
+  try {
+    const c = new ClaudeCodeClient({ limiter: limiter(), command: FAKE, retryDelayMs: 1 })
+    await assert.rejects(c.chat({ model: 'cli:haiku', effort: 'low', maxTokens: 100, messages: [{ role: 'user', content: 'hi' }] }), /sign in/)
+    assert.equal(c.limiter.total.calls, 1)
+  } finally {
+    delete process.env.FAKE_CLAUDE_FAIL
+  }
+})
+
+test('with cli:haiku, the whole GOAL run goes through Claude Code, with no key and nothing charged', async (t) => {
+  const lib = tempLibrary()
+  const fake = await fakeDeepSeek()
+  t.after(fake.close)
+  const log = join(mkdtempSync(join(tmpdir(), 'muse-cc-log-')), 'calls.jsonl')
+  process.env.FAKE_DEEPSEEK_URL = fake.url
+  process.env.FAKE_CLAUDE_LOG = log
+  t.after(() => {
+    delete process.env.FAKE_DEEPSEEK_URL
+    delete process.env.FAKE_CLAUDE_LOG
+  })
+  const factory = hostFactory(lib.root, { model: 'cli:haiku', claudeCommand: FAKE, retryDelayMs: 1 })
+  lib.addReference('book', BOOK, { kind: 'text', exclude: [1] })
+  lib.createProfile('style', { reference: 'book' })
+  const x: Experiment = { name: 'harbor', reference: 'book', premise: 'Mara cannot count.', benchmark: 1, profile: 'style', scenes: 2, training: { rounds: 0, budget: 0 } }
+  const r = await runExperiment(lib, factory, x, 1, () => {})
+  assert.deepEqual(r.scenes, ['ch01/s01', 'ch01/s02'])
+  assert.equal(r.model, 'cli:haiku')
+  const calls = readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { args: string[]; input: string })
+  assert.ok(calls.length > 10)
+  for (const c of calls) {
+    // Haiku, none of Claude Code's own tools, settings or MCP servers.
+    assert.equal(c.args[c.args.indexOf('--model') + 1], 'haiku')
+    assert.equal(c.args[c.args.indexOf('--tools') + 1], '')
+    assert.ok(c.args.includes('--strict-mcp-config') && c.args.includes('--no-session-persistence'))
+  }
+  // The curator's tool calls went out and their results came back in later calls.
+  assert.ok(calls.some((c) => /<tool_result id=/.test(c.input)))
+  assert.equal(budgetFor(lib.root).state().spent, 0)
+})

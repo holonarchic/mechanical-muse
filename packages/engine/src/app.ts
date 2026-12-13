@@ -4,6 +4,7 @@ import { parseEnv } from 'node:util'
 import { REPO_ROOT } from '../../core/src/index.ts'
 import { Budget } from './budget.ts'
 import { AnthropicClient } from './anthropic.ts'
+import { CLI_PREFIX, ClaudeCodeClient } from './claude-code.ts'
 import { type ChatReply, type ChatRequest, DeepSeekClient, type ModelClient } from './client.ts'
 import { Limiter } from './limits.ts'
 import type { Host } from './run.ts'
@@ -40,8 +41,9 @@ export function apiKey(): string {
 }
 
 /**
- * A model that stands in for every agent's own, e.g. claude-haiku-5-5 for development and
- * plumbing checks: MUSE_MODEL in the environment or the repo's .env. Unset: each agent's setting.
+ * A model that stands in for every agent's own, for development and plumbing checks:
+ * cli:haiku (Claude Code on this computer, on the user's plan, no key) or claude-haiku-5-5 (the API).
+ * MUSE_MODEL in the environment or the repo's .env. Unset: each agent's setting.
  */
 export function modelOverride(): string | undefined {
   return process.env.MUSE_MODEL || envFile().MUSE_MODEL || undefined
@@ -49,21 +51,24 @@ export function modelOverride(): string | undefined {
 
 export const isClaude = (model: string) => model.startsWith('claude-')
 
+type Provider = 'deepseek' | 'anthropic' | 'claude-code'
+export const providerOf = (model: string): Provider => (model.startsWith(CLI_PREFIX) ? 'claude-code' : isClaude(model) ? 'anthropic' : 'deepseek')
+
 /** Sends each request to the provider its model belongs to. Each provider's client is made on first use. */
 class Router implements ModelClient {
   readonly limiter: Limiter
-  readonly #make: (claude: boolean) => ModelClient
-  readonly #clients = new Map<boolean, ModelClient>()
+  readonly #make: (provider: Provider) => ModelClient
+  readonly #clients = new Map<Provider, ModelClient>()
 
-  constructor(limiter: Limiter, make: (claude: boolean) => ModelClient) {
+  constructor(limiter: Limiter, make: (provider: Provider) => ModelClient) {
     this.limiter = limiter
     this.#make = make
   }
 
   chat(req: ChatRequest, onText?: (piece: string) => void): Promise<ChatReply> {
-    const claude = isClaude(req.model)
-    let c = this.#clients.get(claude)
-    if (!c) this.#clients.set(claude, (c = this.#make(claude)))
+    const provider = providerOf(req.model)
+    let c = this.#clients.get(provider)
+    if (!c) this.#clients.set(provider, (c = this.#make(provider)))
     return c.chat(req, onText)
   }
 }
@@ -77,6 +82,8 @@ export interface HostOptions {
   /** Tests only: fake APIs on this computer. */
   baseUrl?: string
   anthropicBaseUrl?: string
+  /** Tests only: a fake Claude Code. */
+  claudeCommand?: string[]
   retryDelayMs?: number
 }
 
@@ -89,8 +96,9 @@ export function hostFactory(workspace: string, o: HostOptions): HostFactory {
     const maxTokensPerCall = Math.max(...Object.values(settings.agents).map((a) => a.maxOutput))
     const limiter = new Limiter({ maxCalls: settings.limits.maxCalls, deadlineMs: settings.limits.minutes * 60_000, maxTokensPerCall })
     const common = { limiter, budget: budgetFor(workspace, log), log, retryDelayMs: o.retryDelayMs }
-    const client = new Router(limiter, (claude) => {
-      if (claude) {
+    const client = new Router(limiter, (provider) => {
+      if (provider === 'claude-code') return new ClaudeCodeClient({ ...common, command: o.claudeCommand })
+      if (provider === 'anthropic') {
         if (!o.anthropicKey && !o.anthropicBaseUrl) throw new Error('ANTHROPIC_API_KEY is missing from .env')
         return new AnthropicClient({ ...common, apiKey: o.anthropicKey ?? '', baseUrl: o.anthropicBaseUrl })
       }

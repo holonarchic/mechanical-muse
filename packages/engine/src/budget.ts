@@ -100,7 +100,8 @@ export class Budget {
   /** After each call, with what the provider reported. */
   charge(model: string, u: Usage): number {
     const s = this.state()
-    const p = s.prices[model] ?? s.prices.default ?? DEFAULT_PRICES
+    // cli: models run through Claude Code on the user's plan: nothing per token.
+    const p = s.prices[model] ?? (model.startsWith('cli:') ? { input: 0, cached: 0, output: 0 } : (s.prices.default ?? DEFAULT_PRICES))
     const cost = (u.input * p.input + u.cacheRead * p.cached + u.output * p.output) / 1e6
     const next = { ...s, spent: s.spent + cost, calls: s.calls + 1 }
     this.#save(next)
