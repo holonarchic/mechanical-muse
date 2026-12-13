@@ -1,0 +1,61 @@
+writer · round 3 · p07 · before · ~2134 of 16000 tokens · packet 92aa32577ad8
+writer · round 3 · p08 · before · ~2130 of 16000 tokens · packet 23535a71f7b0
+writer · round 3 · p09 · before · ~2145 of 16000 tokens · packet 531d7f0bbb03
+evaluator · round 3 · proposals · ~6432 of 40000 tokens · packet d87abf302e1e
+writer · round 3 · p07 · after · ~2824 of 16000 tokens · packet 8bf3385782e2
+writer · round 3 · p08 · after · ~2820 of 16000 tokens · packet c5e3357713a4
+writer · round 3 · p09 · after · ~2835 of 16000 tokens · packet 7a0f62cd0c3e
+comparer · round 3 · p07 · first order · ~4205 of 30000 tokens · packet 0d079830e11d
+comparer · round 3 · p07 · second order · ~4205 of 30000 tokens · packet 0d494c707c8d
+comparer · round 3 · p08 · first order · ~4190 of 30000 tokens · packet f020d722492c
+comparer · round 3 · p08 · second order · ~4190 of 30000 tokens · packet 4553e4edf4c5
+comparer · round 3 · p09 · first order · ~4002 of 30000 tokens · packet 5d7454c96a09
+comparer · round 3 · p09 · second order · ~4002 of 30000 tokens · packet 0e024ed438d4
+Round 3: dropped (the new version won 0 of 3; needed 2)
+writer · round 4 · p01 · before · ~2198 of 16000 tokens · packet ef8ed9b5a811
+writer · round 4 · p02 · before · ~2185 of 16000 tokens · packet 992acdc53a5b
+writer · round 4 · p03 · before · ~2186 of 16000 tokens · packet 0cc265a8c30f
+evaluator · round 4 · proposals · ~6647 of 40000 tokens · packet f763f9559a90
+  evaluator's answer was rejected: an example's "before" must be copied word for word from the writer's drafts: "and every thirty seconds a voice boomed check, check like the school itself had something to say."
+evaluator · round 4 · proposals · ~7601 of 40000 tokens · packet 8a4cc4768f3e
+writer · round 4 · p01 · after · ~2809 of 16000 tokens · packet 7d2182c609ce
+writer · round 4 · p02 · after · ~2796 of 16000 tokens · packet 4374b642f00f
+writer · round 4 · p03 · after · ~2797 of 16000 tokens · packet ba45eef82d49
+comparer · round 4 · p01 · first order · ~4073 of 30000 tokens · packet e74e1e9231ba
+comparer · round 4 · p01 · second order · ~4073 of 30000 tokens · packet b086ca18e3b3
+comparer · round 4 · p02 · first order · ~4350 of 30000 tokens · packet 3eb72f7c787f
+comparer · round 4 · p02 · second order · ~4350 of 30000 tokens · packet fbfd8c7a7c0b
+comparer · round 4 · p03 · first order · ~4124 of 30000 tokens · packet 49ad9e808a0b
+comparer · round 4 · p03 · second order · ~4124 of 30000 tokens · packet e03d9486e78d
+Round 4: dropped (the new version won 1 of 3; needed 2)
+writer · round 5 · p04 · before · ~2152 of 16000 tokens · packet 59220e352504
+writer · round 5 · p05 · before · ~2136 of 16000 tokens · packet 5ae77f8c41f0
+writer · round 5 · p06 · before · ~2152 of 16000 tokens · packet 24111ad3df84
+evaluator · round 5 · proposals · ~7080 of 40000 tokens · packet b4dda9d5163c
+writer · round 5 · p04 · after · ~2971 of 16000 tokens · packet a4e033eeb941
+writer · round 5 · p05 · after · ~2955 of 16000 tokens · packet 0bbf3b9b4a92
+writer · round 5 · p06 · after · ~2971 of 16000 tokens · packet 0164c76a68c7
+comparer · round 5 · p04 · first order · ~4358 of 30000 tokens · packet ea99c3c4b6e4
+comparer · round 5 · p04 · second order · ~4358 of 30000 tokens · packet f9ee3dc50ce4
+comparer · round 5 · p05 · first order · ~4198 of 30000 tokens · packet f9de3d181ca8
+comparer · round 5 · p05 · second order · ~4198 of 30000 tokens · packet 3257c7974e78
+comparer · round 5 · p06 · first order · ~4216 of 30000 tokens · packet c603fcd864b6
+comparer · round 5 · p06 · second order · ~4216 of 30000 tokens · packet 62e3b634254d
+Round 5: kept (the new version won 2 of 3; needed 2)
+writer · round 6 · p07 · before · ~2888 of 16000 tokens · packet 71fcd6d3f51b
+writer · round 6 · p08 · before · ~2884 of 16000 tokens · packet d195cbb4a412
+writer · round 6 · p09 · before · ~2899 of 16000 tokens · packet c80aeb6397c3
+evaluator · round 6 · proposals · ~7904 of 40000 tokens · packet 740f5a2b77fa
+writer · round 6 · p07 · after · ~3359 of 16000 tokens · packet c90b33769e03
+writer · round 6 · p08 · after · ~3355 of 16000 tokens · packet cfa9ab640972
+writer · round 6 · p09 · after · ~3370 of 16000 tokens · packet 09de33b83801
+comparer · round 6 · p07 · first order · ~4390 of 30000 tokens · packet a32bebc9eb36
+comparer · round 6 · p07 · second order · ~4390 of 30000 tokens · packet 06f40bf84ac8
+comparer · round 6 · p08 · first order · ~3985 of 30000 tokens · packet 9f97e2feaf89
+comparer · round 6 · p08 · second order · ~3985 of 30000 tokens · packet 2acfd343a63c
+comparer · round 6 · p09 · first order · ~4186 of 30000 tokens · packet c299192f0e66
+comparer · round 6 · p09 · second order · ~4186 of 30000 tokens · packet c5d896dc398c
+Round 6: dropped (the new version won 1 of 3; needed 2)
+Optimize stopped: its budget cap of $0.10 was reached ($0.1306 spent)
+Stopped: its budget cap of $0.10 was reached; spent $0.1306
+EXIT=0

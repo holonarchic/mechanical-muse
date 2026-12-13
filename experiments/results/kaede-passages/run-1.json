@@ -1,0 +1,24 @@
+{
+  "run": 1,
+  "work": "kaede-passages-run-1",
+  "profiles": "407eed60c203",
+  "training": "none",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05"
+  ],
+  "words": 6798,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.4263775208843136,
+  "longestSharedRun": {
+    "words": 11,
+    "run": "give up immediately and go to bed that's what i thought"
+  },
+  "flags": 23,
+  "spent": 0.2464991160000004,
+  "at": "2026-12-13T10:13:54.142Z",
+  "stopped": "state/key-facts.md cannot be written: ERROR state/key-facts.md  state/key-facts.md is ~1519 tokens; the limit is 1500 (over by ~19, about 76 characters). Rewrite it to fit: compress, drop what is no longer current, or move resolved material to an archive file. Do not truncate mid-entry."
+}

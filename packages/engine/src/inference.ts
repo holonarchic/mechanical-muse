@@ -517,6 +517,8 @@ export class Reader {
     for (let i = 0; o.scenes === undefined || i < o.scenes; i++) {
       await this.background
       let next = this.nextScene(i === 0 && o.newChapter)
+      // The chapter asked for is written: the outline running out after it is not this run's business.
+      if (!next && o.scenes === undefined && done.length) break
       if (!next) {
         const change = await this.ask({ note: 'Write the next act.', nextAct: true })
         this.#flag(this.scenes().at(-1) ?? 'ch01/s01', `the outline ran out; the next act is proposed as ${change.id}`)
