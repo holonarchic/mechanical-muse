@@ -48,7 +48,7 @@ Training (SPEC §8)
   train discard <ref> <round>
   train auto <ref> [--rounds=5]           PAID: automatic training until two rounds in a row win nothing
   train prune <ref> [--auto]              PAID: test each own item by taking it out
-  optimize <ref> [--rounds=6] [--budget=0.5]   PAID: Optimize on demand (SPEC §8): untested items first, then edit rounds
+  optimize <ref> [--rounds=6] [--budget=0.5] [--patience=2]   PAID: Optimize on demand (SPEC §8): untested items first, then edit rounds
 
 World & style (SPEC §6)
   start <work> --note="..." [--from-reference]          PAID: the curator proposes the outline, first act and starting state
@@ -263,7 +263,7 @@ async function main(argv: string[]) {
     case 'optimize': {
       const ref = need(sub, 'profile or works/<name>')
       const t = trainer(ref)
-      const r = await optimize(t, { maxRounds: flag('rounds') ? Number(flag('rounds')) : undefined, budget: flag('budget') ? Number(flag('budget')) : undefined })
+      const r = await optimize(t, { maxRounds: flag('rounds') ? Number(flag('rounds')) : undefined, budget: flag('budget') ? Number(flag('budget')) : undefined, patience: flag('patience') ? Number(flag('patience')) : undefined })
       return out(`${r.rounds.map((q) => `round ${q.n} (${q.kind}): ${q.tried} → ${q.result} (${q.why})`).join('\n')}\nStopped: ${r.stopped}; spent $${r.spent.toFixed(4)}`)
     }
     case 'experiment':

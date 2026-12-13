@@ -653,13 +653,14 @@ export interface OptimizeReport {
  * training.maxRounds. Edits apply only when a round is decided, so Continue uses the
  * profile as it stood when the round began, and reading goes on meanwhile.
  */
-export async function optimize(t: Trainer, o: { maxRounds?: number; budget?: number } = {}): Promise<OptimizeReport> {
+export async function optimize(t: Trainer, o: { maxRounds?: number; budget?: number; patience?: number } = {}): Promise<OptimizeReport> {
   const ctx = t.context()
   if (!t.canRunAutomatic(ctx)) throw new Error(`${t.ref} has no reference and no rules of its own to measure against: run steered rounds instead`)
   const budget = budgetFor(t.lib.root)
   const start = budget.state().spent
   const cap = o.budget ?? ctx.settings.training.budget
   const max = o.maxRounds ?? ctx.settings.training.maxRounds
+  const patience = Math.max(1, o.patience ?? ctx.settings.training.patience)
   const spent = () => budget.state().spent - start
   const report: OptimizeReport = { rounds: [], spent: 0, stopped: '' }
   const stop = (why: string) => {
@@ -680,7 +681,7 @@ export async function optimize(t: Trainer, o: { maxRounds?: number; budget?: num
     report.rounds.push({ n: r.n, kind: r.kind, tried: r.tried.map(describeEdit).join('; '), result: r.result, why: r.why })
     // A removal that goes through is a win too: the profile got simpler.
     losses = r.result === 'kept' ? 0 : losses + 1
-    if (losses >= 2) return stop('two rounds in a row won nothing')
+    if (losses >= patience) return stop(patience === 2 ? 'two rounds in a row won nothing' : `${patience} rounds in a row won nothing`)
   }
   return stop(`${max} round(s) done`)
 }
