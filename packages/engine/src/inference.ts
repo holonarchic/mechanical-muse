@@ -309,6 +309,8 @@ export class Reader {
     const passages = ctx.settings.referenceForWriter === 'passages' && ref ? spread(referencePassages(ref), ctx.settings.training.writerPassages, this.scenes().length) : []
     return [
       ...passages.map((text, i) => ({ name: 'reference', source: `${ref!.name} passage ${i + 1}`, text })),
+      // The work as a whole, as the curator described it: the writer writes in its mood, not only to the brief.
+      ...(this.story.readOr('outline/book.md').trim() ? [{ name: 'book', source: 'outline/book.md', text: this.story.read('outline/book.md') }] : []),
       ...this.lore(brief, direction),
       { name: 'recent', source: 'recent story text', text: this.recent(scene, ctx.settings.inference.recentWords) },
       { name: 'brief', source: `brief ${scene}`, text: brief },

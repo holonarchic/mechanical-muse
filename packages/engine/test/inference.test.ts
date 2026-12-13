@@ -170,3 +170,10 @@ test('spoken lines repeated across scenes are caught', () => {
   assert.deepEqual(repeatedLines('"Hold it. Don\'t open it," she said. "Fine."', ['"Hold it. Don\'t open it."']), ["Hold it. Don't open it,"])
   assert.deepEqual(repeatedLines('"Fine." "Fine."', []), [])
 })
+
+test('the writer sees the work as a whole, as the curator described it', async (t) => {
+  const { r, fake } = await reader(t)
+  r.story.write('outline/book.md', '# A harbor story\n\nWry and quick, with a cold edge.\n')
+  await r.continue()
+  assert.match(text(fake.of('writer')[0]), /Wry and quick, with a cold edge/)
+})
