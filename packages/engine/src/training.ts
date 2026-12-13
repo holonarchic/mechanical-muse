@@ -168,8 +168,8 @@ export class Trainer {
   }
 
   /**
-   * The reference's spoken lines next to the drafts', so the evaluator hears how people talk
-   * in each: voice is what the drafts miss most, and it is easiest to judge line by line.
+   * The reference's spoken lines next to the drafts', so the evaluator can compare how people
+   * talk in each. What it makes of them is its own call (GOAL.md: we never tell it what to look for).
    */
   #dialogue(ctx: ContextSet, turn: number, drafts: string[]): Input[] {
     const ref = this.reference(ctx)
