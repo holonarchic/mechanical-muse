@@ -119,3 +119,21 @@ test('notes the writer leaves to itself and repeated sentences are caught by cod
   assert.deepEqual(repeatedSentences(`${line} She waited.`, [`Earlier. ${line}`]), [line])
   assert.deepEqual(repeatedSentences('Short line. Short line.', []), [])
 })
+
+test('a take well short of the scene length goes back once; shorter repeated sentences are caught too', async (t) => {
+  let n = 0
+  const long = Array.from({ length: 80 }, (_, i) => `Mara counted boat ${i}.`).join(' ')
+  const { r, fake, lib } = await reader(t, { reply: (q) => (agentOf(q) === 'writer' ? (n++ === 0 ? 'Mara walked to the quay.' : long) : undefined) })
+  lib.updateProfile('works/tale', { settings: { inference: { sceneWords: 300 } } }, 'scene length')
+  const { take } = await r.continue()
+  assert.equal(fake.of('writer').length, 2)
+  assert.match(text(fake.of('writer')[1]), /it is 5 words; the scene should be about 300/)
+  assert.equal(take.text, long)
+  assert.deepEqual(repeatedSentences('She kept it there the whole time. She kept it there the whole time.', []), ['She kept it there the whole time.'])
+})
+
+test('without a direction, the planner cannot raise the lasting-lore flag', async (t) => {
+  const { r } = await reader(t, { reply: (q) => (agentOf(q) === 'planner' && q.messages.some((m) => m.role === 'tool') ? 'Done.\nLasting: the harbor floods' : undefined) })
+  await r.continue()
+  assert.ok(!r.flags().some((f) => /lasting lore/.test(f.what)))
+})

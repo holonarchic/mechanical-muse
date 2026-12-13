@@ -187,3 +187,15 @@ test('a proposed rule may not use a placeholder that nothing fills in', async (t
   await tr.propose(r.n)
   assert.match(text(fake.of('evaluator').at(-1)!), /uses \{\{speaker\}\}, which nothing fills in/)
 })
+
+test('the evaluator hears the reference and the drafts talk, side by side', async (t) => {
+  const talky = ['1', '"Is this seat taken?" she asked.', '"Only by my dignity," he said. "Sit anyway."', '1', '"You are very strange," she said.', '"Thank you," he said. "I practice."', '"That was not praise."']
+  const draft = '"Hello," said Mara. "Hello again," said Teo. "Goodbye," said Mara.'
+  const { lib, fake, host } = await withFake(t, { reply: (q) => (agentOf(q) === 'writer' ? draft : undefined) })
+  lib.addReference('talk', talky.join('\n'), { kind: 'text', exclude: [] })
+  lib.createProfile('voice', { reference: 'talk' })
+  await new Trainer(lib, 'voice', host('voice')).train(1)
+  const e = text(fake.of('evaluator')[0])
+  assert.match(e, /In the reference:\n- Is this seat taken\?/)
+  assert.match(e, /In the drafts:\n- Hello,/)
+})

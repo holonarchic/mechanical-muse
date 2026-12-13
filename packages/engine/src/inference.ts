@@ -17,6 +17,7 @@ import {
   renderIssues,
   resource,
   sharedRuns,
+  wordCount,
 } from '../../core/src/index.ts'
 import { type Library, type Reference, fullText, referencePassages, spread } from './library.ts'
 import type { Input } from './packet.ts'
@@ -67,10 +68,10 @@ export function notesToSelf(prose: string): string[] {
     .filter((l) => l && (/\b(TODO|FIXME)\b|\bnote to self\b|\bwriter'?s note\b|\bthat'?s a repeat\b/i.test(l) || /^\[[^\]]*\]$/.test(l) || (l.length < 60 && /(^|[.!?]\s+)(fix|rewrite|cut)( this| that)?\.?$/i.test(l))))
 }
 
-/** Sentences of 10 words or more that appear word for word earlier in this take or in earlier scenes. */
+/** Sentences of 7 words or more that appear word for word earlier in this take or in earlier scenes. */
 export function repeatedSentences(prose: string, earlier: string[]): string[] {
   const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
-  const sentences = (t: string) => t.split(/(?<=[.!?…」”"])\s+/).map((x) => x.trim()).filter((x) => x.split(/\s+/).length >= 10)
+  const sentences = (t: string) => t.split(/(?<=[.!?…」”"])\s+/).map((x) => x.trim()).filter((x) => x.split(/\s+/).length >= 7)
   const seen = new Set(earlier.flatMap(sentences).map(norm))
   const out: string[] = []
   for (const x of sentences(prose)) {
@@ -80,6 +81,9 @@ export function repeatedSentences(prose: string, earlier: string[]): string[] {
   }
   return out
 }
+
+/** A take shorter than this share of the words asked for goes back once. */
+export const SHORT_TAKE = 0.75
 
 /** Continue stops here: the outline has no scene after the last one written (SPEC §5). */
 export class OutlineEnded extends Error {
@@ -277,7 +281,7 @@ export class Reader {
     if (!brief) throw new Error('The planner finished without writing a brief')
     // A direction lasts one scene. If it reads like lasting lore, the planner says so; it never stores it.
     const lasting = res.text.match(/^Lasting:\s*(.+)$/m)?.[1]
-    if (lasting) this.#flag(scene, `your direction reads like lasting lore; to keep it, tell World & style: ${lasting.trim()}`)
+    if (lasting && direction) this.#flag(scene, `your direction reads like lasting lore; to keep it, tell World & style: ${lasting.trim()}`)
     return brief
   }
 
@@ -325,6 +329,7 @@ export class Reader {
       ...(pov && personMismatch(pov, text) ? [`the brief asks for ${personMismatch(pov, text)}`] : []),
       ...notesToSelf(text).map((n) => `it holds a note to yourself, not prose: "${n}"`),
       ...repeatedSentences(text, earlier).map((r) => `it repeats a sentence word for word: "${r}"`),
+      ...(words && wordCount(text) < words * SHORT_TAKE ? [`it is ${wordCount(text)} words; the scene should be about ${words}. Give each beat of the brief its full room: more of what is said, done and thought, not new events`] : []),
     ]
     const found = problems(res.text)
     if (found.length) {
