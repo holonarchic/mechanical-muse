@@ -127,10 +127,11 @@ test('accepting a world change checks the scenes that mention it again, and flag
 test('chapters break where the outline says; when it runs out, Continue stops and the curator proposes the next act', async (t) => {
   const { r, fake } = await work(t, { reply: (q) => (agentOf(q) === 'curator' ? curatorReply(q, 2) : undefined) })
   r.accept((await r.ask({ note: 'Start.', start: true })).id)
+  const curatorCalls = fake.of('curator').length
   assert.deepEqual(await r.writeChapter({}), ['ch01/s01', 'ch01/s02'])
   assert.equal(r.nextScene(), undefined)
   await assert.rejects(r.continue(), OutlineEnded)
-  assert.equal(fake.of('curator').length, 1) // a finished chapter asks for no next act
+  assert.equal(fake.of('curator').length, curatorCalls) // a finished chapter asks for no next act
   // Unattended without permission to accept: it proposes the next act and stops.
   assert.deepEqual(await r.writeChapter({}), [])
   const [act] = r.world.pending()
