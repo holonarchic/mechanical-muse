@@ -81,7 +81,7 @@ test('works have their own profile, inherit from library profiles, and cannot be
   const lib = tempLibrary()
   lib.createProfile('style')
   const story = lib.createWork('tale', { parents: ['style'] })
-  assert.ok(story.exists('state/index.md') && story.exists('history/start/state/index.md'))
+  assert.ok(story.exists('state/threads.md') && story.exists('history/start/state/threads.md'))
   assert.deepEqual(lib.resolve('works/tale').chain, ['works/tale', 'style', 'base'])
   assert.throws(() => lib.updateProfile('style', { parents: ['works/tale'] }, 'x'), /cannot be a parent|no profile/)
 })

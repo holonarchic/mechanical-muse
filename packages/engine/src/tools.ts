@@ -114,7 +114,6 @@ export function keeperTools(story: Story, scene: string): Tool[] {
         return `Staged ${rel}.`
       },
     },
-    append('append_index', 'state/index.md', 'Propose new index lines (pointers only). Each quote must be copied exactly from the scene.', /^- \[(promise|secret|object|fact|motif|relationship|wound|rule|place)\] .+: ch\d{2,}\/s\d{2,}[a-z]?/, '- [object] what: chNN/sMM "exact phrase"'),
     append('append_timeline', 'state/timeline.md', 'Propose new timeline lines.', /^- ch\d{2,}\/s\d{2,}[a-z]? \| .+ \| .+$/, '- chNN/sMM | in-story time | event'),
   ]
 }

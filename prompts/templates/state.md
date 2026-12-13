@@ -1,8 +1,5 @@
 State formats (code validates these; a write that breaks them is rejected).
 
-state/index.md: pointers only, one line each:
-- [promise|secret|object|fact|motif|relationship|wound|rule|place] what: chNN/sMM "exact short phrase"
-
 state/threads.md: open threads only:
 ## T-014 The house promise
 state: planted | building | paid | dropped   (one value)
