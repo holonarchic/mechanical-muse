@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { findQuote, sharedRuns } from '../../core/src/index.ts'
 import { type Library, type Reference, fullText, referencePassages, spread } from './library.ts'
 import type { Input, Order } from './packet.ts'
-import { type ContextSet, type Edit, ITEM_NAME, type Item, describeEdit, parseItem, toRaw } from './profiles.ts'
+import { type ContextSet, type Edit, ITEM_NAME, type Item, describeEdit, fill, parseItem, toRaw } from './profiles.ts'
 import { AnswerError, type Host, ask, extractJson, nonEmpty } from './run.ts'
 import { budgetFor } from './app.ts'
 
@@ -443,6 +443,9 @@ export class Trainer {
         if (typeof ex?.before !== 'string' || typeof ex.after !== 'string') throw new AnswerError('each example needs "before" and "after"')
         if (!drafts.some((d) => findQuote(d, ex.before as string).match !== 'missing')) throw new AnswerError(`an example's "before" must be copied word for word from the writer's drafts: "${ex.before}"`)
       }
+      // A placeholder nothing fills reaches the writer as {{name}}: refuse it.
+      const unfilled = fill(String(e.text ?? ''), ctx.settings.placeholders).unfilled
+      if (unfilled.length) throw new AnswerError(`"${name}" uses ${unfilled.map((u) => `{{${u}}}`).join(', ')}, which nothing fills in. Known placeholders: ${Object.keys(ctx.settings.placeholders).map((k) => `{{${k}}}`).join(', ') || 'none'}. Say it without them`)
       let item: Item
       try {
         item = parseItem(name, toRaw({ text: String(e.text ?? ''), nearTask: e.near_task === true, priority: typeof e.priority === 'number' ? e.priority : 0, examples: examples as Item['examples'] })) as Item

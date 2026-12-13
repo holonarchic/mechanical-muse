@@ -178,3 +178,12 @@ test('without a reference, the profile\'s own items are the standard; with neith
   assert.match(text(env.fake.of('comparer')[0]), /<standard source="rules of bare">\n- Keep it brisk\./)
   assert.match(text(env.fake.of('scene-setter')[0]), /<standard/)
 })
+
+test('a proposed rule may not use a placeholder that nothing fills in', async (t) => {
+  const bad = { question: null, faults: [], edits: [{ op: 'set', name: 'tags', text: 'Let {{speaker}} speak without a tag.' }] }
+  const { tr, fake } = await trainer(t, { reply: (r) => (agentOf(r) === 'evaluator' && !text(r).includes('Your last answer could not be used') ? JSON.stringify(bad) : undefined) })
+  tr.addPrompt('A pilot lands in the wrong country.')
+  const r = await tr.startRound('automatic')
+  await tr.propose(r.n)
+  assert.match(text(fake.of('evaluator').at(-1)!), /uses \{\{speaker\}\}, which nothing fills in/)
+})
