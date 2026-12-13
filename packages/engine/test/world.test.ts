@@ -130,6 +130,7 @@ test('chapters break where the outline says; when it runs out, Continue stops an
   assert.deepEqual(await r.writeChapter({}), ['ch01/s01', 'ch01/s02'])
   assert.equal(r.nextScene(), undefined)
   await assert.rejects(r.continue(), OutlineEnded)
+  assert.equal(fake.of('curator').length, 1) // a finished chapter asks for no next act
   // Unattended without permission to accept: it proposes the next act and stops.
   assert.deepEqual(await r.writeChapter({}), [])
   const [act] = r.world.pending()
