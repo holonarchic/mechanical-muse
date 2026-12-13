@@ -23,6 +23,9 @@ function str(args: Record<string, unknown>, key: string): string {
 const object = (properties: Record<string, unknown>, required: string[]) => ({ type: 'object', properties, required })
 const string = (description?: string) => ({ type: 'string', ...(description ? { description } : {}) })
 
+/** Where a scene's brief lives, beside its takes. */
+export const briefPath = (scene: string) => `takes/${scene.replace('/', '-')}/brief.md`
+
 /** The planner's tools: read and search the story, and write the brief. */
 export function plannerTools(story: Story, scene: string): Tool[] {
   return [
@@ -68,8 +71,8 @@ export function plannerTools(story: Story, scene: string): Tool[] {
         if (header !== scene) throw new Error(`The brief must start with "# Brief: ${scene}"`)
         const missing = loreList(content).filter((p) => !story.exists(p))
         if (missing.length) throw new Error(`These lore files do not exist: ${missing.join(', ')}`)
-        failOnErrors(checkWrite(story, 'work/brief.md', content))
-        story.write('work/brief.md', content)
+        failOnErrors(checkWrite(story, briefPath(scene), content))
+        story.write(briefPath(scene), content)
         return `Brief written (~${story.tokens(content)} tokens, ${extractAnchors(content).filter((a) => a.quote).length} verified quotes).`
       },
     },

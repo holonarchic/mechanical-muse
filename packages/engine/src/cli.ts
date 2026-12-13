@@ -52,7 +52,7 @@ Inference (SPEC §6)
   setup <work> --premise="..." --scenes=6 --words=6000    PAID: outline and state from the reference
   continue <work> [--direction="..."] [--new-chapter]     PAID: write the next scene (streams)
   retry <work> <scene>                    PAID: another take
-  keep <work> <scene> <take>              PAID: keep a take; continuity check and state update follow
+  keep <work> <scene> <take>              PAID: keep a take; the record keeper updates the state and flags contradictions
   chapter <work> --scenes=n [--direction="..."]           PAID: several scenes unattended
   lint <work>
 

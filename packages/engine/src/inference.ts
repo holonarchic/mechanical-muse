@@ -21,7 +21,7 @@ import { type Library, type Reference, fullText, referencePassages, spread } fro
 import type { Input } from './packet.ts'
 import type { ContextSet } from './profiles.ts'
 import { AnswerError, type Host, ask, extractJson, nonEmpty, run } from './run.ts'
-import { type Contradiction, keeperTools, loreList, plannerTools } from './tools.ts'
+import { type Contradiction, briefPath, keeperTools, loreList, plannerTools } from './tools.ts'
 
 export interface Take {
   n: number
@@ -183,8 +183,7 @@ export class Reader {
   async plan(scene: string, direction = ''): Promise<string> {
     const s = this.story
     const ctx = this.context()
-    s.remove('work/brief.md')
-    s.remove('work/proposed')
+    s.remove(briefPath(scene))
     // The scene being planned is a planned scene: briefs may name it, and only it, before it exists.
     if (!s.order().includes(scene)) s.write('manuscript/order.md', s.readOr('manuscript/order.md').trimEnd() + `\n- ${scene}\n`)
     const outline = [...['outline/book.md'], ...s.list('outline/acts')].filter((p) => s.exists(p) && s.read(p).trim())
@@ -214,9 +213,8 @@ export class Reader {
       },
       { logDir: this.logDir, tools: plannerTools(s, scene) },
     )
-    const brief = s.readOr('work/brief.md')
+    const brief = s.readOr(briefPath(scene))
     if (!brief) throw new Error('The planner finished without writing a brief')
-    s.write(`takes/${dash(scene)}/brief.md`, brief)
     return brief
   }
 
@@ -240,7 +238,7 @@ export class Reader {
   /** The writer writes the scene from its brief. The text streams to `onText`. Every take is kept. */
   async write(scene: string, o: { direction?: string; onText?: (piece: string) => void } = {}): Promise<Take> {
     const ctx = this.context()
-    const brief = this.story.readOr(`takes/${dash(scene)}/brief.md`)
+    const brief = this.story.readOr(briefPath(scene))
     if (!brief) throw new Error(`${scene} has no brief yet`)
     const words = ctx.settings.inference.sceneWords
     const ref = this.reference(ctx)
@@ -300,7 +298,7 @@ export class Reader {
    * never overwritten.
    */
   async afterKeep(scene: string): Promise<void> {
-    await this.#keepRecords(scene, this.story.readOr(`takes/${dash(scene)}/brief.md`), this.context())
+    await this.#keepRecords(scene, this.story.readOr(briefPath(scene)), this.context())
   }
 
   async #keepRecords(scene: string, brief: string, ctx: ContextSet): Promise<void> {
@@ -349,7 +347,7 @@ export class Reader {
     const text = s.sceneText(scene)
     if (findQuote(text, selection).match === 'missing') throw new Error('The selected text is not in the scene')
     const ctx = this.context()
-    const brief = s.readOr(`takes/${dash(scene)}/brief.md`)
+    const brief = s.readOr(briefPath(scene))
     const ref = this.reference(ctx)
     const res = await run(
       this.host,

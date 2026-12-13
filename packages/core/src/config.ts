@@ -18,7 +18,7 @@ export const DEFAULT_STORY_CONFIG: StoryConfig = {
     'state/key-facts.md': 1500,
     'state/characters/*.md': 800,
     'state/world/*.md': 800,
-    'work/brief.md': 4000,
+    'takes/*/brief.md': 4000,
   },
   timeline: { windowScenes: 30 },
 }
