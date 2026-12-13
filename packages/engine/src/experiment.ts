@@ -81,7 +81,10 @@ export async function runExperiment(lib: Library, factory: HostFactory, x: Exper
   const start = budget.state().spent
   const work = `${x.name}-run-${n}`
   lib.createWork(work, { parents: [x.profile], description: `${x.name}, run ${n}: unattended` })
-  lib.updateProfile(`works/${work}`, { settings: { inference: { sceneWords: Math.round(words / x.scenes) } } }, 'experiment: scene length')
+  // One chapter takes about 13 model calls a scene (the planner and record keeper use tools), so the
+  // call limit grows with the chapter; the overall budget still caps the spend.
+  const limits = { maxCalls: Math.max(80, x.scenes * 15 + 20), minutes: Math.max(45, x.scenes * 8) }
+  lib.updateProfile(`works/${work}`, { settings: { inference: { sceneWords: Math.round(words / x.scenes) }, limits } }, 'experiment: scene length and call limit')
   const host = factory(lib.resolve(`works/${work}`).settings, log)
   const report: RunReport = { run: n, work, profiles: lock.hash, training: 'none', scenes: [], words: 0, benchmarkWords: wordCount(bench.text), lengthOff: 0, longestSharedRun: { words: 0, run: '' }, flags: 0, spent: 0, at: new Date().toISOString() }
   const save = () => {
