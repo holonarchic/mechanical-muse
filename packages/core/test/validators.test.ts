@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { checkWrite } from '../src/lint.ts'
 import { archiveThreads, archiveTimeline, parseThreads } from '../src/threads.ts'
+import { rmSync } from 'node:fs'
+import { join } from 'node:path'
 import { fixture, fixtureCopy } from './helpers.ts'
 
 test('size cap rejects an oversized snapshot with a rewrite-to-fit message', () => {
@@ -24,6 +26,17 @@ test('size cap counts the facts, not the [user] marks that accepting them adds',
   assert.ok(p.tokens(marked) > 1500, 'the marks alone push it over')
   assert.deepEqual(checkWrite(p, 'state/key-facts.md', plain).filter((i) => /limit is/.test(i.message)), [])
   assert.deepEqual(checkWrite(p, 'state/key-facts.md', marked).filter((i) => /limit is/.test(i.message)), [])
+})
+
+test('before any scene is written, a scene anchor is refused with a pointer to `as of: start`, which is accepted', () => {
+  const p = fixtureCopy()
+  rmSync(join(p.root, 'manuscript'), { recursive: true, force: true })
+  const snap = (asOf: string) => `# Teo\nas of: ${asOf}\nwhere: the harbor\n`
+  const early = checkWrite(p, 'state/characters/teo.md', snap('ch01/s01'))
+  assert.ok(early.some((i) => /does not resolve to a scene file\. No scene is written yet: starting state takes `as of: start`/.test(i.message)))
+  assert.deepEqual(checkWrite(p, 'state/characters/teo.md', snap('start')).filter((i) => /as of/.test(i.message)), [])
+  // Once scenes exist, a bad anchor gets the plain message.
+  assert.ok(checkWrite(fixture(), 'state/characters/teo.md', snap('ch09/s09')).some((i) => i.message === 'as of: ch09/s09 does not resolve to a scene file'))
 })
 
 test('snapshot schema: duplicates, unknown fields, narrative lines, as-of rules', () => {
