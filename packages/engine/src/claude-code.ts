@@ -148,7 +148,9 @@ To call tools, end your reply with exactly one block like this, holding a JSON a
 
 <tool_calls>[{"name": "tool_name", "arguments": {"arg": "value"}}, {"name": "other_tool", "arguments": {"arg": "value"}}]</tool_calls>
 
-Put every call you can already make in that one block: all the files you want to read, or all the files you want to write. Each block costs a round trip, so do not spread calls that do not depend on each other over several replies. Then stop. The results come back in <tool_result> blocks, and you go on from there. When you need no more tools, give your final answer with no <tool_calls> block.`
+Put every call you can already make in that one block: all the files you want to read, or all the files you want to write. Each block costs a round trip, so do not spread calls that do not depend on each other over several replies. Then stop. The results come back in <tool_result> blocks, and you go on from there. When you need no more tools, give your final answer with no <tool_calls> block.
+
+If a block holds your last calls and you need none of their results, give your final answer in the same reply, right after the block: <final>your answer</final>. You are then not called again, unless a call fails.`
 }
 
 /**
@@ -194,5 +196,6 @@ export function parseReply(text: string, usage: Usage, stopReason?: string): Cha
     // No tool has this name: the agent loop answers "Error: there is no tool ...", with the reason.
     calls = [{ id: `call_${++callId}`, type: 'function', function: { name: `unreadable <tool_calls> block (${(e as Error).message}); write it as a JSON array`, arguments: '{}' } }]
   }
-  return { message: { role: 'assistant', content: before || null, tool_calls: calls }, finishReason: 'tool_calls', usage }
+  const final = text.slice(m.index! + m[0].length).match(/<final>([\s\S]*?)(?:<\/final>|$)/)?.[1]?.trim()
+  return { message: { role: 'assistant', content: before || null, tool_calls: calls }, finishReason: 'tool_calls', usage, ...(final ? { final } : {}) }
 }

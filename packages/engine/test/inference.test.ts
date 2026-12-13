@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Reader, notesToSelf, personMismatch, repeatedSentences } from '../src/inference.ts'
-import { agentOf, type FakeRequest } from './fake-deepseek.ts'
+import { Reader, notesToSelf, personMismatch, repeatedLines, repeatedSentences } from '../src/inference.ts'
+import { PROSE, agentOf, type FakeRequest } from './fake-deepseek.ts'
 import { BOOK, withFake } from './helpers.ts'
 
 const text = (r: FakeRequest) => r.messages.map((m) => m.content ?? '').join('\n')
@@ -144,4 +144,29 @@ test('without a direction, the planner cannot raise the lasting-lore flag', asyn
   const { r } = await reader(t, { reply: (q) => (agentOf(q) === 'planner' && q.messages.some((m) => m.role === 'tool') ? 'Done.\nLasting: the harbor floods' : undefined) })
   await r.continue()
   assert.ok(!r.flags().some((f) => /lasting lore/.test(f.what)))
+})
+
+test('unattended, a take that contradicts the story so far goes back once, and its state changes wait', async (t) => {
+  let keeper = 0
+  let writes = 0
+  const { r, fake } = await reader(t, {
+    reply: (q) => {
+      const fresh = !q.messages.some((m) => m.role === 'tool')
+      if (agentOf(q) === 'writer') return writes++ === 0 ? PROSE : 'Mara sneezed. Nobody said anything at all.'
+      if (agentOf(q) === 'record keeper' && fresh && keeper++ === 0) return { name: 'flag', args: { anchor: 'Haruki sneezed', contradicts: 'state/characters/haruki.md: Haruki left town' } }
+      return undefined
+    },
+  })
+  const done = await r.writeChapter({ scenes: 1 })
+  assert.deepEqual(done, ['ch01/s01'])
+  assert.equal(r.takes('ch01/s01').length, 2)
+  assert.match(r.story.sceneText('ch01/s01'), /Mara sneezed/)
+  assert.match(text(fake.of('writer')[1]), /"Haruki sneezed" contradicts state\/characters\/haruki\.md/)
+  // The first take's contradiction was fixed, not flagged; its state changes were never applied.
+  assert.ok(!r.flags().some((f) => /contradiction/.test(f.what)))
+})
+
+test('spoken lines repeated across scenes are caught', () => {
+  assert.deepEqual(repeatedLines('"Hold it. Don\'t open it," she said. "Fine."', ['"Hold it. Don\'t open it."']), ["Hold it. Don't open it,"])
+  assert.deepEqual(repeatedLines('"Fine." "Fine."', []), [])
 })

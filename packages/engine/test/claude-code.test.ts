@@ -101,3 +101,19 @@ test('with cli:haiku, the whole GOAL run goes through Claude Code, with no key a
   assert.ok(calls.some((c) => /<tool_result id=/.test(c.input)))
   assert.equal(budgetFor(lib.root).state().spent, 0)
 })
+
+test('an agent may finish in the same reply as its last tool calls, unless one fails', async () => {
+  const r = parseReply('<tool_calls>[{"name": "save", "arguments": {}}]</tool_calls>\n<final>All saved.</final>', noUsage())
+  assert.equal(r.final, 'All saved.')
+  const { runAgent } = await import('../src/agent.ts')
+  const replies = [r, parseReply('Done after all.', noUsage())]
+  const client = { limiter: limiter(), chat: async () => replies.shift()! }
+  let saved = 0
+  const ok = await runAgent(client, { model: 'cli:haiku', effort: 'low', maxTokens: 100, messages: [{ role: 'user', content: 'go' }], tools: [{ name: 'save', description: 'Save', parameters: {}, run: () => (saved++, 'Saved.') }] })
+  assert.deepEqual([ok.text, ok.stopReason, saved, replies.length], ['All saved.', 'completed', 1, 1])
+  // A failed call means the agent is asked again.
+  const again = [parseReply('<tool_calls>[{"name": "save", "arguments": {}}]</tool_calls><final>Saved.</final>', noUsage()), parseReply('Fixed it.', noUsage())]
+  const c2 = { limiter: limiter(), chat: async () => again.shift()! }
+  const res = await runAgent(c2, { model: 'cli:haiku', effort: 'low', maxTokens: 100, messages: [{ role: 'user', content: 'go' }], tools: [{ name: 'save', description: 'Save', parameters: {}, run: () => { throw new Error('disk full') } }] })
+  assert.equal(res.text, 'Fixed it.')
+})

@@ -82,6 +82,20 @@ export function repeatedSentences(prose: string, earlier: string[]): string[] {
   return out
 }
 
+/** Spoken lines of 4 words or more said word for word earlier in this take or in earlier scenes. */
+export function repeatedLines(prose: string, earlier: string[]): string[] {
+  const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
+  const lines = (t: string) => [...t.matchAll(/"([^"\n]+)"|“([^”\n]+)”|「([^」\n]+)」/g)].map((m) => (m[1] ?? m[2] ?? m[3]).trim()).filter((x) => norm(x).split(' ').length >= 4)
+  const seen = new Set(earlier.flatMap(lines).map(norm))
+  const out: string[] = []
+  for (const x of lines(prose)) {
+    const k = norm(x)
+    if (seen.has(k) && !out.includes(x)) out.push(x)
+    seen.add(k)
+  }
+  return out
+}
+
 /** A take shorter than this share of the words asked for goes back once. */
 export const SHORT_TAKE = 0.75
 
@@ -308,7 +322,7 @@ export class Reader {
   }
 
   /** The writer writes the scene from its brief. The text streams to `onText`. Every take is kept. */
-  async write(scene: string, o: { direction?: string; onText?: (piece: string) => void } = {}): Promise<Take> {
+  async write(scene: string, o: { direction?: string; onText?: (piece: string) => void; fix?: { answer: string; why: string } } = {}): Promise<Take> {
     const ctx = this.context()
     const brief = this.story.readOr(briefPath(scene))
     if (!brief) throw new Error(`${scene} has no brief yet`)
@@ -324,6 +338,7 @@ export class Reader {
       items: ctx.items,
       referenceText: ref ? fullText(ref) : undefined,
       inputs: this.#writerInputs(ctx, scene, brief, o.direction ?? ''),
+      ...(o.fix ? { rejected: o.fix } : {}),
     }
     let res = await run(this.host, order, { logDir: this.logDir, onText: o.onText })
     // The brief's person is a fact code can check. One retry if the narration breaks it; then a flag.
@@ -334,6 +349,7 @@ export class Reader {
       ...(pov && personMismatch(pov, text) ? [`the brief asks for ${personMismatch(pov, text)}`] : []),
       ...notesToSelf(text).map((n) => `it holds a note to yourself, not prose: "${n}"`),
       ...repeatedSentences(text, earlier).map((r) => `it repeats a sentence word for word: "${r}"`),
+      ...repeatedLines(text, earlier).map((r) => `a character says a line already said word for word: "${r}". A callback may echo a line; it must not repeat it`),
       ...(words && wordCount(text) < words * SHORT_TAKE ? [`it is ${wordCount(text)} words; the scene should be about ${words}. Give each beat of the brief its full room: more of what is said, done and thought, not new events`] : []),
     ]
     const found = problems(res.text)
@@ -370,7 +386,10 @@ export class Reader {
   }
 
   /** Keep a take: it joins the manuscript; the record keeper follows in the background. */
-  keep(scene: string, takeN: number, text?: string): void {
+  /** Contradictions the record keeper found in a take kept with `hold`, its state changes not applied. */
+  #held = new Map<string, Contradiction[]>()
+
+  keep(scene: string, takeN: number, text?: string, o: { hold?: boolean } = {}): void {
     if (!SCENE.test(scene)) throw new Error(`"${scene}" is not a scene id like ch01/s01`)
     const take = this.takes(scene).find((t) => t.n === takeN)
     if (!take) throw new Error(`${scene} has no take ${takeN}`)
@@ -378,7 +397,7 @@ export class Reader {
     const final = (text ?? take.text).trim()
     s.write(`manuscript/${scene}.md`, final + '\n')
     if (!s.order().includes(scene)) s.write('manuscript/order.md', s.readOr('manuscript/order.md').trimEnd() + `\n- ${scene}\n`)
-    this.background = this.background.then(() => this.afterKeep(scene)).catch((e) => this.#flag(scene, `the background update failed: ${(e as Error).message}`))
+    this.background = this.background.then(() => this.afterKeep(scene, o)).catch((e) => this.#flag(scene, `the background update failed: ${(e as Error).message}`))
   }
 
   /**
@@ -386,11 +405,12 @@ export class Reader {
    * contradictions, in one call. Hand edits win: a state file the user edited is
    * never overwritten.
    */
-  async afterKeep(scene: string): Promise<void> {
-    await this.#keepRecords(scene, this.story.readOr(briefPath(scene)), this.context())
+  async afterKeep(scene: string, o: { hold?: boolean } = {}): Promise<void> {
+    await this.#keepRecords(scene, this.story.readOr(briefPath(scene)), this.context(), o.hold)
   }
 
-  async #keepRecords(scene: string, brief: string, ctx: ContextSet): Promise<void> {
+  /** With `hold`, a take that contradicts the state changes nothing: its contradictions wait in #held for a rewrite. */
+  async #keepRecords(scene: string, brief: string, ctx: ContextSet, hold = false): Promise<void> {
     const s = this.story
     s.remove('work/proposed')
     const contradictions: Contradiction[] = []
@@ -414,6 +434,11 @@ export class Reader {
       },
       { logDir: this.logDir, tools: keeperTools(s, scene, contradictions) },
     )
+    if (hold && contradictions.length) {
+      this.#held.set(scene, contradictions)
+      s.remove('work/proposed')
+      return
+    }
     for (const c of contradictions) this.#flag(scene, `contradiction: "${c.anchor}" vs ${c.contradicts}`)
     // The user's facts are theirs (SPEC §7): a change to a [user] line waits for the user.
     const waiting: { target: string; content: string; previous: string }[] = []
@@ -572,8 +597,18 @@ export class Reader {
         if (ch !== chapter) break
       }
       const { scene, take } = await this.continue({ direction: i === 0 ? o.direction : '', newChapter: i === 0 && o.newChapter })
-      this.keep(scene, take.n)
+      // Unattended, a take that contradicts the story so far goes back to the writer once.
+      this.keep(scene, take.n, undefined, { hold: true })
       await this.background
+      const held = this.#held.get(scene)
+      if (held) {
+        this.#held.delete(scene)
+        this.host.log(`  ${scene} contradicts the story so far (${held.length}); asking again`)
+        const why = `${held.map((c) => `"${c.anchor}" contradicts ${c.contradicts}`).join('; ')}. Write the whole scene again, consistent with the story so far`
+        const retake = await this.write(scene, { fix: { answer: take.text, why } })
+        this.keep(scene, retake.n)
+        await this.background
+      }
       // An unattended run may accept the record keeper's changes to the user's facts itself.
       if (o.acceptFacts) for (const c of this.world.pending().filter((x) => x.by === 'record-keeper')) this.world.accept(c.id)
       done.push(scene)

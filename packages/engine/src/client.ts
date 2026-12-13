@@ -35,6 +35,8 @@ export interface ChatReply {
   finishReason: string
   /** `calls` includes failed attempts. */
   usage: Usage
+  /** The final answer, given with the last tool calls: once they all succeed, the agent is done. */
+  final?: string
 }
 
 export interface ClientOptions {

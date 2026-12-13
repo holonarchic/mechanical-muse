@@ -33,23 +33,24 @@ export async function runAgent(client: ModelClient, o: AgentOptions): Promise<Ag
   const messages: ChatMessage[] = [...o.messages]
   const tools = o.tools ?? []
   const specs = tools.map(({ name, description, parameters }) => ({ name, description, parameters }))
+  const done = (text: string, stopReason: string): AgentResult => ({ text, stopReason, usage, model: o.model, startedAt: new Date(started).toISOString(), durationMs: Date.now() - started })
   for (;;) {
     const reply = await client.chat({ model: o.model, effort: o.effort, maxTokens: o.maxTokens, messages, tools: specs }, o.onText)
     addUsage(usage, reply.usage)
     const { message, finishReason } = reply
     if (finishReason === 'tool_calls' && message.tool_calls) {
       messages.push(message)
-      for (const c of message.tool_calls) messages.push({ role: 'tool', tool_call_id: c.id, content: callTool(tools, c.function.name, c.function.arguments) })
+      let failed = false
+      for (const c of message.tool_calls) {
+        const out = callTool(tools, c.function.name, c.function.arguments)
+        if (out.startsWith('Error:')) failed = true
+        messages.push({ role: 'tool', tool_call_id: c.id, content: out })
+      }
+      // The agent finished with its last calls; it is asked again only if one failed.
+      if (reply.final !== undefined && !failed) return done(reply.final, 'completed')
       continue
     }
-    return {
-      text: message.content ?? '',
-      stopReason: finishReason === 'stop' ? 'completed' : finishReason,
-      usage,
-      model: o.model,
-      startedAt: new Date(started).toISOString(),
-      durationMs: Date.now() - started,
-    }
+    return done(message.content ?? '', finishReason === 'stop' ? 'completed' : finishReason)
   }
 }
 
