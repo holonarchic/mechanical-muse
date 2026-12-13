@@ -1,0 +1,23 @@
+{
+  "run": 1,
+  "work": "kaede-syndrome-run-1",
+  "profiles": "eb3ee11d9e8d",
+  "training": "none",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03"
+  ],
+  "words": 5165,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.564171799848114,
+  "longestSharedRun": {
+    "words": 7,
+    "run": "the prince gave me a poisoned apple"
+  },
+  "flags": 11,
+  "spent": 0.16470125999999974,
+  "at": "2026-12-13T09:44:17.774Z",
+  "stopped": "state/characters/sakuta-azusagawa.md cannot be written: ERROR state/characters/sakuta-azusagawa.md  as of: moved backward (ch01/s02 → ch01/s03)",
+  "recordedAfter": "rebuilt from the kept scenes after the runner fix; no model calls"
+}
