@@ -4,7 +4,6 @@ export interface StoryConfig {
   tokenMargin: number
   /** Hard size limits on story files, in tokens; first matching glob wins. */
   caps: Record<string, number>
-  scout: { windowWords: number; maxHitsPerTerm: number; maxDossierTokens: number }
   /** Entries within this many scenes of the newest stay in timeline.md. */
   timeline: { windowScenes: number }
 }
@@ -21,7 +20,6 @@ export const DEFAULT_STORY_CONFIG: StoryConfig = {
     'state/world/*.md': 800,
     'work/brief.md': 4000,
   },
-  scout: { windowWords: 150, maxHitsPerTerm: 3, maxDossierTokens: 12000 },
   timeline: { windowScenes: 30 },
 }
 

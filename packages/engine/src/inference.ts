@@ -14,10 +14,8 @@ import {
   findQuote,
   listProposals,
   quoteWindow,
-  renderDossier,
   renderIssues,
   resource,
-  scout,
   sharedRuns,
   slug,
 } from '../../core/src/index.ts'
@@ -194,7 +192,6 @@ export class Reader {
     const outline = [...['outline/book.md'], ...s.list('outline/acts')].filter((p) => s.exists(p) && s.read(p).trim())
     const stateFiles = ['state/key-facts.md', 'state/threads.md'].filter((p) => s.exists(p) && s.read(p).trim())
     const listing = [...s.list('state/characters'), ...s.list('state/world')]
-    const hasBeat = Boolean(findBeat(s, scene))
     await run(
       this.host,
       {
@@ -212,7 +209,6 @@ export class Reader {
         inputs: [
           ...outline.map((p) => ({ name: 'outline', source: p, text: s.read(p) })),
           ...stateFiles.map((p) => ({ name: 'state', source: p, text: s.read(p) })),
-          ...(hasBeat ? [{ name: 'dossier', source: `dossier ${scene}`, text: renderDossier(scout(s, scene)) }] : []),
           { name: 'recent', source: 'recent story text', text: this.recent(scene, ctx.settings.inference.recentWords) },
           ...(direction ? [{ name: 'direction', source: 'the reader', text: direction }] : []),
           { name: 'template', source: 'brief template', text: resource('templates/brief.md').text },
@@ -312,7 +308,7 @@ export class Reader {
     const relevant = this.lore(brief)
     const quoted = extractAnchors(brief).flatMap((a) => {
       const id = a.quote && s.resolveScene(a.id)
-      const w = id && quoteWindow(s.sceneText(id), a.quote!, s.config.scout.windowWords)
+      const w = id && quoteWindow(s.sceneText(id), a.quote!, 150)
       return w ? [{ name: 'quoted', source: `${a.id} "${a.quote}"`, text: w }] : []
     })
     const issues = await ask(

@@ -28,7 +28,7 @@ export const RECIPES: Record<AgentName, Entry[]> = {
   writer: [S('prompt'), S('items'), S('reference', 'droppable'), U('lore', 'droppable'), U('recent', 'droppable'), U('brief'), U('scene'), U('draft'), U('selection'), U('notes'), U('instruction'), U('items-near-task'), U('task')],
   evaluator: [S('prompt'), S('reference', 'droppable'), U('context-set', 'required'), U('history', 'droppable'), U('comments'), U('answers'), U('drafts'), U('task')],
   comparer: [S('prompt'), S('reference', 'droppable'), U('version-a', 'required'), U('version-b', 'required'), U('task')],
-  planner: [S('prompt'), U('outline'), U('state', 'droppable'), U('dossier', 'droppable'), U('recent', 'droppable'), U('direction'), U('template'), U('task')],
+  planner: [S('prompt'), U('outline'), U('state', 'droppable'), U('recent', 'droppable'), U('direction'), U('template'), U('task')],
   continuity: [S('prompt'), U('state', 'droppable'), U('quoted', 'droppable'), U('brief'), U('draft', 'required'), U('task')],
   'record-keeper': [S('prompt'), S('formats'), U('state', 'droppable'), U('brief'), U('scene', 'required'), U('task')],
   'story-setup': [S('prompt'), U('book', 'required'), U('formats'), U('limits'), U('task')],
