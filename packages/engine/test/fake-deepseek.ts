@@ -93,7 +93,7 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
       }
       case 'planner': {
         const scene = t.match(/brief for (ch\d+\/s\d+)/)?.[1] ?? 'ch01/s01'
-        return fresh ? { name: 'write_brief', args: { content: `# Brief: ${scene}\n\n## Purpose\nStub brief.\n\n## Beats\n1. A thing happens.\n\n## Ends on\nThe end.\n` } } : 'Done.'
+        return fresh ? { name: 'write_brief', args: { content: `# Brief: ${scene}\n\n## Purpose\nStub brief.\n\n## Beats\n1. A thing happens.\n\n## POV / tense / setting\nPOV: Mara, close third, past tense.\n\n## Ends on\nThe end.\n` } } : 'Done.'
       }
       case 'curator':
         return curatorReply(r)

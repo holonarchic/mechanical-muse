@@ -264,12 +264,14 @@ export class Reader {
     if (!brief) throw new Error(`${scene} has no brief yet`)
     const words = ctx.settings.inference.sceneWords
     const ref = this.reference(ctx)
+    // The brief's point of view sits next to the task too: a writer that drifts from the brief drifts here first.
+    const pov = brief.match(/^##\s*POV[^\n]*\n+([^\n#][^\n]*)/m)?.[1]?.trim()
     const res = await run(
       this.host,
       {
         agent: 'writer',
         label: `${scene} · take ${(this.takes(scene).at(-1)?.n ?? 0) + 1}`,
-        task: `Write scene ${scene}${words ? `, about ${words} words` : ''}. Output only the scene's prose.`,
+        task: [`Write scene ${scene}${words ? `, about ${words} words` : ''}. Output only the scene's prose.`, ...(pov ? [`Point of view and tense, as the brief says: ${pov}`] : [])].join('\n'),
         settings: ctx.settings,
         items: ctx.items,
         referenceText: ref ? fullText(ref) : undefined,
