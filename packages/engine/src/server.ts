@@ -127,12 +127,10 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
       return {
         session: t.session(),
         rounds: t.rounds().map((r) => showRound(t, r)),
-        glossary: t.glossary(),
-        finished: t.finished(),
         hasReference: Boolean(t.reference()),
       }
     },
-    'POST /api/training/prompt': (_, b) => new Trainer(lib, b.ref, freeHost()).addPrompt(b.text, { heldBack: Boolean(b.heldBack) }),
+    'POST /api/training/prompt': (_, b) => new Trainer(lib, b.ref, freeHost()).addPrompt(b.text),
     'POST /api/training/comment': (_, b) => void new Trainer(lib, b.ref, freeHost()).comment(Number(b.round), { scene: b.scene, quote: b.quote ?? '', text: b.text }),
     'POST /api/training/uncomment': (_, b) => void new Trainer(lib, b.ref, freeHost()).removeComment(Number(b.round), Number(b.index)),
     'POST /api/training/pick': (_, b) => void new Trainer(lib, b.ref, freeHost()).pick(Number(b.round), b.scene, b.choice),
@@ -158,10 +156,6 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
             return t.approve(n, b.edits)
           case 'compare':
             return t.compare(n)
-          case 'term':
-            return t.checkTerm(n, b.edit)
-          case 'check':
-            return t.heldBackCheck()
           case 'train':
             return t.train(Number(b.rounds ?? 5))
           case 'prune':

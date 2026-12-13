@@ -212,11 +212,8 @@ async function renderTraining() {
   v.innerHTML = `<div class="cols"><div>
     <div class="card"><h2>Profile to train</h2><select id="tr-ref">${refs.map((r) => `<option ${r === ref ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>
       <div class="small muted" style="margin-top:6px">Edits go to this profile. ${t.hasReference ? 'It has a reference or guideline.' : 'No reference: write prompts by hand; training is steered.'}</div></div>
-    <div class="card"><h2>Scene prompts</h2>${prompts.map((p) => `<div class="small"><b>${p.id}</b> <span class="tag">${p.variation}</span>${p.heldBack ? '<span class="tag">held back</span>' : ''}<br>${p.heldBack ? '<span class="muted">(hidden: a fair test)</span>' : esc(p.text)}</div>`).join('') || '<div class="muted small">none yet</div>'}
-      <textarea id="tp-text" placeholder="Write a new scene to practice on" style="margin-top:8px"></textarea><div class="row"><label class="small"><input type="checkbox" id="tp-held"> held back</label><button id="tp-add">Add</button><button ${P('id="tp-make"')}>Make prompts</button></div></div>
-    <div class="card"><h2>Held-back checks</h2><div class="small">${t.session.heldBack.map((h) => `<span class="${h.passed ? 'ok' : 'warn'}">${h.passed ? 'pass' : 'fail'}</span> after round ${h.afterRound}`).join('<br>') || '<span class="muted">none yet</span>'}</div>
-      ${t.finished ? '<div class="ok small">Training can end: the held-back scenes passed.</div>' : ''}<div class="row"><button ${P('id="t-check"')}>Run the check</button></div></div>
-    <div class="card"><h2>Glossary</h2><div class="small">${t.glossary.map((g) => `<div><b>${esc(g.name)}</b> ${g.worked ? '<span class="ok">worked</span>' : '<span class="warn">did not work</span>'}<br>"${esc(g.wording)}"<br><span class="muted">${esc(g.effect)}</span></div>`).join('') || '<span class="muted">The evaluator\'s record of what wordings make the writer do.</span>'}</div></div>
+    <div class="card"><h2>Scene prompts</h2>${prompts.map((p) => `<div class="small"><b>${p.id}</b> <span class="tag">${p.variation}</span><br>${esc(p.text)}</div>`).join('') || '<div class="muted small">none yet</div>'}
+      <textarea id="tp-text" placeholder="Write a new scene to practice on" style="margin-top:8px"></textarea><div class="row"><button id="tp-add">Add</button><button ${P('id="tp-make"')}>Make prompts</button></div></div>
   </div><div>
     <div class="card"><div class="row"><h2 class="grow">Rounds</h2>
       <button ${P(`id="t-round" ${open ? 'disabled' : ''}`)}>Start a steered round</button><button ${P(`id="t-auto1" ${open ? 'disabled' : ''}`)}>Automatic round</button>
@@ -225,10 +222,9 @@ async function renderTraining() {
     <div id="t-round-view"></div>
   </div></div>`
   $('#tr-ref').onchange = (e) => { S.trainRef = localStorage.trainRef = e.target.value; renderTraining() }
-  $('#tp-add').onclick = () => act(() => api('/api/training/prompt', { ref, text: $('#tp-text').value, heldBack: $('#tp-held').checked }), 'Added').then(renderTraining)
+  $('#tp-add').onclick = () => act(() => api('/api/training/prompt', { ref, text: $('#tp-text').value }), 'Added').then(renderTraining)
   const J = (action, extra = {}) => job('/api/training/job', { ref, action, ...extra })
   $('#tp-make').onclick = () => J('prompts')
-  $('#t-check').onclick = () => J('check')
   $('#t-round').onclick = () => J('round')
   $('#t-auto1').onclick = () => J('auto-round')
   $('#t-train').onclick = () => J('train', { rounds: Number($('#t-n').value) })
@@ -263,7 +259,6 @@ function renderRound(r, ref, P, J) {
   } else {
     body = `<div class="${r.result === 'kept' ? 'ok' : 'warn'}"><b>${r.result}</b>: ${esc(r.why || '')}</div>
       <div class="small">Tried: ${r.tried.map((e) => `${e.op} ${esc(e.name)}${e.op === 'set' ? `: ${esc(e.item.text)}` : ''}`).join('; ') || 'nothing'}</div>
-      ${r.terms.map((x) => `<div class="small muted">Term check ${esc(x.name)}: ${x.matched ? 'matched' : 'did not match'} — ${esc(x.description)}</div>`).join('')}
       ${r.drafts.map((d) => `<details><summary>${d.id}${r.picks[d.id] ? ` · you preferred the ${(r.picks[d.id] === 'A') === (r.shownFirst?.[d.id] === 'before') ? 'old' : 'new'} version` : ''}</summary><div class="pair"><div><div class="small muted">before</div><div class="draft prose">${esc(d.before)}</div></div><div><div class="small muted">after</div><div class="draft prose">${esc(d.after)}</div></div></div></details>`).join('')}`
   }
   el.innerHTML = `<div class="card">${head}${body}</div>`

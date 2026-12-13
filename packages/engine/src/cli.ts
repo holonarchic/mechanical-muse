@@ -34,8 +34,8 @@ Library
 
 Training (SPEC §5)
   train show <ref> [round]
-  train prompt <ref> "<text>" [--held-back]        write a scene prompt by hand
-  train prompts <ref>                     PAID: the scene-setter makes practice and held-back prompts
+  train prompt <ref> "<text>"             write a scene prompt by hand
+  train prompts <ref>                     PAID: the scene-setter makes practice prompts
   train round <ref> [--auto]              PAID: start a round (steered), or run a whole automatic round
   train comment <ref> <round> <scene> "<highlighted text>" "<comment>"
   train propose <ref> <round>             PAID: the evaluator turns comments into edits
@@ -44,8 +44,7 @@ Training (SPEC §5)
   train pick <ref> <round> <scene> A|B    your blind choice
   train compare <ref> <round>             PAID: the comparer decides (automatic)
   train discard <ref> <round>
-  train check <ref>                       PAID: the held-back check
-  train auto <ref> [--rounds=5]           PAID: automatic training until the held-back scenes pass
+  train auto <ref> [--rounds=5]           PAID: automatic training until two rounds in a row win nothing
   train prune <ref> [--auto]              PAID: test each own item by taking it out
 
 Inference (SPEC §6)
@@ -190,12 +189,11 @@ async function main(argv: string[]) {
           return
         }
         const s = t.session()
-        out(`Prompts:\n${s.prompts.map((p) => `  ${p.id} [${p.variation}${p.heldBack ? ', held back' : ''}] ${p.text}`).join('\n') || '  none'}`)
+        out(`Prompts:\n${s.prompts.map((p) => `  ${p.id} [${p.variation}] ${p.text}`).join('\n') || '  none'}`)
         out(`Rounds:\n${t.rounds().map((r) => `  ${r.n} ${r.mode} ${r.kind}: ${r.state}${r.result ? ` → ${r.result} (${r.why})` : ''}`).join('\n') || '  none'}`)
-        out(`Held-back checks: ${s.heldBack.map((h) => (h.passed ? 'pass' : 'fail')).join(', ') || 'none'}${t.finished() ? ' — training can end' : ''}`)
         return
       }
-      if (sub === 'prompt') return out(JSON.stringify(freeTrainer(ref).addPrompt(need(rest[1], 'prompt text'), { heldBack: flags.has('held-back') })))
+      if (sub === 'prompt') return out(JSON.stringify(freeTrainer(ref).addPrompt(need(rest[1], 'prompt text'))))
       if (sub === 'comment') return out(JSON.stringify(freeTrainer(ref).comment(n, { scene: need(rest[2], 'scene'), quote: rest[3] ?? '', text: need(rest[4], 'comment') }).comments))
       if (sub === 'pick') return out(JSON.stringify(freeTrainer(ref).pick(n, need(rest[2], 'scene'), need(rest[3], 'A or B') as 'A' | 'B')))
       if (sub === 'discard') return out(JSON.stringify(freeTrainer(ref).discard(n)))
@@ -210,7 +208,6 @@ async function main(argv: string[]) {
         return out(JSON.stringify(await t.approve(n, only ? r.proposals.filter((e) => only.includes(e.name)) : undefined), null, 2))
       }
       if (sub === 'compare') return out(JSON.stringify(await t.compare(n), null, 2))
-      if (sub === 'check') return out(JSON.stringify(await t.heldBackCheck(), null, 2))
       if (sub === 'auto') return out(await t.train(Number(flag('rounds') ?? 5)))
       if (sub === 'prune') return out(JSON.stringify(await t.prune(flags.has('auto') ? 'automatic' : 'steered'), null, 2))
       return fail(`Unknown: train ${sub}`)

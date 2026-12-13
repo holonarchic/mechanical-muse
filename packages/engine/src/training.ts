@@ -6,14 +6,15 @@ import { type Library, type Reference, fullText, referencePassages, spread } fro
 import type { Input, Order } from './packet.ts'
 import { type ContextSet, type Edit, ITEM_NAME, type Item, describeEdit, parseItem, toRaw } from './profiles.ts'
 import { AnswerError, type Host, ask, extractJson, nonEmpty } from './run.ts'
-import { VARIATIONS, type Variation } from './settings.ts'
+
+/** How far a practice prompt strays from the reference: mostly far, one near (SPEC §8). */
+export const VARIATIONS = ['far', 'near'] as const
+export type Variation = (typeof VARIATIONS)[number]
 
 export interface ScenePrompt {
   id: string
   variation: Variation
   text: string
-  /** Never used for edits; only to tell when training can end (SPEC §5). */
-  heldBack: boolean
 }
 
 export interface Comment {
@@ -38,8 +39,6 @@ export interface Round {
   proposals: Edit[]
   /** What was tried: the proposals as approved, perhaps changed by the user. */
   tried: Edit[]
-  /** Agreeing on terms: what each new rule made the writer do. */
-  terms: { name: string; description: string; matched: boolean; reworded?: string }[]
   /** Which version is shown as A, per scene. Hidden from the user until the round is decided. */
   shownFirst: Record<string, 'before' | 'after'>
   /** The user's blind choices. */
@@ -51,25 +50,9 @@ export interface Round {
   at: string
 }
 
-export interface HeldBackRun {
-  afterRound: number
-  results: { id: string; pass: boolean; why: string }[]
-  passed: boolean
-  at: string
-}
-
-export interface GlossaryEntry {
-  name: string
-  wording: string
-  effect: string
-  worked: boolean
-  at: string
-}
-
 export interface Session {
   prompts: ScenePrompt[]
   rounds: number
-  heldBack: HeldBackRun[]
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -84,8 +67,7 @@ const shuffle = <T>(list: T[]): T[] => {
 
 /**
  * Training for one profile (SPEC §5). Everything lives in <profile>/training/: the
- * scene prompts, every round with every draft, held-back runs, the glossary, and
- * the log of every packet. Nothing is overwritten, so no good version is lost.
+ * scene prompts, every round with every draft, and the log of every packet. Nothing is overwritten, so no good version is lost.
  */
 export class Trainer {
   readonly lib: Library
@@ -117,7 +99,7 @@ export class Trainer {
   }
 
   session(): Session {
-    return this.#read<Session>('session.json', { prompts: [], rounds: 0, heldBack: [] })
+    return this.#read<Session>('session.json', { prompts: [], rounds: 0 })
   }
 
   #saveSession(s: Session): void {
@@ -143,10 +125,6 @@ export class Trainer {
   draft(n: number, scene: string, which: 'before' | 'after'): string {
     const p = join(this.dir, 'rounds', pad(n), `${scene}.${which}.md`)
     return existsSync(p) ? readFileSync(p, 'utf8').trim() : ''
-  }
-
-  glossary(): GlossaryEntry[] {
-    return this.#read<GlossaryEntry[]>('glossary.json', [])
   }
 
   get logDir(): string {
@@ -179,38 +157,32 @@ export class Trainer {
   // ---- scene prompts ----------------------------------------------------------------
 
   /** The user writes a prompt; needed when there is no reference or guideline. */
-  addPrompt(text: string, o: { heldBack?: boolean; variation?: Variation } = {}): ScenePrompt {
+  addPrompt(text: string, o: { variation?: Variation } = {}): ScenePrompt {
     const s = this.session()
-    const ctx = this.context()
-    const p: ScenePrompt = { id: `p${pad(s.prompts.length + 1)}`, variation: o.variation ?? ctx.settings.variation, text: nonEmptyText(text), heldBack: o.heldBack ?? false }
+    const p: ScenePrompt = { id: `p${pad(s.prompts.length + 1)}`, variation: o.variation ?? 'far', text: nonEmptyText(text) }
     s.prompts.push(p)
     this.#saveSession(s)
     return p
   }
 
   /**
-   * The scene-setter makes new scenes to practice on, never recreations: practice
-   * prompts at the profile's variation, and held-back prompts at every level.
+   * The scene-setter makes new scenes to practice on, never recreations (SPEC §8):
+   * mostly far from the reference, plus one near it.
    */
   async makePrompts(): Promise<ScenePrompt[]> {
-    const ctx = this.context()
-    const t = ctx.settings.training
+    const want = this.context().settings.training.prompts
     const s = this.session()
-    const want = new Map<Variation, { practice: number; heldBack: number }>(VARIATIONS.map((v) => [v, { practice: 0, heldBack: 0 }]))
-    const practiceHave = s.prompts.filter((p) => !p.heldBack).length
-    want.get(ctx.settings.variation)!.practice = Math.max(0, t.prompts - practiceHave)
-    const heldHave = s.prompts.filter((p) => p.heldBack).length
-    for (let i = heldHave; i < t.heldBack; i++) want.get(VARIATIONS[Math.min(i, VARIATIONS.length - 1)])!.heldBack++
-    const total = [...want.values()].reduce((n, w) => n + w.practice + w.heldBack, 0)
-    if (!total) return []
-    const scenes = await this.askScenePrompts(new Map([...want].map(([v, w]) => [v, w.practice + w.heldBack])), s.prompts.map((p) => p.text), 'scene prompts')
+    const need = new Map<Variation, number>(VARIATIONS.map((v) => [v, 0]))
+    const has = (v: Variation) => s.prompts.filter((p) => p.variation === v).length
+    need.set('near', Math.max(0, Math.min(1, want) - has('near')))
+    need.set('far', Math.max(0, want - Math.min(1, want) - has('far')))
+    if (![...need.values()].some(Boolean)) return []
+    const scenes = await this.askScenePrompts(need, s.prompts.map((p) => p.text), 'scene prompts')
     const added: ScenePrompt[] = []
     for (const lvl of VARIATIONS) {
-      const list = scenes.filter((x) => x.variation === lvl)
-      const w = want.get(lvl)!
-      list.slice(0, w.practice + w.heldBack).forEach((x, i) => {
-        added.push({ id: `p${pad(s.prompts.length + added.length + 1)}`, variation: lvl, text: x.prompt.trim(), heldBack: i >= w.practice })
-      })
+      for (const x of scenes.filter((x) => x.variation === lvl).slice(0, need.get(lvl))) {
+        added.push({ id: `p${pad(s.prompts.length + added.length + 1)}`, variation: lvl, text: x.prompt.trim() })
+      }
     }
     s.prompts.push(...added)
     this.#saveSession(s)
@@ -285,7 +257,7 @@ export class Trainer {
   /** Practice prompts for round n: they rotate, so every prompt gets used. */
   #scenesFor(n: number): string[] {
     const ctx = this.context()
-    const practice = this.session().prompts.filter((p) => !p.heldBack)
+    const practice = this.session().prompts
     const k = Math.min(ctx.settings.training.scenes, practice.length)
     if (!k) throw new Error('There are no practice prompts yet')
     return Array.from({ length: k }, (_, i) => practice[((n - 1) * k + i) % practice.length].id)
@@ -297,7 +269,7 @@ export class Trainer {
     if (open) throw new Error(`Round ${open.n} is not finished`)
     const s = this.session()
     const n = s.rounds + 1
-    const r: Round = { n, mode, kind, state: 'review', scenes: this.#scenesFor(n), comments: [], answers: [], faults: [], proposals: [], tried: [], terms: [], shownFirst: {}, picks: {}, votes: {}, at: new Date().toISOString() }
+    const r: Round = { n, mode, kind, state: 'review', scenes: this.#scenesFor(n), comments: [], answers: [], faults: [], proposals: [], tried: [], shownFirst: {}, picks: {}, votes: {}, at: new Date().toISOString() }
     s.rounds = n
     this.#saveSession(s)
     this.#saveRound(r)
@@ -367,13 +339,7 @@ export class Trainer {
     for (const r of this.rounds().filter((x) => x.state === 'done').slice(-8)) {
       lines.push(`Round ${r.n}${r.kind === 'prune' ? ' (removal test)' : ''}: tried ${r.tried.map(describeEdit).join('; ') || 'nothing'} → ${r.result}${r.why ? ` (${r.why})` : ''}`)
     }
-    // Held-back scenes stay a fair test: only whether they passed.
-    for (const h of this.session().heldBack.slice(-4)) lines.push(`Held-back check after round ${h.afterRound}: ${h.passed ? 'passed' : 'failed'}`)
     return lines.join('\n')
-  }
-
-  #glossaryText(): string {
-    return this.glossary().map((g) => `- ${g.name}: "${g.wording}" → ${g.worked ? 'made the writer' : 'did NOT work; it made the writer'}: ${g.effect}`).join('\n')
   }
 
   /**
@@ -404,7 +370,6 @@ export class Trainer {
         settings: ctx.settings,
         inputs: [
           ...this.#readerInputs(ctx, n),
-          { name: 'glossary', source: 'glossary', text: this.#glossaryText() },
           { name: 'context-set', source: `context set of ${this.ref}`, text: this.#renderContextSet(ctx) },
           { name: 'history', source: 'earlier rounds', text: this.#history() },
           ...(steered ? [{ name: 'comments', source: 'user comments', text: r.comments.map((c) => `- ${c.scene}${c.quote ? ` "${c.quote}"` : ''}: ${c.text}`).join('\n') }] : []),
@@ -475,88 +440,6 @@ export class Trainer {
     return this.propose(n)
   }
 
-  /**
-   * Agreeing on terms (SPEC §5): draft unrelated scenes with and without the rule,
-   * have the blind describer say what changed, and reword if that is not what was meant.
-   */
-  async checkTerm(n: number, edit: Extract<Edit, { op: 'set' }>): Promise<{ edit: Extract<Edit, { op: 'set' }>; matched: boolean; description: string }> {
-    const round = this.round(n)
-    const practice = this.session().prompts.filter((p) => !p.heldBack && !round.scenes.includes(p.id))
-    const prompts = spread(practice.length ? practice : this.session().prompts.filter((p) => !p.heldBack), 2, n)
-    let current = edit
-    let description = ''
-    const tries = this.context().settings.training.rewordings + 1
-    for (let attempt = 0; attempt < tries; attempt++) {
-      const without = this.context()
-      const withIt = this.context([current])
-      const a: string[] = []
-      const b: string[] = []
-      for (const p of prompts) {
-        a.push(await this.draftScene(without, p, `round ${n} · term ${current.name} · without`, n + attempt))
-        b.push(await this.draftScene(withIt, p, `round ${n} · term ${current.name} · with`, n + attempt))
-      }
-      const ruleIsA = randomInt(2) === 0
-      const set = (list: string[]) => list.map((d, i) => `### Scene ${i + 1}\n${d}`).join('\n\n')
-      description = await ask(
-        this.host,
-        {
-          agent: 'describer',
-          label: `round ${n} · term ${current.name}`,
-          task: 'Each set holds drafts of the same scenes, in the same order. Say how the writing in set A differs from set B, and how B differs from A. Return only JSON: {"differences": "..."}',
-          settings: without.settings,
-          inputs: [
-            { name: 'set-a', source: 'set A', text: set(ruleIsA ? b : a) },
-            { name: 'set-b', source: 'set B', text: set(ruleIsA ? a : b) },
-          ],
-        },
-        { logDir: this.logDir },
-        (res) => {
-          const d = (extractJson(res.text) as { differences?: unknown } | undefined)?.differences
-          if (typeof d !== 'string' || !d.trim()) throw new AnswerError('the answer must be the JSON object with "differences"')
-          return d.trim()
-        },
-      )
-      const verdict = await ask(
-        this.host,
-        {
-          agent: 'evaluator',
-          label: `round ${n} · term ${current.name} · verdict`,
-          task: `Set ${ruleIsA ? 'A' : 'B'} was written with the rule below; the other set without it. Did the rule make the writer do what you meant? If not, reword it so the writer will take it as meant.\nReturn only JSON: {"why": "what the sets show", "matches": true or false, "reworded": null or "the rule in new words"}`,
-          settings: without.settings,
-          inputs: [
-            { name: 'glossary', source: 'glossary', text: this.#glossaryText() },
-            { name: 'context-set', source: `context set of ${this.ref}`, text: this.#renderContextSet(without) },
-            { name: 'rule', source: `rule ${current.name}`, text: `${current.item.text}${current.why ? `\n\nWhat it is meant to do: ${current.why}` : ''}` },
-            { name: 'description', source: 'what the blind describer saw', text: description },
-          ],
-        },
-        { logDir: this.logDir },
-        (res) => {
-          const v = extractJson(res.text) as { matches?: unknown; reworded?: unknown } | undefined
-          if (typeof v?.matches !== 'boolean') throw new AnswerError('the answer must be the JSON object with "matches" true or false')
-          const reworded = typeof v.reworded === 'string' && v.reworded.trim() ? v.reworded.trim() : undefined
-          if (reworded) {
-            try {
-              this.lib.checkCopying(this.context([{ ...current, item: { ...current.item, text: reworded } }]))
-            } catch (err) {
-              throw new AnswerError(`${(err as Error).message}. Say it in other words`)
-            }
-          }
-          return { matches: v.matches, reworded }
-        },
-      )
-      this.#addGlossary({ name: current.name, wording: current.item.text, effect: description, worked: verdict.matches, at: new Date().toISOString() })
-      if (verdict.matches) return { edit: current, matched: true, description }
-      if (!verdict.reworded) break
-      current = { ...current, item: { ...current.item, text: verdict.reworded } }
-    }
-    return { edit: current, matched: false, description }
-  }
-
-  #addGlossary(e: GlossaryEntry): void {
-    this.#put('glossary.json', [...this.glossary(), e])
-  }
-
   /** Step 4: approve edits (steered, perhaps changed) and have the writer redo the scenes with them. */
   async approve(n: number, edits?: Edit[]): Promise<Round> {
     const r = this.round(n)
@@ -571,7 +454,7 @@ export class Trainer {
   async redraft(n: number): Promise<Round> {
     const r = this.round(n)
     const ctx = this.context(r.tried)
-    const notes = ctx.settings.training.notesToWriter ? r.tried.map((e) => e.note).filter(Boolean).join('\n') : ''
+    const notes = r.tried.map((e) => e.note).filter(Boolean).join('\n')
     for (const id of r.scenes) this.#saveDraft(r, id, 'after', await this.draftScene(ctx, this.prompt(id), `round ${n} · ${id} · after`, n, notes || undefined))
     // A pair the writer copied from comes off the edit before it can be kept.
     const borrowed = this.#borrowed(ctx, r.scenes.map((id) => this.draft(n, id, 'after')))
@@ -607,31 +490,6 @@ export class Trainer {
     }
     const wins = (w: 'before' | 'after') => r.scenes.filter((id) => r.votes[id].winner === w).length
     return this.#decide(r, wins('after'), wins('before'))
-  }
-
-  /**
-   * Judge a finished round again with the comparer as it is set now, to see how far
-   * its verdicts can be trusted: whether it agrees with itself across the two orders
-   * and with the round's own votes. The round is not changed; the votes are kept beside it.
-   */
-  async recompare(n: number): Promise<{ model: string; votes: Round['votes']; consistent: number; agreesWithRound: number; firstA: number; secondA: number }> {
-    const r = this.round(n)
-    if (r.state !== 'done' || !r.scenes.every((id) => this.draft(n, id, 'after'))) throw new Error(`Round ${n} has no finished pairs to judge again`)
-    const model = this.context().settings.agents.comparer.model
-    const votes: Round['votes'] = {}
-    for (const id of r.scenes) votes[id] = await this.#judgePair(n, id, `recompare ${n} · ${id}`)
-    const list = Object.entries(votes)
-    const out = {
-      model,
-      votes,
-      consistent: list.filter(([, v]) => v.winner !== 'split').length,
-      agreesWithRound: list.filter(([id, v]) => r.votes[id] && v.winner === r.votes[id].winner).length,
-      firstA: list.filter(([, v]) => v.first === 'A').length,
-      secondA: list.filter(([, v]) => v.second === 'A').length,
-    }
-    const prior = this.#read<unknown[]>(`rounds/${pad(n)}/recompare.json`, [])
-    this.#put(`rounds/${pad(n)}/recompare.json`, [...prior, { ...out, at: new Date().toISOString() }])
-    return out
   }
 
   /** One before/after pair, judged in both orders. */
@@ -691,62 +549,10 @@ export class Trainer {
     return r
   }
 
-  // ---- held-back check --------------------------------------------------------------
-
-  /**
-   * Fresh drafts of every held-back prompt. A draft passes only if the author's
-   * mannerisms appear and nothing is borrowed: code checks wording, the checker plot and imagery.
-   */
-  async heldBackCheck(): Promise<HeldBackRun> {
-    const ctx = this.context()
-    const ref = this.reference(ctx)
-    if (!ref) throw new Error('The held-back check needs a reference or guideline')
-    const s = this.session()
-    const prompts = s.prompts.filter((p) => p.heldBack)
-    if (!prompts.length) throw new Error('There are no held-back prompts')
-    const k = s.heldBack.length + 1
-    const results: HeldBackRun['results'] = []
-    for (const p of prompts) {
-      const draft = await this.draftScene(ctx, p, `held-back ${k} · ${p.id}`, k)
-      this.#put(`heldback/${pad(k)}/${p.id}.md`, draft + '\n')
-      const copied = sharedRuns(draft, fullText(ref), ctx.settings.maxSharedRun)
-      const v = await ask(
-        this.host,
-        {
-          agent: 'checker',
-          label: `held-back ${k} · ${p.id}`,
-          task: 'Does the draft show the author\'s mannerisms? Does it borrow the reference\'s plot, situations or imagery? Return only JSON: {"why": "...", "mannerisms": true or false, "borrowed": true or false}',
-          settings: ctx.settings,
-          inputs: [...this.#readerInputs(ctx, k), { name: 'scene', source: `scene prompt ${p.id}`, text: p.text }, { name: 'draft', source: `draft ${p.id}`, text: draft }],
-        },
-        { logDir: this.logDir },
-        (res) => {
-          const x = extractJson(res.text) as { mannerisms?: unknown; borrowed?: unknown; why?: unknown } | undefined
-          if (typeof x?.mannerisms !== 'boolean' || typeof x.borrowed !== 'boolean') throw new AnswerError('the answer must be the JSON object with "mannerisms" and "borrowed" true or false')
-          return { mannerisms: x.mannerisms, borrowed: x.borrowed, why: typeof x.why === 'string' ? x.why : '' }
-        },
-      )
-      const pass = v.mannerisms && !v.borrowed && !copied.length
-      results.push({ id: p.id, pass, why: copied.length ? `copies the reference: "${copied[0]}"` : v.why })
-    }
-    const run: HeldBackRun = { afterRound: s.rounds, results, passed: results.every((x) => x.pass), at: new Date().toISOString() }
-    s.heldBack.push(run)
-    this.#saveSession(s)
-    this.host.log(`Held-back check ${k}: ${run.passed ? 'passed' : 'failed'} (${results.filter((x) => x.pass).length} of ${results.length})`)
-    return run
-  }
-
-  /** Training ends when fresh drafts of every held-back scene pass this many times in a row. */
-  finished(): boolean {
-    const need = this.context().settings.training.passesToEnd
-    const runs = this.session().heldBack
-    return runs.length >= need && runs.slice(-need).every((r) => r.passed)
-  }
-
   // ---- automatic --------------------------------------------------------------------
 
   /**
-   * One unattended round: drafts, faults and edits, term checks, redrafts, comparison.
+   * One unattended round: drafts, faults and edits, redrafts, comparison.
    * A round left open by a limit or a stop is picked up where it was, not started again.
    */
   async automaticRound(): Promise<Round> {
@@ -759,53 +565,22 @@ export class Trainer {
     }
     if (r.state === 'question') throw new Error(`Round ${r.n} is waiting for an answer`)
     if (r.state === 'compare') return this.compare(r.n)
-    const ctx = this.context()
-    if (ctx.settings.training.checkTerms) {
-      const kept: Edit[] = []
-      for (const e of r.proposals) {
-        if (e.op !== 'set' || this.stopRequested) {
-          kept.push(e)
-          continue
-        }
-        const done = r.terms.find((x) => x.name === e.name)
-        if (done) {
-          if (done.matched) kept.push({ ...e, item: { ...e.item, text: done.reworded ?? e.item.text } })
-          continue
-        }
-        const t = await this.checkTerm(r.n, e)
-        r = this.round(r.n)
-        r.terms.push({ name: e.name, description: t.description, matched: t.matched, ...(t.edit.item.text !== e.item.text ? { reworded: t.edit.item.text } : {}) })
-        if (t.matched) kept.push(t.edit)
-        this.#saveRound(r)
-      }
-      if (!kept.length) {
-        r.tried = r.proposals
-        r.state = 'done'
-        r.result = 'dropped'
-        r.why = 'no proposed rule made the writer do what was meant'
-        this.#saveRound(r)
-        return r
-      }
-      r.proposals = kept
-      this.#saveRound(r)
-    }
     await this.approve(r.n)
     return this.compare(r.n)
   }
 
   /**
-   * Automatic training: rounds until the held-back scenes pass enough times in a row,
-   * `maxRounds` is reached, or the user stops it. Limits and the budget stop it too.
+   * Automatic training (SPEC §8): rounds until the user stops it, two rounds in a
+   * row win nothing, or `maxRounds` is reached. Limits and the budget stop it too.
    */
   async train(maxRounds: number): Promise<string> {
-    if (!this.session().prompts.some((p) => !p.heldBack) || !this.session().prompts.some((p) => p.heldBack)) await this.makePrompts()
+    if (!this.session().prompts.length) await this.makePrompts()
+    let losses = 0
     for (let i = 0; i < maxRounds; i++) {
       if (this.stopRequested) return 'stopped by the user'
       const r = await this.automaticRound()
-      if (r.result === 'kept' && !this.stopRequested) {
-        await this.heldBackCheck()
-        if (this.finished()) return 'the held-back scenes passed'
-      }
+      losses = r.result === 'kept' ? 0 : losses + 1
+      if (losses >= 2) return 'two rounds in a row won nothing'
     }
     return `${maxRounds} round(s) done`
   }

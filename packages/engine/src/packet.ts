@@ -26,10 +26,8 @@ const U = (name: string, need: Entry['need'] = 'kept'): Entry => ({ name, where:
 export const RECIPES: Record<AgentName, Entry[]> = {
   'scene-setter': [S('prompt'), S('reference', 'required'), U('avoid', 'droppable'), U('task')],
   writer: [S('prompt'), S('items'), S('reference', 'droppable'), U('lore', 'droppable'), U('recent', 'droppable'), U('brief'), U('scene'), U('draft'), U('selection'), U('notes'), U('instruction'), U('items-near-task'), U('task')],
-  evaluator: [S('prompt'), S('reference', 'droppable'), S('glossary', 'droppable'), U('context-set', 'required'), U('history', 'droppable'), U('comments'), U('answers'), U('rule'), U('description'), U('drafts'), U('task')],
-  describer: [S('prompt'), U('set-a', 'required'), U('set-b', 'required'), U('task')],
+  evaluator: [S('prompt'), S('reference', 'droppable'), U('context-set', 'required'), U('history', 'droppable'), U('comments'), U('answers'), U('drafts'), U('task')],
   comparer: [S('prompt'), S('reference', 'droppable'), U('version-a', 'required'), U('version-b', 'required'), U('task')],
-  checker: [S('prompt'), S('reference', 'required'), U('scene'), U('draft', 'required'), U('task')],
   planner: [S('prompt'), U('outline'), U('state', 'droppable'), U('dossier', 'droppable'), U('recent', 'droppable'), U('direction'), U('template'), U('task')],
   continuity: [S('prompt'), U('state', 'droppable'), U('quoted', 'droppable'), U('brief'), U('draft', 'required'), U('task')],
   'record-keeper': [S('prompt'), S('formats'), U('state', 'droppable'), U('brief'), U('scene', 'required'), U('task')],

@@ -28,7 +28,7 @@ export const PROSE = 'The prints smelled of dust. Haruki sneezed.\n\n"Bless you,
 /** Which agent a request is for, from its prompt's first line. */
 export function agentOf(r: FakeRequest): string {
   const system = r.messages[0].content ?? ''
-  const names = ['writer', 'evaluator', 'comparer', 'describer', 'checker', 'scene-setter', 'planner', 'continuity checker', 'record keeper']
+  const names = ['writer', 'evaluator', 'comparer', 'scene-setter', 'planner', 'continuity checker', 'record keeper']
   return names.find((n) => system.startsWith(`You are the ${n}`)) ?? (system.startsWith('You set up a new story') ? 'story-setup' : 'unknown')
 }
 const textOf = (r: FakeRequest) => r.messages.map((m) => m.content ?? '').join('\n')
@@ -56,19 +56,14 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
         return JSON.stringify({ scenes })
       }
       case 'evaluator':
-        if (t.includes('"matches"')) return '{"matches": true, "reworded": null}'
         if (t.includes('"accept"')) return '{"accept": true, "notes": ""}'
         return JSON.stringify({ question: null, faults: [{ what: 'Every line of dialogue gets a tag', scenes: ['p01'], quote: 'said Rin' }], edits: [{ op: 'set', name: 'dialogue-tags', text: 'Let most lines of dialogue stand without a tag when the speaker is clear.', why: 'tags everywhere', note: 'Cut the tags.' }] })
-      case 'describer':
-        return '{"differences": "Set B tags fewer lines of dialogue."}'
       case 'comparer': {
         const a = all.match(/<version-a[^>]*>([\s\S]*?)<\/version-a>/)?.[1] ?? ''
         const b = all.match(/<version-b[^>]*>([\s\S]*?)<\/version-b>/)?.[1] ?? ''
         const n = (s: string) => (s.match(/Written with: ([^.]*)/)?.[1].split(',').length ?? 0)
         return JSON.stringify({ closer: n(b) > n(a) ? 'B' : 'A' })
       }
-      case 'checker':
-        return '{"mannerisms": true, "borrowed": false, "why": "fine"}'
       case 'planner': {
         const scene = t.match(/brief for (ch\d+\/s\d+)/)?.[1] ?? 'ch01/s01'
         return fresh ? { name: 'write_brief', args: { content: `# Brief: ${scene}\n\n## Purpose\nStub brief.\n\n## Beats\n1. A thing happens.\n\n## Ends on\nThe end.\n` } } : 'Done.'

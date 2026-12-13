@@ -15,13 +15,12 @@ async function trainer(t: Parameters<typeof withFake>[0], o: Parameters<typeof w
   return { ...env, tr: new Trainer(env.lib, 'style', env.host('style')) }
 }
 
-test('scene prompts: practice at the profile\'s variation, held-back ones at every level', async (t) => {
+test('scene prompts: mostly far from the reference, one near', async (t) => {
   const { tr } = await trainer(t)
   await tr.makePrompts()
   const p = tr.session().prompts
-  assert.equal(p.filter((x) => !x.heldBack).length, 9)
-  assert.ok(p.filter((x) => !x.heldBack).every((x) => x.variation === 'far'))
-  assert.deepEqual(p.filter((x) => x.heldBack).map((x) => x.variation), ['near', 'medium', 'far', 'far'])
+  assert.equal(p.length, 9)
+  assert.deepEqual(p.map((x) => x.variation), [...Array(8).fill('far'), 'near'])
   assert.deepEqual(await tr.makePrompts(), [])
 })
 
@@ -30,7 +29,6 @@ test('a steered round: drafts, comments on highlighted text, proposed edits, a r
   await tr.makePrompts()
   let r = await tr.startRound('steered')
   assert.equal(r.scenes.length, 3)
-  assert.ok(r.scenes.every((id) => !tr.prompt(id).heldBack))
   assert.throws(() => tr.comment(r.n, { scene: r.scenes[0], quote: 'not in the draft', text: 'x' }), /not in the draft/)
   tr.comment(r.n, { scene: r.scenes[0], quote: 'said Rin', text: 'Too many tags.' })
   r = await tr.propose(r.n)
@@ -72,27 +70,18 @@ test('steered: the evaluator may ask; preferring the old drafts drops the edit',
   assert.ok(!lib.resolve('style').items.some((i) => i.name === 'dialogue-tags'))
 })
 
-test('automatic training: term check with the blind describer, comparison in both orders, held-back check', async (t) => {
+test('automatic training: comparison in both orders; it stops when two rounds in a row win nothing', async (t) => {
   const { tr, fake, lib } = await trainer(t)
-  const why = await tr.train(2)
-  const [r1, r2] = tr.rounds()
-  assert.deepEqual([r1.result, r1.terms[0].matched], ['kept', true])
+  const why = await tr.train(5)
+  const [r1, r2, r3] = tr.rounds()
+  assert.equal(r1.result, 'kept')
   assert.ok(Object.values(r1.votes).every((v) => v.winner === 'after'))
-  assert.equal(r2.result, 'dropped') // The same rule again: no better.
-  assert.equal(tr.session().heldBack.length, 1)
-  assert.ok(tr.session().heldBack[0].passed)
-  assert.equal(why, '2 round(s) done')
-  assert.equal(tr.glossary()[0].worked, true)
+  assert.deepEqual([r2.result, r3.result], ['dropped', 'dropped']) // The same rule again: no better.
+  assert.equal(tr.rounds().length, 3)
+  assert.equal(why, 'two rounds in a row won nothing')
   // Judges' answer formats offer every choice, so the example does not hand them a verdict.
   assert.ok(fake.of('comparer').every((q) => text(q).includes('"closer": "A" or "B"')))
-  assert.ok(fake.of('checker').every((q) => text(q).includes('"mannerisms": true or false, "borrowed": true or false')))
-  assert.ok(fake.of('evaluator').filter((q) => text(q).includes('"matches"')).every((q) => text(q).includes('"matches": true or false')))
-  // The describer never learns the rule.
-  assert.ok(fake.of('describer').every((q) => !text(q).includes('Let most lines of dialogue stand')))
-  // After a held-back run the evaluator learns only whether it passed.
-  assert.match(text(fake.of('evaluator').filter((q) => text(q).includes('"edits"')).at(-1)!), /Held-back check after round 1: passed/)
-  const held = tr.session().prompts.filter((p) => p.heldBack).map((p) => p.text)
-  assert.ok(fake.requests.filter((q) => agentOf(q) !== 'writer' && agentOf(q) !== 'checker').every((q) => held.every((h) => !text(q).includes(h))))
+  assert.match(text(fake.of('evaluator').at(-1)!), /Round 1: tried set dialogue-tags.*→ kept/)
   assert.ok(lib.resolve('style').items.some((i) => i.name === 'dialogue-tags'))
 })
 
@@ -109,7 +98,7 @@ test('automatic training picks up a round that a call limit stopped, without red
   await new Trainer(lib, 'style', host('style')).train(1)
   const [r] = tr.rounds()
   assert.equal(tr.rounds().length, 1)
-  assert.deepEqual([r.result, r.terms.length], ['kept', 1])
+  assert.equal(r.result, 'kept')
   // The drafts made before the stop were kept, not written again.
   for (const id of r.scenes) assert.equal(tr.draft(1, id, 'before'), before[id])
 })
