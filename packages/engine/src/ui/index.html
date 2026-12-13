@@ -159,11 +159,11 @@ async function renderLibrary() {
       <div class="row small"><label>Parents <input type="text" id="p-parents" value="${esc(p.profile.parents.join(', '))}" style="width:260px"></label><label>Reference <input type="text" id="p-ref" value="${esc(p.profile.reference || '')}" style="width:160px"></label><button id="p-save-meta">Save</button></div></div>
     <div class="card"><h2>Items <span class="muted small">most important first</span></h2>${r.items.map((i) => `<div class="item"><div class="row"><b class="grow">${esc(i.name)}${i.fixed ? '<span class="tag">fixed</span>' : `<span class="tag">from ${esc(i.from)}</span>${i.replaces.length ? `<span class="tag">replaces ${esc(i.replaces.join(', '))}</span>` : ''}`}<span class="tag">for ${esc(i.for.join(', '))}</span>${i.nearTask ? '<span class="tag">next to the task</span>' : ''}${i.priority && i.priority !== Infinity ? `<span class="tag">priority ${i.priority}</span>` : ''}</b>
         ${i.fixed ? '' : `<button data-edit="${esc(i.name)}">Edit</button>${i.from === S.profile ? `<button data-remove="${esc(i.name)}">Delete</button>` : `<button data-off="${esc(i.name)}">Switch off here</button>`}`}</div>
-        <div class="small" style="white-space:pre-wrap">${esc(i.text)}</div>${i.excerpt ? `<div class="small muted">excerpt: ${esc(i.excerpt)}</div>` : ''}${i.examples.map((e) => `<div class="small muted">before: ${esc(e.before)}<br>after: ${esc(e.after)}</div>`).join('')}</div>`).join('')}
+        <div class="small" style="white-space:pre-wrap">${esc(i.text)}</div>${i.examples.map((e) => `<div class="small muted">before: ${esc(e.before)}<br>after: ${esc(e.after)}</div>`).join('')}</div>`).join('')}
       ${r.off.length ? `<div class="small muted">Switched off: ${r.off.map((o) => `${esc(o.name)} (by ${esc(o.by)}) <a href="#" data-remove="${esc(o.name)}">undo</a>`).join(', ')}</div>` : ''}
       <h3>Add or replace an item in ${esc(S.profile)}</h3>
       <div class="row"><input type="text" id="it-name" placeholder="name, e.g. dialogue-rhythm" style="width:240px"><input type="text" id="it-for" placeholder="for (default writer)" style="width:180px"><label><input type="checkbox" id="it-near"> next to the task</label><input type="number" id="it-pri" placeholder="priority" style="width:90px"></div>
-      <textarea id="it-text" placeholder="What the agent should do. Use {{name}} for names a profile fills in."></textarea><input type="text" id="it-ex" placeholder="excerpt from the reference (optional; shown only when the writer may see excerpts)" style="margin-top:4px">
+      <textarea id="it-text" placeholder="What the agent should do. Use {{name}} for names a profile fills in."></textarea>
       <div class="row"><button class="primary" id="it-save">Save item</button></div></div>
     <div class="card"><h2>Settings</h2><div class="small muted">This profile's own settings (JSON). Everything else is inherited.</div>
       <textarea id="p-settings" style="min-height:120px;font-family:ui-monospace,monospace;font-size:12.5px">${esc(JSON.stringify(p.profile.settings, null, 2))}</textarea><div class="row"><button id="p-save-settings">Save settings</button><details><summary class="small">Resolved settings</summary><pre>${esc(JSON.stringify(r.settings, null, 2))}</pre></details></div></div>
@@ -185,11 +185,11 @@ async function renderLibrary() {
   v.querySelectorAll('[data-remove]').forEach((b) => (b.onclick = (e) => { e.preventDefault(); act(() => api('/api/profile/edit', { ref, edits: [{ op: 'remove', name: b.dataset.remove }] }), 'Done').then(renderLibrary) }))
   v.querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => {
     const i = r.items.find((x) => x.name === b.dataset.edit)
-    $('#it-name').value = i.name; $('#it-text').value = i.text; $('#it-for').value = i.for.join(', '); $('#it-near').checked = i.nearTask; $('#it-pri').value = i.priority || ''; $('#it-ex').value = i.excerpt || ''
+    $('#it-name').value = i.name; $('#it-text').value = i.text; $('#it-for').value = i.for.join(', '); $('#it-near').checked = i.nearTask; $('#it-pri').value = i.priority || ''
     $('#it-text').focus()
   }))
   $('#it-save').onclick = () => {
-    const item = { text: $('#it-text').value, for: $('#it-for').value.trim() ? csv($('#it-for').value) : ['writer'], nearTask: $('#it-near').checked, required: false, priority: Number($('#it-pri').value || 0), examples: [], ...($('#it-ex').value.trim() ? { excerpt: $('#it-ex').value.trim() } : {}) }
+    const item = { text: $('#it-text').value, for: $('#it-for').value.trim() ? csv($('#it-for').value) : ['writer'], nearTask: $('#it-near').checked, required: false, priority: Number($('#it-pri').value || 0), examples: [] }
     const old = r.items.find((x) => x.name === $('#it-name').value.trim()); if (old && old.from === ref) item.examples = old.examples
     act(() => api('/api/profile/edit', { ref, edits: [{ op: 'set', name: $('#it-name').value.trim(), item }] }), 'Saved').then(renderLibrary)
   }

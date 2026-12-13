@@ -21,11 +21,11 @@ Library
   profile <ref>                            the resolved profile: chain, settings, items and where each comes from
   profile new <name> [--parents=a,b] [--reference=r]
   profile copy <from> <to>
-  profile set <ref> <item> --text="..." [--near-task] [--priority=n] [--for=writer,planner] [--excerpt="..."]
+  profile set <ref> <item> --text="..." [--near-task] [--priority=n] [--for=writer,planner]
   profile off|remove <ref> <item>          switch an inherited item off | delete this profile's own entry
   profile parents <ref> <a,b>              later parents override earlier ones
   profile reference <ref> <name>
-  profile setting <ref> <path> <value>     e.g. training.scenes 3, referenceForWriter excerpts
+  profile setting <ref> <path> <value>     e.g. training.scenes 3, referenceForWriter passages
   profile undo|history <ref>
   reference add <name> <file> [--guideline] [--exclude=1,2]
   work new <name> [--parents=a,b]
@@ -121,7 +121,7 @@ async function main(argv: string[]) {
       const ref = need(sub === undefined ? undefined : ['set', 'off', 'remove', 'parents', 'reference', 'setting', 'undo', 'history'].includes(sub) ? rest[0] : sub, 'profile')
       if (sub === 'set') {
         const name = need(rest[1], 'item name')
-        const item: Partial<Item> = { text: need(flag('text'), '--text'), nearTask: flags.get('near-task') === true, priority: Number(flag('priority') ?? 0), ...(flag('for') ? { for: flag('for')!.split(',') as Item['for'] } : {}), ...(flag('excerpt') ? { excerpt: flag('excerpt') } : {}) }
+        const item: Partial<Item> = { text: need(flag('text'), '--text'), nearTask: flags.get('near-task') === true, priority: Number(flag('priority') ?? 0), ...(flag('for') ? { for: flag('for')!.split(',') as Item['for'] } : {}) }
         lib.editProfile(ref, [{ op: 'set', name, item: parseItem(name, toRaw(item)) as Item }], `set ${name}`)
         return out(`Set ${name} in ${ref}`)
       }

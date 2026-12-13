@@ -104,7 +104,6 @@ export function buildPacket(order: Order): Packet | Refusal {
 
 function renderItem(item: ResolvedItem, s: Settings): { text: string; unfilled: string[] } {
   const parts = [item.text]
-  if (item.excerpt && s.referenceForWriter === 'excerpts') parts.push(`<excerpt>\n${item.excerpt}\n</excerpt>`)
   for (const e of item.examples) parts.push(`<example>\n<before>\n${e.before}\n</before>\n<after>\n${e.after}\n</after>\n</example>`)
   const { text, unfilled } = fill(parts.join('\n'), s.placeholders)
   return { text: `<rule name="${item.name}">\n${text}\n</rule>`, unfilled }

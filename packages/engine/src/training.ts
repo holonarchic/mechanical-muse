@@ -325,7 +325,7 @@ export class Trainer {
     const lines = own.map((i) => {
       const from = i.from === this.ref ? 'this profile' : `inherited from ${i.from}`
       const extra = [i.nearTask ? 'sits next to the task' : '', i.required ? 'required' : '', i.priority ? `priority ${i.priority}` : ''].filter(Boolean).join(', ')
-      return [`## ${i.name} (${from}${extra ? `; ${extra}` : ''})`, i.text, ...(i.excerpt ? [`excerpt: ${i.excerpt}`] : []), ...i.examples.map((e) => `example before: ${e.before}\nexample after: ${e.after}`)].join('\n')
+      return [`## ${i.name} (${from}${extra ? `; ${extra}` : ''})`, i.text, ...i.examples.map((e) => `example before: ${e.before}\nexample after: ${e.after}`)].join('\n')
     })
     return [
       `The writer sees the reference: ${ctx.settings.referenceForWriter}.`,
@@ -359,7 +359,7 @@ export class Trainer {
         ? `The user commented on these drafts. Turn the comments into edits to the context set. If a comment is unclear, ask one question instead.`
         : `Find what separates these drafts from the author. Faults that recur across scenes matter most; ignore what the writer already does well.`,
       `Propose 1 to ${max} edits, each to a single item. "set" adds or replaces an item (an inherited item is replaced in this profile only); "off" switches an inherited item off; "remove" deletes this profile's own entry.`,
-      `Return only JSON: {"question": null, "faults": [{"what": "...", "scenes": ["${drafts[0]?.id ?? 'p01'}"], "quote": "exact words from a draft"}], "edits": [{"op": "set", "name": "lower-case-name", "text": "...", "near_task": false, "priority": 0, "excerpt": null, "examples": [], "why": "...", "note": "..."}]}`,
+      `Return only JSON: {"question": null, "faults": [{"what": "...", "scenes": ["${drafts[0]?.id ?? 'p01'}"], "quote": "exact words from a draft"}], "edits": [{"op": "set", "name": "lower-case-name", "text": "...", "near_task": false, "priority": 0, "examples": [], "why": "...", "note": "..."}]}`,
     ].join('\n\n')
     const res = await ask(
       this.host,
@@ -417,7 +417,7 @@ export class Trainer {
       }
       let item: Item
       try {
-        item = parseItem(name, toRaw({ text: String(e.text ?? ''), nearTask: e.near_task === true, priority: typeof e.priority === 'number' ? e.priority : 0, ...(typeof e.excerpt === 'string' && e.excerpt ? { excerpt: e.excerpt } : {}), examples: examples as Item['examples'] })) as Item
+        item = parseItem(name, toRaw({ text: String(e.text ?? ''), nearTask: e.near_task === true, priority: typeof e.priority === 'number' ? e.priority : 0, examples: examples as Item['examples'] })) as Item
       } catch (err) {
         throw new AnswerError((err as Error).message)
       }

@@ -58,14 +58,12 @@ test('over the limit: optional items go first, lowest priority first; then dropp
   assert.ok(!refused.ok && /over its limit of 200/.test(refused.reason))
 })
 
-test('excerpts show only when the writer may see them; copied items are left out, with the reason logged', () => {
+test('items that copy the reference are left out when the writer may not see it, with the reason logged', () => {
   const ref = 'the lighthouse keeper brought bread and bad news and set both on the table'
-  const items = [...FIXED_ITEMS, rule('x', 'Pair kindness with bad news.', { excerpt: 'brought bread and bad news' }), rule('copy', `Do this: ${ref}.`)]
+  const items = [...FIXED_ITEMS, rule('x', 'Pair kindness with bad news.'), rule('copy', `Do this: ${ref}.`)]
   const none = ok(buildPacket(order({ items, referenceText: ref })))
-  assert.doesNotMatch(none.messages[0].content, /<excerpt>/)
+  assert.match(none.messages[0].content, /name="x"/)
   assert.ok(none.omitted.some((o) => o.source === 'item copy' && /copies the reference/.test(o.why)))
-  const ex = ok(buildPacket(order({ items, referenceText: ref, settings: settings((s) => (s.referenceForWriter = 'excerpts')) })))
-  assert.match(ex.messages[0].content, /<excerpt>\nbrought bread and bad news\n<\/excerpt>/)
 })
 
 test('placeholders are filled from settings; an unfilled one is noted', () => {

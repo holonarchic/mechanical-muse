@@ -1,7 +1,7 @@
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { parse, stringify } from 'yaml'
-import { DEFAULT_STORY_CONFIG, Story, TEMPLATE_DIR, checkName, parseBook, sharedRuns, splitPassages, findQuote } from '../../core/src/index.ts'
+import { DEFAULT_STORY_CONFIG, Story, TEMPLATE_DIR, checkName, parseBook, sharedRuns, splitPassages } from '../../core/src/index.ts'
 import { type ContextSet, type Edit, type Profile, applyEdits, parseProfile, resolveProfile, stringifyProfile } from './profiles.ts'
 
 /** A reference text, or a written guideline, in the style being learned (SPEC §3). */
@@ -177,8 +177,7 @@ export class Library {
 
   /**
    * SPEC §4: when the writer sees no reference, no item it keeps may share a run of
-   * more than `maxSharedRun` words with it. Excerpts are exempt: they are shown only
-   * when the writer may see excerpts, and must be word for word.
+   * more than `maxSharedRun` words with it.
    */
   checkCopying(ctx: ContextSet): void {
     if (!ctx.reference || !this.hasReference(ctx.reference)) return
@@ -186,7 +185,6 @@ export class Library {
     const source = fullText(ref)
     for (const item of ctx.items) {
       if (item.fixed) continue
-      if (item.excerpt && findQuote(source, item.excerpt).match === 'missing') throw new Error(`Item "${item.name}": its excerpt is not word for word in the reference ${ref.name}`)
       if (ctx.settings.referenceForWriter !== 'none') continue
       const copied = sharedRuns([item.text, ...item.examples.flatMap((e) => [e.before, e.after])].join('\n'), source, ctx.settings.maxSharedRun)
       if (copied.length) throw new Error(`Item "${item.name}" copies the reference's wording (more than ${ctx.settings.maxSharedRun} words in a row): ${copied.map((c) => `"${c}"`).join('; ')}`)

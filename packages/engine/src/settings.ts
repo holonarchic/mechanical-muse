@@ -3,7 +3,7 @@ export const AGENTS = ['scene-setter', 'writer', 'evaluator', 'comparer', 'plann
 export type AgentName = (typeof AGENTS)[number]
 
 export const EFFORTS = ['none', 'low', 'high', 'max']
-export const REFERENCE_FOR_WRITER = ['none', 'excerpts', 'passages'] as const
+export const REFERENCE_FOR_WRITER = ['none', 'passages'] as const
 
 export interface Connection {
   model: string
