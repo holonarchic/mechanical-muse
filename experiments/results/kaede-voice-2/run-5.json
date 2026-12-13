@@ -1,0 +1,26 @@
+{
+  "run": 5,
+  "model": "cli:haiku",
+  "work": "kaede-voice-2-run-5",
+  "profiles": "1a33a6d73de4",
+  "training": "none",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05",
+    "ch01/s06",
+    "ch01/s07"
+  ],
+  "words": 8375,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.29330858155429923,
+  "longestSharedRun": {
+    "words": 6,
+    "run": "at the end of the hall"
+  },
+  "flags": 31,
+  "spent": 0,
+  "at": "2026-12-13T22:58:07.991Z"
+}
