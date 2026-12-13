@@ -66,7 +66,7 @@ export class Reader {
     this.host = host
     this.story = lib.story(work)
     this.ref = `works/${work}`
-    this.world = new World(lib, work)
+    this.world = new World(lib, work, this.story)
   }
 
   get logDir(): string {

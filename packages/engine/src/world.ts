@@ -66,10 +66,11 @@ export class World {
   readonly story: Story
   readonly ref: string
 
-  constructor(lib: Library, work: string) {
+  /** Pass the reader's story so both see the same reading order (Story caches it). */
+  constructor(lib: Library, work: string, story: Story = lib.story(work)) {
     this.lib = lib
     this.work = work
-    this.story = lib.story(work)
+    this.story = story
     this.ref = `works/${work}`
   }
 

@@ -88,26 +88,35 @@ export async function runExperiment(lib: Library, factory: HostFactory, x: Exper
     report.spent = budget.state().spent - start
     writeFileSync(join(dir, `run-${n}.json`), JSON.stringify(report, null, 2) + '\n')
   }
+  let reader: Reader | undefined
+  // A run that stops partway still counts (GOAL.md), so what it wrote is recorded either way.
+  const record = () => {
+    if (!reader) return
+    report.scenes = reader.scenes()
+    const text = reader.chapters()[0]?.scenes.map((s) => s.text).join('\n\n* * *\n\n') ?? ''
+    if (!text) return
+    writeFileSync(join(dir, `run-${n}.md`), `# ${x.name}, run ${n}${report.stopped ? ' (stopped partway)' : ''}\n\n${text}\n`)
+    report.words = wordCount(text)
+    report.lengthOff = report.benchmarkWords ? (report.words - report.benchmarkWords) / report.benchmarkWords : 0
+    report.longestSharedRun = longestSharedRun(text, fullText(ref))
+    report.flags = reader.flags().length
+  }
   try {
     if (x.training && x.training.rounds > 0) {
       const r = await optimize(new Trainer(lib, `works/${work}`, host), { maxRounds: x.training.rounds, budget: x.training.budget })
       report.training = `automatic: ${r.rounds.length} round(s), ${r.rounds.filter((q) => q.result === 'kept').length} kept; ${r.stopped}`
     }
-    const reader = new Reader(lib, work, host)
+    reader = new Reader(lib, work, host)
     const change = await reader.ask({ note: `Premise: ${x.premise}\nPlan chapter 1 of this new story as one chapter of exactly ${x.scenes} scenes, about ${words} words in all.`, start: true, wholeReference: true })
     reader.accept(change.id)
-    report.scenes = await reader.writeChapter({ acceptFacts: true, onScene: (s) => log(`kept ${s}`) })
-    const text = reader.chapters()[0]?.scenes.map((s) => s.text).join('\n\n* * *\n\n') ?? ''
-    writeFileSync(join(dir, `run-${n}.md`), `# ${x.name}, run ${n}\n\n${text}\n`)
-    report.words = wordCount(text)
-    report.lengthOff = report.benchmarkWords ? (report.words - report.benchmarkWords) / report.benchmarkWords : 0
-    report.longestSharedRun = longestSharedRun(text, fullText(ref))
-    report.flags = reader.flags().length
+    await reader.writeChapter({ acceptFacts: true, onScene: (s) => log(`kept ${s}`) })
   } catch (e) {
     report.stopped = (e as Error).message
+    record()
     save()
     throw e
   }
+  record()
   save()
   return report
 }
