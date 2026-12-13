@@ -1,0 +1,26 @@
+{
+  "run": 4,
+  "model": "cli:haiku",
+  "work": "kaede-voice-2-run-4",
+  "profiles": "1a33a6d73de4",
+  "training": "none",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05",
+    "ch01/s06",
+    "ch01/s07"
+  ],
+  "words": 7802,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.3416589317357185,
+  "longestSharedRun": {
+    "words": 6,
+    "run": "out from under the desk and"
+  },
+  "flags": 40,
+  "spent": 0,
+  "at": "2026-12-13T22:26:28.727Z"
+}

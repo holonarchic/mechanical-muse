@@ -10,7 +10,12 @@ const args = process.argv.slice(2)
 const arg = (name: string) => args[args.indexOf(name) + 1]
 let input = ''
 for await (const chunk of process.stdin) input += chunk
-if (process.env.FAKE_CLAUDE_LOG) appendFileSync(process.env.FAKE_CLAUDE_LOG, JSON.stringify({ args, input }) + '\n')
+if (process.env.FAKE_CLAUDE_LOG) appendFileSync(process.env.FAKE_CLAUDE_LOG, JSON.stringify({ args, input, maxOutput: process.env.CLAUDE_CODE_MAX_OUTPUT_TOKENS }) + '\n')
+if (process.env.FAKE_CLAUDE_FAIL === 'cap') {
+  const cap = process.env.CLAUDE_CODE_MAX_OUTPUT_TOKENS
+  console.log(JSON.stringify({ type: 'result', subtype: 'success', is_error: true, stop_reason: 'stop_sequence', result: `API Error: Claude's response exceeded the ${cap} output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable.`, usage: { input_tokens: 5, output_tokens: Number(cap) } }))
+  process.exit(1)
+}
 if (process.env.FAKE_CLAUDE_FAIL === 'auth') {
   console.log(JSON.stringify({ type: 'result', is_error: true, result: 'Not logged in · Please run /login' }))
   process.exit(1)

@@ -22,7 +22,7 @@ import {
 import { type Library, type Reference, fullText, referencePassages, spread } from './library.ts'
 import type { Input } from './packet.ts'
 import type { ContextSet } from './profiles.ts'
-import { type Host, nonEmpty, run } from './run.ts'
+import { AnswerError, ask, type Host, nonEmpty, run } from './run.ts'
 import { type Contradiction, briefPath, keeperTools, loreList, plannerTools } from './tools.ts'
 import { type WorldChange, World, curate } from './world.ts'
 
@@ -253,7 +253,8 @@ export class Reader {
     const outline = ['outline/book.md', ...acts.slice(at, at + 2)].filter((p) => s.exists(p) && s.read(p).trim())
     const stateFiles = ['state/key-facts.md', 'state/threads.md'].filter((p) => s.exists(p) && s.read(p).trim())
     const listing = [...s.list('state/characters'), ...s.list('state/world')]
-    const res = await run(
+    // A reply with no write_brief call (a model that loops or forgets the tool) gets the usual retries.
+    const res = await ask(
       this.host,
       {
         agent: 'planner',
@@ -276,6 +277,10 @@ export class Reader {
         ],
       },
       { logDir: this.logDir, tools: plannerTools(s, scene) },
+      (r) => {
+        if (!s.readOr(briefPath(scene))) throw new AnswerError('no brief was written. Call the write_brief tool with the whole brief, then answer')
+        return r
+      },
     )
     const brief = s.readOr(briefPath(scene))
     if (!brief) throw new Error('The planner finished without writing a brief')

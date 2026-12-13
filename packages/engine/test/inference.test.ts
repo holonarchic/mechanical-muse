@@ -132,6 +132,14 @@ test('a take well short of the scene length goes back once; shorter repeated sen
   assert.deepEqual(repeatedSentences('She kept it there the whole time. She kept it there the whole time.', []), ['She kept it there the whole time.'])
 })
 
+test('a planner reply with no write_brief call is sent back, and the retry writes the brief', async (t) => {
+  let tries = 0
+  const { r, fake } = await reader(t, { reply: (q) => (agentOf(q) === 'planner' && !q.messages.some((m) => m.role === 'tool') && ++tries === 1 ? '_brief_call_placeholder\n\n_brief_call_placeholder' : undefined) })
+  await r.continue()
+  assert.equal(tries, 2, 'one reply without a call, then the retry')
+  assert.match(text(fake.of('planner').at(-1)!), /no brief was written\. Call the write_brief tool/)
+})
+
 test('without a direction, the planner cannot raise the lasting-lore flag', async (t) => {
   const { r } = await reader(t, { reply: (q) => (agentOf(q) === 'planner' && q.messages.some((m) => m.role === 'tool') ? 'Done.\nLasting: the harbor floods' : undefined) })
   await r.continue()

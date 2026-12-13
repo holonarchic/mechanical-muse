@@ -78,7 +78,7 @@ export function checkSnapshot(story: Story, relPath: string, content: string, op
     if (opts.currentScene) err(`as of: must be updated to ${opts.currentScene}`)
   } else if (!asOfId) err('Missing `as of: chNN/sMM` (or `as of: start` for the initial state)')
   else {
-    if (!story.resolveScene(asOfId)) err(`as of: ${asOfId} does not resolve to a scene file`)
+    if (!story.resolveScene(asOfId)) err(`as of: ${asOfId} does not resolve to a scene file${story.order().length ? '' : '. No scene is written yet: starting state takes `as of: start`'}`)
     if (opts.currentScene && asOfId !== opts.currentScene) err(`as of: must be updated to ${opts.currentScene}`)
     const prevId = opts.previous ? parseSnapshot(opts.previous).fields.get('as of')?.match(SCENE_ID)?.[0] : undefined
     if (prevId && story.position(prevId) > story.position(asOfId)) err(`as of: moved backward (${prevId} → ${asOfId})`)

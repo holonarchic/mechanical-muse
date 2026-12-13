@@ -20,7 +20,15 @@ export interface ClaudeCodeOptions {
   retryDelayMs?: number
 }
 
-const CALL = /<tool_calls>([\s\S]*?)<\/tool_calls>/
+/**
+ * The <tool_calls> block. Haiku sometimes writes it in its native call markup instead,
+ * <invoke><parameter name="tool_calls">[...]</parameter></invoke>, and then makes up the results:
+ * that form is read too, and everything after the first block is dropped.
+ */
+/** Claude Code's answer when a reply runs past CLAUDE_CODE_MAX_OUTPUT_TOKENS. */
+const CAPPED = /exceeded the \d+ output token maximum/
+
+const CALL = /<tool_calls>([\s\S]*?)<\/tool_calls>|<parameter name="tool_calls">([\s\S]*?)<\/parameter>/
 
 /**
  * A stand-in provider for development runs: each model call is one `claude -p` with no
@@ -58,7 +66,7 @@ export class ClaudeCodeClient implements ModelClient {
         log?.(`model call ${this.limiter.total.calls}/${this.limiter.limits.maxCalls} (Claude Code, ${model})`)
         let problem: string
         try {
-          const out = await this.#run(args, transcript(req.messages), dir)
+          const out = await this.#run(args, transcript(req.messages), dir, req.maxTokens)
           const data = JSON.parse(out) as { is_error?: boolean; result?: string; usage?: Record<string, any>; stop_reason?: string }
           if (data.is_error) throw new Error(`Claude Code answered with an error: ${String(data.result).slice(0, 300)}`)
           const u = data.usage ?? {}
@@ -81,7 +89,13 @@ export class ClaudeCodeClient implements ModelClient {
           problem = (e as Error).message
           if (/not signed in|log ?in|authentication/i.test(problem)) throw new Error(`${problem} (run \`claude\` once on this computer and sign in)`)
         }
-        if (attempt >= retries) throw new Error(problem)
+        // A reply that ran past the agent's output cap (a model stuck repeating itself) is tried
+        // again; if every try runs over, it is a cut-off reply, as the API would give.
+        const overCap = CAPPED.test(problem)
+        if (attempt >= retries) {
+          if (overCap) return { message: { role: 'assistant', content: null }, finishReason: 'length', usage }
+          throw new Error(problem)
+        }
         log?.(`${problem}; retrying`)
         await sleep(retryDelayMs * 2 ** attempt, undefined, { signal: this.limiter.signal }).catch(() => this.limiter.checkDeadline())
       }
@@ -91,13 +105,15 @@ export class ClaudeCodeClient implements ModelClient {
   }
 
   /** One Claude Code process, in an empty folder so no project files or CLAUDE.md are picked up. */
-  #run(args: string[], input: string, cwd: string): Promise<string> {
+  #run(args: string[], input: string, cwd: string, maxTokens: number): Promise<string> {
     const [cmd, ...pre] = this.#o.command ?? [process.env.MUSE_CLAUDE_BIN || 'claude']
     const windows = process.platform === 'win32' && !this.#o.command
     // On Windows `claude` is often a .cmd shim, which only a shell can start. No argument holds user text.
     const all = windows ? [...pre, ...args].map((a) => `"${a}"`) : [...pre, ...args]
     return new Promise((resolve, reject) => {
-      const child = spawn(cmd, all, { cwd, shell: windows, signal: this.limiter.signal, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
+      // The agent's output cap: without it a model that loops runs on for 100k+ tokens.
+      const env = { ...process.env, CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(maxTokens) }
+      const child = spawn(cmd, all, { cwd, env, shell: windows, signal: this.limiter.signal, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
       let out = ''
       let err = ''
       child.stdout.on('data', (b) => (out += b))
@@ -130,9 +146,9 @@ ${list}
 
 To call tools, end your reply with exactly one block like this, holding a JSON array of calls:
 
-<tool_calls>[{"name": "tool_name", "arguments": {"arg": "value"}}]</tool_calls>
+<tool_calls>[{"name": "tool_name", "arguments": {"arg": "value"}}, {"name": "other_tool", "arguments": {"arg": "value"}}]</tool_calls>
 
-Then stop. The results come back in <tool_result> blocks, and you go on from there. When you need no more tools, give your final answer with no <tool_calls> block.`
+Put every call you can already make in that one block: all the files you want to read, or all the files you want to write. Each block costs a round trip, so do not spread calls that do not depend on each other over several replies. Then stop. The results come back in <tool_result> blocks, and you go on from there. When you need no more tools, give your final answer with no <tool_calls> block.`
 }
 
 /**
@@ -164,10 +180,10 @@ export function parseReply(text: string, usage: Usage, stopReason?: string): Cha
     const finish = stopReason === 'max_tokens' ? 'length' : 'stop'
     return { message: { role: 'assistant', content: text.trim() || null }, finishReason: finish, usage }
   }
-  const before = text.slice(0, m.index).trim()
+  const before = text.slice(0, m.index).replace(/<invoke[^>]*>\s*$/, '').trim()
   let calls: ToolCall[]
   try {
-    const raw = JSON.parse(m[1].trim()) as unknown
+    const raw = JSON.parse((m[1] ?? m[2]).trim()) as unknown
     const list = Array.isArray(raw) ? raw : [raw]
     calls = list.map((c: any) => {
       if (typeof c?.name !== 'string') throw new Error('each call needs a "name"')

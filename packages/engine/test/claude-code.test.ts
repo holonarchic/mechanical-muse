@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { budgetFor, hostFactory } from '../src/app.ts'
-import { ClaudeCodeClient, parseReply, transcript } from '../src/claude-code.ts'
+import { ClaudeCodeClient, parseReply, systemPrompt, transcript } from '../src/claude-code.ts'
 import { type Experiment, runExperiment } from '../src/experiment.ts'
 import { Limiter } from '../src/limits.ts'
 import { noUsage } from '../src/limits.ts'
@@ -33,6 +33,13 @@ test('a reply with a <tool_calls> block becomes tool calls; a broken block is re
   assert.equal(transcript([{ role: 'system', content: 'S' }, { role: 'user', content: 'U' }]), 'U')
 })
 
+test('a call written in <invoke><parameter name="tool_calls"> markup is read, and the made-up results after it are dropped', () => {
+  const r = parseReply('Writing it.\n<invoke>\n<parameter name="tool_calls">[{"name": "write_brief", "arguments": {"content": "# Brief"}}]</parameter>\n</invoke>\n<tool_result>\nBrief written and accepted.\n</tool_result>', noUsage())
+  assert.equal(r.finishReason, 'tool_calls')
+  assert.equal(r.message.content, 'Writing it.')
+  assert.deepEqual(r.message.tool_calls?.map((c) => [c.function.name, JSON.parse(c.function.arguments)]), [['write_brief', { content: '# Brief' }]])
+})
+
 test('a signed-out Claude Code stops the run at once with a clear message', async () => {
   process.env.FAKE_CLAUDE_FAIL = 'auth'
   try {
@@ -42,6 +49,24 @@ test('a signed-out Claude Code stops the run at once with a clear message', asyn
   } finally {
     delete process.env.FAKE_CLAUDE_FAIL
   }
+})
+
+test('a reply that runs past the output cap is tried again, then given back as cut off', async () => {
+  process.env.FAKE_CLAUDE_FAIL = 'cap'
+  try {
+    const c = new ClaudeCodeClient({ limiter: limiter(), command: FAKE, retryDelayMs: 1 })
+    const r = await c.chat({ model: 'cli:haiku', effort: 'low', maxTokens: 123, messages: [{ role: 'user', content: 'hi' }] })
+    assert.equal(r.finishReason, 'length')
+    assert.equal(r.message.content, null)
+    assert.equal(c.limiter.total.calls, 3)
+  } finally {
+    delete process.env.FAKE_CLAUDE_FAIL
+  }
+})
+
+test('the tool instructions ask for every independent call in one block', () => {
+  const s = systemPrompt({ model: 'cli:haiku', effort: 'low', maxTokens: 1, messages: [{ role: 'system', content: 'You plan.' }], tools: [{ name: 'read_story_file', description: 'Read.', parameters: {} }] })
+  assert.match(s, /Put every call you can already make in that one block/)
 })
 
 test('with cli:haiku, the whole GOAL run goes through Claude Code, with no key and nothing charged', async (t) => {
@@ -69,6 +94,8 @@ test('with cli:haiku, the whole GOAL run goes through Claude Code, with no key a
     assert.equal(c.args[c.args.indexOf('--model') + 1], 'haiku')
     assert.equal(c.args[c.args.indexOf('--tools') + 1], '')
     assert.ok(c.args.includes('--strict-mcp-config') && c.args.includes('--no-session-persistence'))
+    // Each call carries its agent's output cap.
+    assert.match(String((c as any).maxOutput), /^\d+$/)
   }
   // The curator's tool calls went out and their results came back in later calls.
   assert.ok(calls.some((c) => /<tool_result id=/.test(c.input)))
