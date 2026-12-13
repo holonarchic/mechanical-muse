@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   SCENE_ID,
@@ -365,10 +365,6 @@ export class Reader {
     s.remove('work/proposed')
     archiveThreads(s)
     archiveTimeline(s)
-    // Each scene saves the state as it stood, for forks and for revising old scenes.
-    const snap = join(s.root, 'history', dash(scene), 'state')
-    rmSync(snap, { recursive: true, force: true })
-    cpSync(join(s.root, 'state'), snap, { recursive: true })
   }
 
   // ---- Revise, Edit, state ----------------------------------------------------------
@@ -412,24 +408,6 @@ export class Reader {
     for (const id of later) this.#flag(id, `${scene} was changed; this scene may now conflict with it`)
   }
 
-  /**
-   * Recalculate the state from a revised scene: restore the state as it stood before
-   * it, and bring it up to date scene by scene. Later scenes are flagged, never rewritten.
-   */
-  async recalculate(scene: string): Promise<void> {
-    const s = this.story
-    const all = this.scenes()
-    const from = all.indexOf(scene)
-    if (from === -1) throw new Error(`There is no scene ${scene}`)
-    const prev = all[from - 1]
-    const snap = prev ? join(s.root, 'history', dash(prev), 'state') : undefined
-    if (prev && !existsSync(snap!)) throw new Error(`No saved state for ${prev}`)
-    rmSync(join(s.root, 'state'), { recursive: true, force: true })
-    if (snap) cpSync(snap, join(s.root, 'state'), { recursive: true })
-    else cpSync(join(s.root, 'history', 'start', 'state'), join(s.root, 'state'), { recursive: true })
-    for (const id of all.slice(from)) await this.#keepRecords(id, s.readOr(`takes/${dash(id)}/brief.md`), this.context())
-  }
-
   handEdits(): Record<string, string> {
     return this.story.exists('log/hand-edits.json') ? (JSON.parse(this.story.read('log/hand-edits.json')) as Record<string, string>) : {}
   }
@@ -442,13 +420,6 @@ export class Reader {
     if (errors.length) throw new Error(renderIssues(errors))
     this.story.write(rel, content.replace(/\r\n/g, '\n'))
     this.story.write('log/hand-edits.json', JSON.stringify({ ...this.handEdits(), [rel]: hash(this.story.read(rel)) }, null, 2) + '\n')
-  }
-
-  /** Let the record keeper update a hand-edited file again. */
-  releaseHandEdit(path: string): void {
-    const h = this.handEdits()
-    delete h[path]
-    this.story.write('log/hand-edits.json', JSON.stringify(h, null, 2) + '\n')
   }
 
   // ---- Write a chapter --------------------------------------------------------------
@@ -523,6 +494,4 @@ export async function setUpStory(lib: Library, work: string, host: Host, input: 
   )
   for (const [path, content] of files) s.write(path, content)
   s.write('manuscript/order.md', '# Reading order\n')
-  rmSync(join(s.root, 'history', 'start'), { recursive: true, force: true })
-  cpSync(join(s.root, 'state'), join(s.root, 'history', 'start', 'state'), { recursive: true })
 }

@@ -198,7 +198,6 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
       return { path, content: r.story.readOr(path) }
     },
     'POST /api/work/state': (_, b) => void reader(b.name).editState(b.path, b.content),
-    'POST /api/work/release': (_, b) => void reader(b.name).releaseHandEdit(b.path),
     'POST /api/work/keep': (_, b) => {
       const r = reader(b.name, hostFor(`works/${b.name}`, []))
       r.keep(b.scene, Number(b.take), b.text)
@@ -208,7 +207,6 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
     'POST /api/work/clear-flags': (_, b) => void reader(b.name).clearFlags(b.scene),
     'POST /api/work/chapter': (_, b) => startJob(`write a chapter · ${b.name}`, `works/${b.name}`, (host) => reader(b.name, host).writeChapter({ scenes: Number(b.scenes ?? 3), direction: b.direction, newChapter: Boolean(b.newChapter) })),
     'POST /api/work/setup': (_, b) => startJob(`story setup · ${b.name}`, `works/${b.name}`, (host) => setUpStory(lib, b.name, host, { premise: b.premise, scenes: Number(b.scenes ?? 6), words: Number(b.words ?? 6000) })),
-    'POST /api/work/recalculate': (_, b) => startJob(`recalculate · ${b.name}`, `works/${b.name}`, (host) => reader(b.name, host).recalculate(b.scene)),
 
     // ---- budget
     'POST /api/budget': (_, b) => {

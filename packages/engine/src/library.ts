@@ -241,7 +241,6 @@ export class Library {
     if (existsSync(dir)) throw new Error(`Work "${name}" already exists`)
     for (const p of o.parents ?? ['base']) this.loadProfile(p)
     cpSync(TEMPLATE_DIR, dir, { recursive: true })
-    cpSync(join(dir, 'state'), join(dir, 'history', 'start', 'state'), { recursive: true })
     this.saveProfile(`works/${name}`, { description: o.description ?? '', parents: o.parents ?? ['base'], settings: {}, items: {} }, 'created')
     return this.story(name)
   }

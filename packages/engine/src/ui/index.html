@@ -360,9 +360,8 @@ async function renderReader() {
   }))
   v.querySelectorAll('[data-state]').forEach((li) => (li.onclick = async () => {
     const path = li.dataset.state; const s = await api(`/api/work/state?name=${encodeURIComponent(name)}&path=${encodeURIComponent(path)}`)
-    $('#st-edit').innerHTML = `<h3>${esc(path)}</h3><textarea id="st-text" style="min-height:220px;font-size:13px">${esc(s.content)}</textarea><div class="row"><button id="st-save">Save</button>${w.handEdits[path] ? '<button id="st-release">Let the record keeper update it</button>' : ''}</div>`
+    $('#st-edit').innerHTML = `<h3>${esc(path)}</h3><textarea id="st-text" style="min-height:220px;font-size:13px">${esc(s.content)}</textarea><div class="row"><button id="st-save">Save</button></div>`
     $('#st-save').onclick = () => act(() => api('/api/work/state', { name, path, content: $('#st-text').value }), 'Saved; the record keeper will not overwrite it').then(renderReader)
-    if ($('#st-release')) $('#st-release').onclick = () => act(() => api('/api/work/release', { name, path })).then(renderReader)
   }))
 }
 
