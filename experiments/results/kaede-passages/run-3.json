@@ -1,0 +1,26 @@
+{
+  "run": 3,
+  "work": "kaede-passages-run-3",
+  "profiles": "407eed60c203",
+  "training": "none",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05",
+    "ch01/s06",
+    "ch01/s07"
+  ],
+  "words": 10339,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.1275841701122268,
+  "longestSharedRun": {
+    "words": 6,
+    "run": "you can guess the rest yuuma"
+  },
+  "flags": 32,
+  "spent": 0.35629249199999946,
+  "at": "2026-12-13T10:40:09.544Z",
+  "stopped": "already made 125 model calls"
+}
