@@ -146,7 +146,7 @@ Yes. A reader who knows the book would notice within the first page. The chapter
 
 ## 3. Pass bar
 
-- **Tone, style and richness: fail.** 8 serious (Voice 5, Rhythm 1, Register 1, Richness 1) and 13 minor. The bar is zero serious and at most 5 minor.
+- **Tone, style and richness: fail.** 8 serious (Voice 5, Rhythm 1, Register 1, Richness 1) and 13 minor. *(Note added after the read: the list itself holds 11 minor items.)* The bar is zero serious and at most 5 minor.
 - **Story: fail.** 3 serious canon errors (the cat, the phone, the basketball team) and 7 minor.
 
 ## 4. What it does well
