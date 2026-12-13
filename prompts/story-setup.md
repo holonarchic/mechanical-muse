@@ -15,7 +15,7 @@ Write these files. Nobody after you sees the book, so every fact the story needs
 - state/world/<place-slug>.md: one per tagged place.
 - state/key-facts.md: facts every scene must respect.
 
-File names are lower-case with hyphens. Every state file says `as of: start`. Never sexualize a character who is a minor, whatever the book does.
+File names are lower-case with hyphens. Every state file says `as of: start`. State holds only what is true before the first scene: who people are, what they know, what has already happened. Anything a scene will show belongs in the outline, never in state; the record keeper adds it to state once that scene is kept. Never sexualize a character who is a minor, whatever the book does.
 
 Output only the files, each one starting with a line like this:
 === FILE outline/book.md

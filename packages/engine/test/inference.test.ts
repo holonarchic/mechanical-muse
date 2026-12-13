@@ -111,6 +111,7 @@ test('story setup reads the whole book; facts may come from it, prose may not', 
   assert.equal(n, 2)
   assert.match(text(fake.of('story-setup')[1]), /copies the book's prose/)
   assert.match(text(fake.of('story-setup')[0]), /rain came down on the old harbor/) // chapter 1 too
+  assert.match(text(fake.of('story-setup')[0]), /State holds only what is true before the first scene/) // planned events stay in the outline
   const s = lib.story('fan')
   assert.match(s.read('outline/acts/act-1.md'), /Mara counts boats/)
   assert.ok(s.exists('state/world/quay.md'))
