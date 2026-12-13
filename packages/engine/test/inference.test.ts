@@ -29,6 +29,7 @@ test('Continue: the planner writes a brief, the writer streams the scene; every 
   assert.doesNotMatch(planner, /name="tags"/)
   const writer = text(fake.of('writer')[0])
   assert.match(writer, /<brief[^>]*>\n# Brief: ch01\/s01/)
+  assert.match(writer, /<task>[\s\S]*Point of view and tense, as the brief says: POV: Mara, close third, past tense\.[\s\S]*<\/task>/)
   assert.match(writer, /state\/key-facts.md \(key facts\)/)
   assert.match(writer, /state\/characters\/mara-velez.md \(named in the brief\)/) // "Mara" in the direction
   const again = await r.retry(scene)
