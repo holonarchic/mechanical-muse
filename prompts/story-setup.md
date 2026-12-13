@@ -13,6 +13,8 @@ Write these files. Nobody after you sees the book, so every fact the story needs
   - Beat.
 - state/characters/<full-name>.md: one per tagged character.
 - state/world/<place-slug>.md: one per tagged place.
+
+Every tag needs its file, or the answer is rejected: @Mara-Velez needs state/characters/mara-velez.md, and ~old-quay needs state/world/old-quay.md. Check every tag in the act against your files before you answer.
 - state/key-facts.md: facts every scene must respect.
 
 File names are lower-case with hyphens. Every state file says `as of: start`. State holds only what is true before the first scene: who people are, what they know, what has already happened. Anything a scene will show belongs in the outline, never in state; the record keeper adds it to state once that scene is kept. Never sexualize a character who is a minor, whatever the book does.
