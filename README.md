@@ -4,7 +4,7 @@ A standalone engine for writing long fiction with language models: like SillyTav
 
 | Read | For |
 |---|---|
-| [SPEC.md](SPEC.md) | What it is and why it is built this way (v1.0) |
+| [SPEC.md](SPEC.md) | What it is and why it is built this way (v1.1; the engine implements v1.0) |
 | [GOAL.md](GOAL.md) | The test it must pass |
 | [requirements.xlsx](requirements.xlsx) | Past test results (they describe v0.2) |
 
