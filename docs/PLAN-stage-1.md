@@ -1,6 +1,6 @@
 # Plan: stage 1 paid runs
 
-Written 2026-12-09; revised 2026-12-13 for [SPEC.md](../SPEC.md) v1.1, which cuts the four-way test and the held-back checks. **Status: proposed, not approved.** Nothing has been spent. Each paid step still needs the user's approval ([GOAL.md](../GOAL.md)).
+Written 2026-12-09; revised 2026-12-13 for [SPEC.md](../SPEC.md) v1.1, which cuts the four-way test and the held-back checks. **Status: approved 2026-12-13.** Nothing has been spent yet. Each paid step needs the user's approval ([GOAL.md](../GOAL.md)).
 
 This covers SPEC §11 stage 2, "Proof on DeepSeek": train a style by hand, and check that tool calls work on the real API. It runs after the code cut ([CUT-LIST.md](CUT-LIST.md)), which is free.
 

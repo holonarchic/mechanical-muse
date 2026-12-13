@@ -6,9 +6,9 @@ traits: [persistent-data, entity-lifecycle]
 
 summary: >
   A standalone engine for writing long fiction with language models, built
-  around a manuscript rather than a chat. You shape a style once (training),
-  reuse it across works, then read and grow a story in a web-novel reader
-  (inference). Built to SPEC v1.0; runs locally against DeepSeek.
+  around a manuscript rather than a chat. You read and grow a story in a
+  web-novel reader, and train the writer's instructions on demand for better
+  style conformance. Built to SPEC v1.1 (minimal); runs locally against DeepSeek.
 status: active
 commands:
   install: npm install

@@ -136,28 +136,6 @@ export class Story {
     const prior = pos === -1 ? order : order.slice(0, pos)
     return prior.filter((s) => this.resolveScene(s))
   }
-
-  previousScene(id: string): string | undefined {
-    const prior = this.scenesBefore(id)
-    return prior[prior.length - 1]
-  }
-
-  /** Last `words` words of the scene before `id` in reading order. */
-  tail(id: string, words: number): { scene?: string; text: string } {
-    const prev = this.previousScene(id)
-    if (!prev) return { text: '' }
-    const body = this.sceneText(prev).replace(/^#.*\n+/, '')
-    const tokens = body.split(/(\s+)/)
-    // tokens alternates word/space; walk from the end collecting `words` words
-    let count = 0
-    let i = tokens.length
-    while (i > 0 && count < words) {
-      i--
-      if (tokens[i].trim() !== '') count++
-    }
-    const text = tokens.slice(i).join('').trim()
-    return { scene: prev, text: i > 0 ? '…' + text : text }
-  }
 }
 
 /** Slug for record file names: "Mara Velez" → "mara-velez". */

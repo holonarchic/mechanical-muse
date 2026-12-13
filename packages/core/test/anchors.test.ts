@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { extractAnchors, findQuote, validateAnchors, quoteWindow } from '../src/anchors.ts'
+import { extractAnchors, findQuote, validateAnchors } from '../src/anchors.ts'
 import { lintProject } from '../src/lint.ts'
 import { fixture, fixtureCopy } from './helpers.ts'
 
@@ -59,9 +59,4 @@ test('lint is clean on the fixture and catches a stale quote after a prose edit'
   assert.equal(errors.length, 1)
   assert.equal(errors[0].file, 'state/key-facts.md')
   assert.match(errors[0].message, /switched the knife/)
-})
-
-test('quote window returns surrounding words', () => {
-  const w = quoteWindow('one two three four five six seven', 'four', 2)!
-  assert.equal(w, '…two three four five six…')
 })

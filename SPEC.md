@@ -1,7 +1,7 @@
 # Mechanical Muse: specification
 
 **Version:** 1.1 (2026-12-13), minimal draft for review
-**Status:** The design only. The code follows v1.0 (2026-12-08), which has more parts than this spec keeps; [docs/CUT-LIST.md](docs/CUT-LIST.md) says what the code must lose, merge or gain to match. Nothing has yet run on the real DeepSeek API. §13 gives the reasoning; "Changes from 1.0" at the end sums up the difference.
+**Status:** The code matches this spec after the cut in [docs/CUT-LIST.md](docs/CUT-LIST.md) (stage 1); stages 3 to 5 are not built yet. Nothing has yet run on the real DeepSeek API. §13 gives the reasoning; "Changes from 1.0" at the end sums up the difference.
 
 This spec is strictly minimal: every part does one job that no other part does. A feature not in it is not built. §10 lists what was cut and may come back later.
 

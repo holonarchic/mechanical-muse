@@ -1,6 +1,6 @@
 # Cut list: from the v1.0 code to SPEC 1.1 (minimal)
 
-Written 2026-12-13 against commit 84e93fb, for whoever does the cut (SPEC §11, stage 1). **Status: draft, not approved.** The cut changes no behavior that SPEC 1.1 keeps; new features (curator, ownership, optimize on demand) come after it, in stages 3 to 5.
+Written 2026-12-13 against commit 84e93fb, for whoever does the cut (SPEC §11, stage 1). **Status: done on 2026-12-13** (stage 1); tests and typecheck pass. The cut changes no behavior that SPEC 1.1 keeps; new features (curator, ownership, optimize on demand) come after it, in stages 3 to 5.
 
 Order: delete first, then merge, then simplify. Run `npm test` and `npm run typecheck` after each step. Tests for removed parts go with them; tests for kept parts must still pass unchanged, unless the part they test was merged.
 

@@ -68,7 +68,7 @@ For any book: never sexualize a character who is a minor.
 |---|---|---|
 | 1. Plumbing | One paid demo scene, on the old prototype | Passed 2026-12-08 |
 | 2. Judge tests | Can Flash judge? Two paid tests | Failed the second, 2026-12-08; Claude judges the final chapters instead (2026-12-13) |
-| 3. Development | Steered training, on the real API | Built 2026-12-08 on a fake API; paid runs planned in [docs/PLAN-stage-1.md](docs/PLAN-stage-1.md), not yet approved. The code cut ([docs/CUT-LIST.md](docs/CUT-LIST.md)) comes first |
+| 3. Development | Steered training, on the real API | Built 2026-12-08 on a fake API and cut to SPEC 1.1 on 2026-12-13 ([docs/CUT-LIST.md](docs/CUT-LIST.md)); paid runs planned in [docs/PLAN-stage-1.md](docs/PLAN-stage-1.md) |
 | 4. Pilot | One unattended run | Automatic training and "write a chapter" are built; the unattended runner (old `experiment` command) was removed and needs rebuilding |
 | 5. Test | Three or more unattended runs | Waits for the pilot |
 

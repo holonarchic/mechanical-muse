@@ -4,7 +4,7 @@ A standalone engine for writing long fiction with language models: like SillyTav
 
 | Read | For |
 |---|---|
-| [SPEC.md](SPEC.md) | What it is and why it is built this way (v1.1, minimal; the engine still implements v1.0, see [docs/CUT-LIST.md](docs/CUT-LIST.md)) |
+| [SPEC.md](SPEC.md) | What it is and why it is built this way (v1.1, minimal) |
 | [GOAL.md](GOAL.md) | The test it must pass |
 | [docs/archive/requirements.xlsx](docs/archive/requirements.xlsx) | Past test results (they describe v0.2) |
 
@@ -15,14 +15,15 @@ A standalone engine for writing long fiction with language models: like SillyTav
 
 ## Status
 
-The engine follows SPEC v1.0. Everything below works against a fake DeepSeek API, which is what the tests use. None of it has yet run on the real API. Every paid run needs the user's approval first.
+The code matches SPEC v1.1 after the cut in [docs/CUT-LIST.md](docs/CUT-LIST.md). Everything below works against a fake DeepSeek API, which is what the tests use. None of it has yet run on the real API. Every paid run needs the user's approval first.
 
 | Stage (SPEC §11) | State |
 |---|---|
-| 1. Steered training | Built: profiles, training page, packet viewer, every draft kept, four-way test |
-| 2. Automatic training | Built: evaluator alone, term check and glossary, held-back check, pruning |
-| 3. Reader | Built: Continue, Retry, Keep, Revise, Edit, story state, forks, write a chapter. Not built: read ahead, drift check |
-| 4. Library | Mostly built: profiles, references and works can be created, edited, copied and archived from the page |
+| 1. The cut | Done |
+| 2. Proof on DeepSeek | Next: [docs/PLAN-stage-1.md](docs/PLAN-stage-1.md) |
+| 3. World & style | Not built. Story setup stands in for starting a work until the curator replaces it |
+| 4. Optimize on demand | Partly built: steered and automatic rounds, removal rounds, the stop rule. Not built: training from a work, *untested* marks, the training budget cap |
+| 5. Long story | Partly built: Continue, Retry, Keep, Revise, Edit, story state, write a chapter. Not built: next act through the curator, chapter breaks from the outline |
 
 ## Quick start
 
@@ -45,7 +46,7 @@ M="npm run muse --"
 $M reference add bunny test_texts/book.txt --exclude=1   # chapter 1 is the benchmark: never used in training
 $M profile new light-novel
 $M profile new bunny-style --parents=light-novel --reference=bunny
-$M train prompts bunny-style --spend                     # the scene-setter writes practice and held-back prompts
+$M train prompts bunny-style --spend                     # the scene-setter writes practice prompts
 $M serve --spend                                         # then train on the Training page
 ```
 
@@ -59,13 +60,12 @@ workspace/                         yours; not in git
   profiles/<name>/
     profile.yml                    parents, reference, settings, items (only what differs from the parents)
     history.jsonl                  every edit, for undo
-    training/                      prompts, rounds and every draft, held-back runs, glossary, four-way runs, packets/
+    training/                      prompts, rounds and every draft, packets/
   references/<name>/               meta.yml, chapters/NN.md
   works/<name>/
     profile/                       the work's own profile (ref: works/<name>)
     outline/ manuscript/ state/    the story
     takes/<scene>/                 every take, and the scene's brief
-    history/<scene>/state/         the state as it stood after each scene
     log/                           packets/, flags.json, hand-edits.json
   archive/
 ```
@@ -76,7 +76,7 @@ A profile file:
 parents: [light-novel, slow-burn]    # later parents override earlier ones
 reference: bunny
 settings:
-  referenceForWriter: none           # none | excerpts | passages
+  referenceForWriter: none           # none | passages
   placeholders: { char: Mai }
 items:
   dialogue-rhythm:
@@ -92,15 +92,14 @@ items:
 packages/core/src/       a work's story files and state, quote checks, search, copy checks; no network
 packages/engine/src/
   settings.ts            every setting and its default; agents
-  profiles.ts            items, inheritance (C3), edits, placeholders, the fixed item
+  profiles.ts            items, inheritance, edits, placeholders, the fixed item
   library.ts             workspace: profiles with history, references, works, the copy check
   packet.ts              recipes: what each agent may see; exact packets, or a refusal
   run.ts                 run an order, log the packet and reply, retry unusable answers
   client.ts agent.ts     DeepSeek calls (streaming too), the tool loop
   limits.ts budget.ts    per-run hard limits; the one overall budget
-  training.ts            rounds (steered, automatic, prune), term check, held-back check
-  fourway.ts             the four-way test
-  inference.ts tools.ts  the reader: Continue, Keep, Revise, state, forks, chapters; story setup
+  training.ts            rounds (steered, automatic, removal), the stop rule
+  inference.ts tools.ts  the reader: Continue, Keep, Revise, state, chapters; the record keeper's flags; story setup
   server.ts ui/          the app, on this computer only
   app.ts cli.ts          hosts for paid runs; the muse command
 prompts/                 each agent's job, for any book; templates/

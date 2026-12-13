@@ -77,19 +77,6 @@ export function findQuote(source: string, quote: string): { match: QuoteMatch; i
   return { match: 'missing', index: -1 }
 }
 
-/** Return the passage around a verbatim quote, ±`words` words, for critics and dossiers. */
-export function quoteWindow(source: string, quote: string, words: number): string | undefined {
-  const body = source.replace(/^#.*$/gm, '')
-  const norm = normalizeForMatch(body)
-  const { index } = findQuote(body, quote)
-  if (index < 0) return undefined
-  const before = norm.slice(0, index).split(' ').filter(Boolean)
-  const after = norm.slice(index).split(' ').filter(Boolean)
-  const head = before.slice(Math.max(0, before.length - words))
-  const tail = after.slice(0, words + trimQuote(normalizeForMatch(quote)).split(' ').length)
-  return (before.length > words ? '…' : '') + [...head, ...tail].join(' ').trim() + (after.length > tail.length ? '…' : '')
-}
-
 /** Validate every anchor in `text`. Unresolved ids and missing quotes are errors. */
 export function validateAnchors(story: Story, text: string, file?: string): Issue[] {
   const issues: Issue[] = []

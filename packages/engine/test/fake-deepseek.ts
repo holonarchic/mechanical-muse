@@ -49,7 +49,7 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
         // Each draft names the rules it was written with, so the comparer below can prefer more of them.
         return `${PROSE} Draft ${++drafts}.${rules(all).length ? `\n\nWritten with: ${rules(all).join(', ')}.` : ''}`
       case 'scene-setter': {
-        const scenes = [...t.matchAll(/(near|medium|far): (\d+)/g)].flatMap(([, v, n]) => Array.from({ length: Number(n) }, (_, i) => ({ variation: v, prompt: `A ${v} scene number ${i + 1}: two strangers wait out a storm in a ${v}-off station and argue about a lost umbrella.` })))
+        const scenes = [...t.matchAll(/(near|far): (\d+)/g)].flatMap(([, v, n]) => Array.from({ length: Number(n) }, (_, i) => ({ variation: v, prompt: `A ${v} scene number ${i + 1}: two strangers wait out a storm in a ${v}-off station and argue about a lost umbrella.` })))
         return JSON.stringify({ scenes })
       }
       case 'evaluator':
