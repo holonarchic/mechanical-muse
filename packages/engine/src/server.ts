@@ -31,7 +31,7 @@ class HttpError extends Error {
 }
 
 /**
- * The app (SPEC §6, §11): library, training, reader, packets and
+ * The app (SPEC §5, §9): library, training, reader, packets and
  * budget. It answers only to this computer. Paid actions need a host factory,
  * which the CLI gives only with --spend.
  */

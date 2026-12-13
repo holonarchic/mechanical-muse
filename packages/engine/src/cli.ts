@@ -11,7 +11,7 @@ import { listPackets, readPacket } from './run.ts'
 import { startServer } from './server.ts'
 import { Trainer } from './training.ts'
 
-const HELP = `muse: Mechanical Muse (SPEC.md v1.0)
+const HELP = `muse: Mechanical Muse (SPEC.md v1.1)
 
 Usage: muse [--workspace <dir>] <command> [args]      (default workspace: workspace/ in the repo)
 PAID commands call DeepSeek and need --spend; they draw from the one overall budget.
@@ -32,7 +32,7 @@ Library
   archive profiles|references|works <name>
   (a work's own profile is the ref works/<name>)
 
-Training (SPEC §5)
+Training (SPEC §8)
   train show <ref> [round]
   train prompt <ref> "<text>"             write a scene prompt by hand
   train prompts <ref>                     PAID: the scene-setter makes practice prompts
@@ -47,7 +47,7 @@ Training (SPEC §5)
   train auto <ref> [--rounds=5]           PAID: automatic training until two rounds in a row win nothing
   train prune <ref> [--auto]              PAID: test each own item by taking it out
 
-Inference (SPEC §6)
+Story (SPEC §5)
   read <work>                             print the story
   setup <work> --premise="..." --scenes=6 --words=6000    PAID: outline and state from the reference
   continue <work> [--direction="..."] [--new-chapter]     PAID: write the next scene (streams)

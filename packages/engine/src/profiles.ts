@@ -12,7 +12,7 @@ export interface Item {
   required: boolean
   /** Higher comes first and is left out last. */
   priority: number
-  /** Before/after pairs from the writer's own drafts (SPEC §5). */
+  /** Before/after pairs from the writer's own drafts (SPEC §8). */
   examples: { before: string; after: string }[]
 }
 

@@ -66,7 +66,7 @@ const shuffle = <T>(list: T[]): T[] => {
 }
 
 /**
- * Training for one profile (SPEC §5). Everything lives in <profile>/training/: the
+ * Training for one profile (SPEC §8). Everything lives in <profile>/training/: the
  * scene prompts, every round with every draft, and the log of every packet. Nothing is overwritten, so no good version is lost.
  */
 export class Trainer {
@@ -246,7 +246,7 @@ export class Trainer {
     return ask(this.host, this.#writerOrder(ctx, prompt, label, turn, notes), { logDir: this.logDir }, (r) => nonEmpty(r.text))
   }
 
-  /** Before/after pairs the writer borrowed from (SPEC §5): the names of items whose examples it copied. */
+  /** Before/after pairs the writer borrowed from (SPEC §8): the names of items whose examples it copied. */
   #borrowed(ctx: ContextSet, drafts: string[]): string[] {
     const max = ctx.settings.maxSharedRun
     return ctx.items.filter((i) => i.examples.some((e) => drafts.some((d) => sharedRuns(d, e.after, max).length || sharedRuns(d, e.before, max).length))).map((i) => i.name)
@@ -524,7 +524,7 @@ export class Trainer {
   /**
    * An edit stays if the new version wins enough scenes. A removal (prune) goes
    * through unless the version with the item wins enough: if the writing is no worse
-   * without it, it is deleted (SPEC §5, earning a place).
+   * without it, it is deleted (SPEC §8, removal rounds).
    */
   #decide(r: Round, afterWins: number, beforeWins: number): Round {
     const need = Math.min(this.context().settings.training.winsNeeded, r.scenes.length)
@@ -585,7 +585,7 @@ export class Trainer {
     return `${maxRounds} round(s) done`
   }
 
-  /** Before training ends: try the profile without each of its own items in turn (SPEC §5, earning a place). */
+  /** Before training ends: try the profile without each of its own items in turn (SPEC §8, removal rounds). */
   async prune(mode: Round['mode']): Promise<Round[]> {
     const own = Object.entries(this.lib.loadProfile(this.ref).items).filter(([, e]) => !('off' in e)).map(([name]) => name)
     const out: Round[] = []

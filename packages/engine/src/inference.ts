@@ -49,7 +49,7 @@ const hash = (text: string) => createHash('sha256').update(text).digest('hex').s
 const SCENE = new RegExp(`^${SCENE_ID.source}$`)
 
 /**
- * Inference for one work (SPEC §6-7). Continue: the planner writes a brief, the
+ * Inference for one work (SPEC §5, §7). Continue: the planner writes a brief, the
  * writer writes, and nothing else stands in the way of reading. After a scene is
  * kept, the record keeper updates the state and flags contradictions in the background.
  */
