@@ -143,10 +143,10 @@ export class Trainer {
   }
 
   /** Passages for agents that read the reference: varied, from across the training chapters. */
-  #readerInputs(ctx: ContextSet, turn: number, count = ctx.settings.training.readerPassages): Input[] {
+  #readerInputs(ctx: ContextSet, turn: number, count = ctx.settings.training.readerPassages, words = 350): Input[] {
     const ref = this.reference(ctx)
     if (!ref) return []
-    return spread(referencePassages(ref), count, turn).map((text, i) => ({ name: 'reference', source: `${ref.name} ${ref.kind === 'guideline' ? 'guideline' : `passage ${i + 1}`}`, text }))
+    return spread(referencePassages(ref, words), count, turn).map((text, i) => ({ name: 'reference', source: `${ref.name} ${ref.kind === 'guideline' ? 'guideline' : `passage ${i + 1}`}`, text }))
   }
 
   /**
@@ -397,7 +397,8 @@ export class Trainer {
         task,
         settings: ctx.settings,
         inputs: [
-          ...this.#readerInputs(ctx, n),
+          // Whole scenes, not excerpts: what a voice is shows over a scene, as the drafts are.
+          ...this.#readerInputs(ctx, n, ctx.settings.training.evaluatorPassages, ctx.settings.training.evaluatorPassageWords),
           { name: 'context-set', source: `context set of ${this.ref}`, text: this.#renderContextSet(ctx) },
           { name: 'history', source: 'earlier rounds', text: this.#history() },
           ...(steered ? [{ name: 'comments', source: 'user comments', text: r.comments.map((c) => `- ${c.scene}${c.quote ? ` "${c.quote}"` : ''}: ${c.text}`).join('\n') }] : []),

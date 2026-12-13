@@ -59,6 +59,28 @@ export function personMismatch(pov: string, prose: string): string | undefined {
   return undefined
 }
 
+/** Lines that are notes from the writer to itself, not prose: TODOs, bracketed asides, "fix this". */
+export function notesToSelf(prose: string): string[] {
+  return prose
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && (/\b(TODO|FIXME)\b|\bnote to self\b|\bwriter'?s note\b|\bthat'?s a repeat\b/i.test(l) || /^\[[^\]]*\]$/.test(l) || (l.length < 60 && /(^|[.!?]\s+)(fix|rewrite|cut)( this| that)?\.?$/i.test(l))))
+}
+
+/** Sentences of 10 words or more that appear word for word earlier in this take or in earlier scenes. */
+export function repeatedSentences(prose: string, earlier: string[]): string[] {
+  const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
+  const sentences = (t: string) => t.split(/(?<=[.!?…」”"])\s+/).map((x) => x.trim()).filter((x) => x.split(/\s+/).length >= 10)
+  const seen = new Set(earlier.flatMap(sentences).map(norm))
+  const out: string[] = []
+  for (const x of sentences(prose)) {
+    const k = norm(x)
+    if (seen.has(k) && !out.includes(x)) out.push(x)
+    seen.add(k)
+  }
+  return out
+}
+
 /** Continue stops here: the outline has no scene after the last one written (SPEC §5). */
 export class OutlineEnded extends Error {
   override name = 'OutlineEnded'
@@ -296,13 +318,20 @@ export class Reader {
     }
     let res = await run(this.host, order, { logDir: this.logDir, onText: o.onText })
     // The brief's person is a fact code can check. One retry if the narration breaks it; then a flag.
-    const wrong = pov ? personMismatch(pov, res.text) : undefined
-    if (wrong) {
-      this.host.log(`  the writer broke the brief's point of view (${wrong}); asking again`)
-      o.onText?.('\n\n[asked again: the point of view did not match the brief]\n\n')
-      res = await run(this.host, { ...order, rejected: { answer: res.text, why: `the brief asks for ${wrong}. Write the whole scene again in the brief's point of view` } }, { logDir: this.logDir, onText: o.onText })
-      const still = personMismatch(pov!, res.text)
-      if (still) this.#flag(scene, `the narration breaks the brief's point of view: the brief asks for ${still}`)
+    // Faults code can check without judging style: the brief's person, notes the writer left
+    // to itself, and sentences repeated word for word. One retry; then a flag.
+    const earlier = this.story.scenesBefore(scene).map((id) => this.story.sceneText(id))
+    const problems = (text: string) => [
+      ...(pov && personMismatch(pov, text) ? [`the brief asks for ${personMismatch(pov, text)}`] : []),
+      ...notesToSelf(text).map((n) => `it holds a note to yourself, not prose: "${n}"`),
+      ...repeatedSentences(text, earlier).map((r) => `it repeats a sentence word for word: "${r}"`),
+    ]
+    const found = problems(res.text)
+    if (found.length) {
+      this.host.log(`  the take has faults code can see (${found.length}); asking again`)
+      o.onText?.('\n\n[asked again: ' + found.join('; ').slice(0, 200) + ']\n\n')
+      res = await run(this.host, { ...order, rejected: { answer: res.text, why: `${found.join('; ')}. Write the whole scene again without these` } }, { logDir: this.logDir, onText: o.onText })
+      for (const p of problems(res.text)) this.#flag(scene, `the take still has a fault: ${p}`)
     }
     const take = this.#saveTake(scene, nonEmpty(res.text))
     this.#checkCopying(scene, take.text, ctx)

@@ -38,6 +38,9 @@ export interface Settings {
     sceneWords: number
     /** Reference passages the scene-setter, evaluator and comparer read. */
     readerPassages: number
+    /** Reference passages the evaluator reads next to the drafts, and their length in words. */
+    evaluatorPassages: number
+    evaluatorPassageWords: number
     /** Full passages the writer gets when referenceForWriter is `passages`. */
     writerPassages: number
     /** What one Optimize run may spend, in dollars, before it stops (SPEC §8). */
@@ -73,6 +76,8 @@ export const DEFAULT_SETTINGS: Settings = {
     winsNeeded: 2,
     sceneWords: 600,
     readerPassages: 4,
+    evaluatorPassages: 2,
+    evaluatorPassageWords: 1500,
     writerPassages: 3,
     budget: 0.5,
     maxRounds: 6,
