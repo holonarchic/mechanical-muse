@@ -1,12 +1,14 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type AgentResult, type Tool, runAgent } from './agent.ts'
-import type { DeepSeekClient } from './client.ts'
+import type { ModelClient } from './client.ts'
 import type { Usage } from './limits.ts'
 import { type Order, type Packet, buildPacket, renderPacket } from './packet.ts'
 
 export interface Host {
-  client: DeepSeekClient
+  client: ModelClient
+  /** A model that stands in for every agent's own (development and plumbing checks). */
+  model?: string
   log(line: string): void
 }
 
@@ -66,7 +68,9 @@ export async function run(host: Host, order: Order, o: RunOptions): Promise<RunR
   const packet = buildPacket(order)
   if (!packet.ok) throw new Error(`Order refused: ${packet.reason}`)
   host.log(renderPacket(packet))
-  const { model, effort, maxOutput } = order.settings.agents[order.agent]
+  const own = order.settings.agents[order.agent]
+  const { effort, maxOutput } = own
+  const model = host.model ?? own.model
   const dir = join(o.logDir, 'packets')
   mkdirSync(dir, { recursive: true })
   const at = new Date().toISOString()

@@ -1,4 +1,4 @@
-import type { ChatMessage, DeepSeekClient, ToolSpec } from './client.ts'
+import type { ChatMessage, ModelClient, ToolSpec } from './client.ts'
 import { type Usage, addUsage, noUsage } from './limits.ts'
 
 export interface Tool extends ToolSpec {
@@ -27,7 +27,7 @@ export interface AgentResult {
 }
 
 /** One fresh agent: its packet, then its own tool calls, until it answers. The client's limiter bounds it. */
-export async function runAgent(client: DeepSeekClient, o: AgentOptions): Promise<AgentResult> {
+export async function runAgent(client: ModelClient, o: AgentOptions): Promise<AgentResult> {
   const started = Date.now()
   const usage = noUsage()
   const messages: ChatMessage[] = [...o.messages]

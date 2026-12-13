@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Reader, personMismatch } from '../src/inference.ts'
+import { Reader, notesToSelf, personMismatch, repeatedSentences } from '../src/inference.ts'
 import { agentOf, type FakeRequest } from './fake-deepseek.ts'
 import { BOOK, withFake } from './helpers.ts'
 
@@ -111,4 +111,11 @@ test("the brief's point of view is checked: one retry, then a flag", async (t) =
   assert.ok(!r.flags().some((f) => /point of view/.test(f.what))) // fixed on the retry; dialogue "I" doesn't count
   assert.equal(personMismatch('POV: Mara, close third, past tense.', first), 'third person, and the narration is in the first person')
   assert.equal(personMismatch('POV: Mara, close third.', '"I am here," she said. "I said I am."'), undefined)
+})
+
+test('notes the writer leaves to itself and repeated sentences are caught by code', () => {
+  assert.deepEqual(notesToSelf('She left.\nThat\'s a repeat. Fix.\n[check the date]\nHe was in a fix after all, which nobody minded much at the time.'), ["That's a repeat. Fix.", '[check the date]'])
+  const line = 'The station clock had stopped at a quarter past nine that morning.'
+  assert.deepEqual(repeatedSentences(`${line} She waited.`, [`Earlier. ${line}`]), [line])
+  assert.deepEqual(repeatedSentences('Short line. Short line.', []), [])
 })
