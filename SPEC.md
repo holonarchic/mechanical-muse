@@ -182,7 +182,7 @@ Every draft is kept, so a good version is never lost.
 - Hard limits on calls, time and output size apply to every run. Retries count.
 - Everything is tested on a fake API first. All model calls go to DeepSeek's own API; the key stays in `.env` and is never shown.
 - The fixed item reaches every agent that plans or writes story content: curator, planner, writer, scene-setter.
-- DeepSeek and the user write the content. Claude builds the engine and never writes rules, stories or verdicts.
+- DeepSeek and the user write the content. Claude builds the engine and never writes rules or stories. For the GOAL.md test, Claude gives the final verdict by reading finished chapters for discrepancies; its findings never reach the writer or evaluator.
 - The app answers only to this computer.
 
 ## 10. Not in this spec
@@ -195,7 +195,7 @@ Cut from v1.0 or the 1.1 drafts. Each may come back if a real need shows up; unt
 | Continuity checker as its own agent | The record keeper already reads the scene against the state |
 | Blind describer, term check and glossary | Refinements of training; the comparer and removal rounds cover the core |
 | Checker and held-back prompts | The stop rule and the user's judgment replace them |
-| The four-way test | A one-off experiment; `referenceForWriter` stays `none` unless the user changes it |
+| The four-way test | A one-off experiment. `referenceForWriter` stays `none` unless the user changes it; the GOAL.md test is judged by Claude's discrepancy read of finished chapters, outside the engine |
 | Excerpts attached to items | `passages` and item examples cover it |
 | The evaluator's loop in Write a chapter | Style is settled by training, as for Continue |
 | `state/index.md` | Written but never read |
@@ -249,7 +249,7 @@ Read this before changing the design. A decision can be revisited once its reaso
 | **New scenes, not recreations, for practice** | Story mode is always new scenes. Notes made from real scenes leaked the author's wording or flattened the prose | Recreating passages | Agreed |
 | **Profiles inherit freely** | Setting up a new work should not mean redoing the configuration; works do not divide into fixed tiers | Configuring each work; fixed tiers | User |
 | **No evaluator in Continue or Write a chapter** | Training settles style; reading must not wait | An evaluator loop on every scene | User; agreed |
-| **The user judges** | Flash failed its second judge test (69%; it needed 80%) | The Flash judge | Agreed |
+| **The user judges rounds; Claude judges the final test** | Flash failed its second judge test (69%; it needed 80%). The final check looks for discrepancies that give a chapter away, which a careful reader can name and the user can check; it needs no machinery in the engine | The Flash judge; the four-way test and blind pairs | User |
 | **One overall budget** | Approving each run would interrupt reading | Per-run approval | User |
 
 ## Changes from 1.0
