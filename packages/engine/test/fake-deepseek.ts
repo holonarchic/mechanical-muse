@@ -17,8 +17,6 @@ export interface FakeOptions {
   mode?: 'ok' | 'hang' | 'cutoff' | 'errors' | 'broken-stream'
   /** Answer 503 this many times first. */
   failures?: number
-  /** The continuity checker finds a fatal issue this many times. */
-  fatalRounds?: number
   /** Override the canned reply. */
   reply?: (r: FakeRequest) => Reply | undefined
 }
@@ -28,7 +26,7 @@ export const PROSE = 'The prints smelled of dust. Haruki sneezed.\n\n"Bless you,
 /** Which agent a request is for, from its prompt's first line. */
 export function agentOf(r: FakeRequest): string {
   const system = r.messages[0].content ?? ''
-  const names = ['writer', 'evaluator', 'comparer', 'scene-setter', 'planner', 'continuity checker', 'record keeper']
+  const names = ['writer', 'evaluator', 'comparer', 'scene-setter', 'planner', 'record keeper']
   return names.find((n) => system.startsWith(`You are the ${n}`)) ?? (system.startsWith('You set up a new story') ? 'story-setup' : 'unknown')
 }
 const textOf = (r: FakeRequest) => r.messages.map((m) => m.content ?? '').join('\n')
@@ -38,7 +36,6 @@ const rules = (text: string) => [...text.matchAll(/<rule name="([\w-]+)">/g)].ma
 export async function fakeDeepSeek(o: FakeOptions = {}) {
   const requests: FakeRequest[] = []
   let failures = o.failures ?? 0
-  let fatal = o.fatalRounds ?? 0
   let drafts = 0
 
   const answer = (r: FakeRequest): Reply => {
@@ -71,8 +68,6 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
         const scene = t.match(/updates for (ch\d+\/s\d+)/)?.[1] ?? 'ch01/s01'
         return fresh ? { name: 'append_timeline', args: { lines: [`- ${scene} | Day 1 | A thing happened.`] } } : 'Done.'
       }
-      case 'continuity checker':
-        return fatal-- > 0 ? '{"issues": [{"anchor": "x", "contradicts": "y", "severity": "fatal", "fix": "z"}]}' : '{"issues": []}'
       default:
         return PROSE
     }

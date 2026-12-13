@@ -1,5 +1,5 @@
 /** Every agent the engine can call. Each has its own prompt and recipe (packet.ts). */
-export const AGENTS = ['scene-setter', 'writer', 'evaluator', 'comparer', 'planner', 'continuity', 'record-keeper', 'story-setup'] as const
+export const AGENTS = ['scene-setter', 'writer', 'evaluator', 'comparer', 'planner', 'record-keeper', 'story-setup'] as const
 export type AgentName = (typeof AGENTS)[number]
 
 export const EFFORTS = ['none', 'low', 'high', 'max']
@@ -77,7 +77,6 @@ export const DEFAULT_SETTINGS: Settings = {
     evaluator: flash(40000),
     comparer: flash(30000),
     planner: flash(60000),
-    continuity: flash(30000),
     'record-keeper': flash(30000),
     'story-setup': flash(200000, 32000),
   },

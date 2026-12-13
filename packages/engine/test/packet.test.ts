@@ -40,7 +40,7 @@ test('fixed items reach every agent they name, even those without profile items;
   const p = ok(buildPacket(order({ agent: 'planner', inputs: [], items: [...FIXED_ITEMS, rule('pace', 'Keep it brisk.', { for: ['writer', 'planner'] })] })))
   assert.match(p.messages[0].content, /name="minors"/)
   assert.doesNotMatch(p.messages[0].content, /name="pace"/)
-  const c = ok(buildPacket(order({ agent: 'continuity', inputs: [{ name: 'draft', source: 'd', text: 'x' }] })))
+  const c = ok(buildPacket(order({ agent: 'record-keeper', inputs: [{ name: 'scene', source: 'd', text: 'x' }] })))
   assert.doesNotMatch(c.messages.map((m) => m.content).join(), /<rule/)
 })
 

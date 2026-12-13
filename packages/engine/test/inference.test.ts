@@ -36,24 +36,27 @@ test('Continue: the planner writes a brief, the writer streams the scene; every 
   assert.notEqual(again.text, take.text)
 })
 
-test('Keep: the scene joins the manuscript; continuity and the state update run behind it; hand edits win', async (t) => {
+test('Keep: the scene joins the manuscript; the record keeper updates the state and flags contradictions behind it; hand edits win', async (t) => {
   const keeper = (q: FakeRequest) => {
     if (agentOf(q) !== 'record keeper') return undefined
     const turns = q.messages.filter((m) => m.role === 'tool').length
     if (turns === 0) return { name: 'write_state', args: { path: 'state/characters/mara-velez.md', content: MARA.replace('as of: start', 'as of: ch01/s01').replace('the quay', 'the kitchen') } }
     if (turns === 1) return { name: 'append_timeline', args: { lines: ['- ch01/s01 | Day 1 | A thing happened.'] } }
+    if (turns === 2) return { name: 'flag', args: { anchor: 'not in the scene', contradicts: 'x' } }
+    if (turns === 3) return { name: 'flag', args: { anchor: 'Haruki sneezed', contradicts: 'state/characters/mara-velez.md where: the quay' } }
     return 'Done.'
   }
-  const { r, fake } = await reader(t, { fatalRounds: 1, reply: keeper })
+  const { r, fake } = await reader(t, { reply: keeper })
   await r.continue()
   r.editState('state/characters/mara-velez.md', MARA.replace('the quay', 'the lighthouse'))
   assert.throws(() => r.editState('state/characters/mara-velez.md', MARA + 'mood: grim\n'), /Unknown field/)
   r.keep('ch01/s01', 1)
   assert.match(r.story.read('manuscript/ch01/s01.md'), /Haruki sneezed/)
   await r.background
-  assert.equal(fake.of('continuity checker').length, 1)
+  assert.equal(fake.of('record keeper').length, 5)
+  assert.match(fake.of('record keeper')[3].messages.at(-1)!.content ?? '', /not word for word/)
   assert.match(r.story.read('state/timeline.md'), /ch01\/s01 \| Day 1/)
-  assert.ok(r.flags().some((f) => /contradiction/.test(f.what)))
+  assert.deepEqual(r.flags().filter((f) => /contradiction/.test(f.what)).map((f) => f.what), ['contradiction: "Haruki sneezed" vs state/characters/mara-velez.md where: the quay'])
   assert.match(r.story.read('state/characters/mara-velez.md'), /the lighthouse/)
   assert.ok(r.flags().some((f) => /edited by hand/.test(f.what)))
   assert.deepEqual(r.chapters().map((c) => c.scenes.map((s) => s.id)), [['ch01/s01']])

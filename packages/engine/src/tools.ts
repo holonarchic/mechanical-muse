@@ -1,4 +1,4 @@
-import { type Issue, type Story, checkWrite, extractAnchors, renderIssues, validateAnchors } from '../../core/src/index.ts'
+import { type Issue, type Story, checkWrite, extractAnchors, findQuote, renderIssues, validateAnchors } from '../../core/src/index.ts'
 import type { Tool } from './agent.ts'
 
 /** Resolve a model-supplied story path, refusing anything outside the allowed folders. */
@@ -82,8 +82,17 @@ export function loreList(brief: string): string[] {
   return [...section.matchAll(/(state\/[\w./-]+\.md)/g)].map((m) => safeRel(m[1], ['state']))
 }
 
-/** The record keeper's tools. Changes are staged under work/proposed/ and applied by code afterwards. */
-export function keeperTools(story: Story, scene: string): Tool[] {
+/** A kept scene that contradicts the state: a verbatim phrase from it, and what it contradicts. */
+export interface Contradiction {
+  anchor: string
+  contradicts: string
+}
+
+/**
+ * The record keeper's tools. State changes are staged under work/proposed/ and applied
+ * by code afterwards; contradictions are collected in `flags`, for the reader to see.
+ */
+export function keeperTools(story: Story, scene: string, flags: Contradiction[] = []): Tool[] {
   const append = (name: string, target: string, description: string, lineRule: RegExp, example: string): Tool => ({
     name,
     description,
@@ -112,6 +121,17 @@ export function keeperTools(story: Story, scene: string): Tool[] {
         failOnErrors(checkWrite(story, rel, content, isSnapshot ? { currentScene: scene } : {}))
         story.write(`work/proposed/${rel}`, content)
         return `Staged ${rel}.`
+      },
+    },
+    {
+      name: 'flag',
+      description: 'Flag one contradiction between the kept scene and the story so far. It is shown to the reader; nothing is changed.',
+      parameters: object({ anchor: string('A short phrase copied word for word from the kept scene'), contradicts: string('What it contradicts, with its source: a state file and field, a timeline line, or chNN/sMM "quote"') }, ['anchor', 'contradicts']),
+      run(args) {
+        const anchor = str(args, 'anchor')
+        if (findQuote(story.sceneText(scene), anchor).match === 'missing') throw new Error(`"${anchor}" is not word for word in ${scene}`)
+        flags.push({ anchor, contradicts: str(args, 'contradicts') })
+        return 'Flagged.'
       },
     },
     append('append_timeline', 'state/timeline.md', 'Propose new timeline lines.', /^- ch\d{2,}\/s\d{2,}[a-z]? \| .+ \| .+$/, '- chNN/sMM | in-story time | event'),

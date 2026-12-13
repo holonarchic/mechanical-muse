@@ -9,11 +9,9 @@ import {
   archiveTimeline,
   capFor,
   checkWrite,
-  extractAnchors,
   findBeat,
   findQuote,
   listProposals,
-  quoteWindow,
   renderIssues,
   resource,
   sharedRuns,
@@ -23,7 +21,7 @@ import { type Library, type Reference, fullText, referencePassages, spread } fro
 import type { Input } from './packet.ts'
 import type { ContextSet } from './profiles.ts'
 import { AnswerError, type Host, ask, extractJson, nonEmpty, run } from './run.ts'
-import { keeperTools, loreList, plannerTools } from './tools.ts'
+import { type Contradiction, keeperTools, loreList, plannerTools } from './tools.ts'
 
 export interface Take {
   n: number
@@ -53,7 +51,7 @@ const SCENE = new RegExp(`^${SCENE_ID.source}$`)
 /**
  * Inference for one work (SPEC §6-7). Continue: the planner writes a brief, the
  * writer writes, and nothing else stands in the way of reading. After a scene is
- * kept, the continuity check and the state update run in the background.
+ * kept, the record keeper updates the state and flags contradictions in the background.
  */
 export class Reader {
   readonly lib: Library
@@ -284,7 +282,7 @@ export class Reader {
     return this.write(scene, o)
   }
 
-  /** Keep a take: it joins the manuscript; the continuity check and state update follow in the background. */
+  /** Keep a take: it joins the manuscript; the record keeper follows in the background. */
   keep(scene: string, takeN: number, text?: string): void {
     if (!SCENE.test(scene)) throw new Error(`"${scene}" is not a scene id like ch01/s01`)
     const take = this.takes(scene).find((t) => t.n === takeN)
@@ -297,43 +295,18 @@ export class Reader {
   }
 
   /**
-   * After a scene is kept: check it for contradictions, then bring the state up to
-   * date. Hand edits win: a state file the user edited is never overwritten.
+   * After a scene is kept, the record keeper brings the state up to date and flags
+   * contradictions, in one call. Hand edits win: a state file the user edited is
+   * never overwritten.
    */
   async afterKeep(scene: string): Promise<void> {
-    const s = this.story
-    const ctx = this.context()
-    const brief = s.readOr(`takes/${dash(scene)}/brief.md`)
-    const text = s.sceneText(scene)
-    const relevant = this.lore(brief)
-    const quoted = extractAnchors(brief).flatMap((a) => {
-      const id = a.quote && s.resolveScene(a.id)
-      const w = id && quoteWindow(s.sceneText(id), a.quote!, 150)
-      return w ? [{ name: 'quoted', source: `${a.id} "${a.quote}"`, text: w }] : []
-    })
-    const issues = await ask(
-      this.host,
-      {
-        agent: 'continuity',
-        label: `${scene} · continuity`,
-        task: `Check ${scene} for contradictions with the story so far. Return only JSON: {"issues": [{"anchor": "...", "contradicts": "...", "severity": "fatal" or "minor", "fix": "..."}]}`,
-        settings: ctx.settings,
-        inputs: [...relevant.map((i) => ({ ...i, name: 'state' })), ...(s.exists('state/timeline.md') ? [{ name: 'state', source: 'state/timeline.md', text: s.read('state/timeline.md') }] : []), ...quoted, { name: 'brief', source: `brief ${scene}`, text: brief }, { name: 'draft', source: `manuscript/${scene}.md`, text }],
-      },
-      { logDir: this.logDir },
-      (res) => {
-        const v = (extractJson(res.text) as { issues?: { severity?: string; anchor?: string; contradicts?: string }[] } | undefined)?.issues
-        if (!Array.isArray(v)) throw new AnswerError('the answer must be the JSON object with an "issues" list')
-        return v
-      },
-    )
-    for (const i of issues.filter((x) => x?.severity === 'fatal')) this.#flag(scene, `contradiction: "${i.anchor ?? ''}" vs ${i.contradicts ?? '?'}`)
-    await this.#keepRecords(scene, brief, ctx)
+    await this.#keepRecords(scene, this.story.readOr(`takes/${dash(scene)}/brief.md`), this.context())
   }
 
   async #keepRecords(scene: string, brief: string, ctx: ContextSet): Promise<void> {
     const s = this.story
     s.remove('work/proposed')
+    const contradictions: Contradiction[] = []
     const threads = s.exists('state/threads.md') ? [{ name: 'state', source: 'state/threads.md', text: s.read('state/threads.md') }] : []
     const tail = s.readOr('state/timeline.md').split('\n').filter((l) => l.startsWith('- ')).slice(-10).join('\n')
     await run(
@@ -341,7 +314,7 @@ export class Reader {
       {
         agent: 'record-keeper',
         label: `${scene} · state`,
-        task: `Propose the state updates for ${scene}. Rewrite snapshots whole with as of: ${scene}.`,
+        task: `Propose the state updates for ${scene}. Rewrite snapshots whole with as of: ${scene}. Flag anything in it that contradicts the state.`,
         settings: ctx.settings,
         inputs: [
           { name: 'formats', source: 'state formats', text: resource('templates/state.md').text },
@@ -352,8 +325,9 @@ export class Reader {
           { name: 'scene', source: `manuscript/${scene}.md`, text: s.sceneText(scene) },
         ],
       },
-      { logDir: this.logDir, tools: keeperTools(s, scene) },
+      { logDir: this.logDir, tools: keeperTools(s, scene, contradictions) },
     )
+    for (const c of contradictions) this.#flag(scene, `contradiction: "${c.anchor}" vs ${c.contradicts}`)
     const hand = this.handEdits()
     for (const p of listProposals(s)) {
       if (p.kind === 'replace' && hand[p.target] && hand[p.target] === hash(s.readOr(p.target))) {
