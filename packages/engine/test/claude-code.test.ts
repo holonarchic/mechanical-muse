@@ -33,6 +33,13 @@ test('a reply with a <tool_calls> block becomes tool calls; a broken block is re
   assert.equal(transcript([{ role: 'system', content: 'S' }, { role: 'user', content: 'U' }]), 'U')
 })
 
+test('a call written in <invoke><parameter name="tool_calls"> markup is read, and the made-up results after it are dropped', () => {
+  const r = parseReply('Writing it.\n<invoke>\n<parameter name="tool_calls">[{"name": "write_brief", "arguments": {"content": "# Brief"}}]</parameter>\n</invoke>\n<tool_result>\nBrief written and accepted.\n</tool_result>', noUsage())
+  assert.equal(r.finishReason, 'tool_calls')
+  assert.equal(r.message.content, 'Writing it.')
+  assert.deepEqual(r.message.tool_calls?.map((c) => [c.function.name, JSON.parse(c.function.arguments)]), [['write_brief', { content: '# Brief' }]])
+})
+
 test('a signed-out Claude Code stops the run at once with a clear message', async () => {
   process.env.FAKE_CLAUDE_FAIL = 'auth'
   try {

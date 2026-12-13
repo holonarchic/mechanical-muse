@@ -20,7 +20,12 @@ export interface ClaudeCodeOptions {
   retryDelayMs?: number
 }
 
-const CALL = /<tool_calls>([\s\S]*?)<\/tool_calls>/
+/**
+ * The <tool_calls> block. Haiku sometimes writes it in its native call markup instead,
+ * <invoke><parameter name="tool_calls">[...]</parameter></invoke>, and then makes up the results:
+ * that form is read too, and everything after the first block is dropped.
+ */
+const CALL = /<tool_calls>([\s\S]*?)<\/tool_calls>|<parameter name="tool_calls">([\s\S]*?)<\/parameter>/
 
 /**
  * A stand-in provider for development runs: each model call is one `claude -p` with no
@@ -164,10 +169,10 @@ export function parseReply(text: string, usage: Usage, stopReason?: string): Cha
     const finish = stopReason === 'max_tokens' ? 'length' : 'stop'
     return { message: { role: 'assistant', content: text.trim() || null }, finishReason: finish, usage }
   }
-  const before = text.slice(0, m.index).trim()
+  const before = text.slice(0, m.index).replace(/<invoke[^>]*>\s*$/, '').trim()
   let calls: ToolCall[]
   try {
-    const raw = JSON.parse(m[1].trim()) as unknown
+    const raw = JSON.parse((m[1] ?? m[2]).trim()) as unknown
     const list = Array.isArray(raw) ? raw : [raw]
     calls = list.map((c: any) => {
       if (typeof c?.name !== 'string') throw new Error('each call needs a "name"')
