@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Reader } from '../src/inference.ts'
+import { Reader, personMismatch } from '../src/inference.ts'
 import { agentOf, type FakeRequest } from './fake-deepseek.ts'
 import { BOOK, withFake } from './helpers.ts'
 
@@ -99,3 +99,16 @@ test('write a chapter: Continue and Keep, several scenes in a row, with no evalu
   assert.equal(fake.of('record keeper').filter((q) => !q.messages.some((m) => m.role === 'tool')).length, 2) // one call per scene; each makes two requests
 })
 
+
+test("the brief's point of view is checked: one retry, then a flag", async (t) => {
+  const first = 'I walked to the station. I could not stop thinking about my sister, and the rain soaked me through.'
+  let n = 0
+  const { r, fake } = await reader(t, { reply: (q) => (agentOf(q) === 'writer' ? (n++ === 0 ? first : 'Mara walked to the station. "I hate rain," she said.') : undefined) })
+  const { take } = await r.continue()
+  assert.equal(fake.of('writer').length, 2)
+  assert.match(text(fake.of('writer')[1]), /the brief asks for third person/)
+  assert.match(take.text, /Mara walked/)
+  assert.ok(!r.flags().some((f) => /point of view/.test(f.what))) // fixed on the retry; dialogue "I" doesn't count
+  assert.equal(personMismatch('POV: Mara, close third, past tense.', first), 'third person, and the narration is in the first person')
+  assert.equal(personMismatch('POV: Mara, close third.', '"I am here," she said. "I said I am."'), undefined)
+})

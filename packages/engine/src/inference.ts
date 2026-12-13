@@ -40,6 +40,25 @@ const dash = (scene: string) => scene.replace('/', '-')
 const SCENE = new RegExp(`^${SCENE_ID.source}$`)
 const sceneKey = (id: string) => id.match(/\d+/g)!.map(Number)
 
+/**
+ * Whether narration breaks the person the brief asks for: "first person" or "third
+ * person", or undefined when it matches or the brief names neither. Dialogue is left
+ * out; only the narration's pronouns count.
+ */
+export function personMismatch(pov: string, prose: string): string | undefined {
+  const want = /\b(first[- ]person|\bI\b narrat)/i.test(pov) ? 'first' : /\b(third|close third|3rd)\b/i.test(pov) ? 'third' : undefined
+  if (!want) return undefined
+  const narration = prose.replace(/"[^"]*"|“[^”]*”|「[^」]*」|『[^』]*』/g, ' ')
+  const count = (re: RegExp) => (narration.match(re) ?? []).length
+  const first = count(/\b(I|me|my|myself|mine)\b/g)
+  const words = narration.split(/\s+/).filter(Boolean).length || 1
+  // About one first-person pronoun every 40 words of narration means first-person narration.
+  const isFirst = first / words > 1 / 40
+  if (want === 'third' && isFirst) return 'third person, and the narration is in the first person'
+  if (want === 'first' && !isFirst && words > 200) return 'first person, and the narration is not'
+  return undefined
+}
+
 /** Continue stops here: the outline has no scene after the last one written (SPEC §5). */
 export class OutlineEnded extends Error {
   override name = 'OutlineEnded'
@@ -266,19 +285,25 @@ export class Reader {
     const ref = this.reference(ctx)
     // The brief's point of view sits next to the task too: a writer that drifts from the brief drifts here first.
     const pov = brief.match(/^##\s*POV[^\n]*\n+([^\n#][^\n]*)/m)?.[1]?.trim()
-    const res = await run(
-      this.host,
-      {
-        agent: 'writer',
-        label: `${scene} · take ${(this.takes(scene).at(-1)?.n ?? 0) + 1}`,
-        task: [`Write scene ${scene}${words ? `, about ${words} words` : ''}. Output only the scene's prose.`, ...(pov ? [`Point of view and tense, as the brief says: ${pov}`] : [])].join('\n'),
-        settings: ctx.settings,
-        items: ctx.items,
-        referenceText: ref ? fullText(ref) : undefined,
-        inputs: this.#writerInputs(ctx, scene, brief, o.direction ?? ''),
-      },
-      { logDir: this.logDir, onText: o.onText },
-    )
+    const order = {
+      agent: 'writer' as const,
+      label: `${scene} · take ${(this.takes(scene).at(-1)?.n ?? 0) + 1}`,
+      task: [`Write scene ${scene}${words ? `, about ${words} words` : ''}. Output only the scene's prose.`, ...(pov ? [`Point of view and tense, as the brief says: ${pov}`] : [])].join('\n'),
+      settings: ctx.settings,
+      items: ctx.items,
+      referenceText: ref ? fullText(ref) : undefined,
+      inputs: this.#writerInputs(ctx, scene, brief, o.direction ?? ''),
+    }
+    let res = await run(this.host, order, { logDir: this.logDir, onText: o.onText })
+    // The brief's person is a fact code can check. One retry if the narration breaks it; then a flag.
+    const wrong = pov ? personMismatch(pov, res.text) : undefined
+    if (wrong) {
+      this.host.log(`  the writer broke the brief's point of view (${wrong}); asking again`)
+      o.onText?.('\n\n[asked again: the point of view did not match the brief]\n\n')
+      res = await run(this.host, { ...order, rejected: { answer: res.text, why: `the brief asks for ${wrong}. Write the whole scene again in the brief's point of view` } }, { logDir: this.logDir, onText: o.onText })
+      const still = personMismatch(pov!, res.text)
+      if (still) this.#flag(scene, `the narration breaks the brief's point of view: the brief asks for ${still}`)
+    }
     const take = this.#saveTake(scene, nonEmpty(res.text))
     this.#checkCopying(scene, take.text, ctx)
     return take

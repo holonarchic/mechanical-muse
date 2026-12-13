@@ -44,6 +44,8 @@ export interface Settings {
     budget: number
     /** Rounds one Optimize run tries at most. */
     maxRounds: number
+    /** Losing rounds in a row after which training stops (SPEC §8: two). */
+    patience: number
   }
   inference: {
     /** Words of recent story text the writer and planner see. */
@@ -74,6 +76,7 @@ export const DEFAULT_SETTINGS: Settings = {
     writerPassages: 3,
     budget: 0.5,
     maxRounds: 6,
+    patience: 2,
   },
   inference: { recentWords: 1200, sceneWords: 0, loreTokens: 4000 },
   limits: { maxCalls: 80, minutes: 45 },
