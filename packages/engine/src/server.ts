@@ -205,7 +205,6 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
     },
     'POST /api/work/replace': (_, b) => void reader(b.name).replace(b.scene, b.selection, b.replacement),
     'POST /api/work/edit': (_, b) => void reader(b.name).edit(b.scene, b.text),
-    'POST /api/work/fork': (_, b) => void reader(b.name).fork(b.scene, b.as),
     'POST /api/work/clear-flags': (_, b) => void reader(b.name).clearFlags(b.scene),
     'POST /api/work/chapter': (_, b) => startJob(`write a chapter · ${b.name}`, `works/${b.name}`, (host) => reader(b.name, host).writeChapter({ scenes: Number(b.scenes ?? 3), direction: b.direction, newChapter: Boolean(b.newChapter) })),
     'POST /api/work/setup': (_, b) => startJob(`story setup · ${b.name}`, `works/${b.name}`, (host) => setUpStory(lib, b.name, host, { premise: b.premise, scenes: Number(b.scenes ?? 6), words: Number(b.words ?? 6000) })),

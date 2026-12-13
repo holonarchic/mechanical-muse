@@ -64,7 +64,7 @@ test('Keep: the scene joins the manuscript; continuity and the state update run 
   assert.equal(r.nextScene(true), 'ch02/s01')
 })
 
-test('Revise and Edit: a new version of the selection; later scenes are flagged, not rewritten; forks keep the state as it stood', async (t) => {
+test('Revise and Edit: a new version of the selection; later scenes are flagged, not rewritten', async (t) => {
   const { r } = await reader(t, { reply: (q) => (agentOf(q) === 'writer' && text(q).includes('<selection') ? 'Bless you, said nobody.' : undefined) })
   for (let i = 0; i < 2; i++) {
     const { scene, take } = await r.continue()
@@ -77,10 +77,6 @@ test('Revise and Edit: a new version of the selection; later scenes are flagged,
   r.replace('ch01/s01', '"Bless you," said Rin', replacement)
   assert.match(r.story.sceneText('ch01/s01'), /said nobody/)
   assert.ok(r.flags().some((f) => f.scene === 'ch01/s02' && /may now conflict/.test(f.what)))
-  const fork = r.fork('ch01/s01', 'tale-b')
-  assert.deepEqual(fork.scenes(), ['ch01/s01'])
-  assert.doesNotMatch(fork.story.read('state/timeline.md'), /ch01\/s02/)
-  assert.deepEqual(fork.flags(), [])
 })
 
 test('write a chapter: Continue and Keep, several scenes in a row, with no evaluator', async (t) => {

@@ -451,25 +451,6 @@ export class Reader {
     this.story.write('log/hand-edits.json', JSON.stringify(h, null, 2) + '\n')
   }
 
-  /** Fork the story at a scene: a new work with the manuscript up to it and the state as it stood. */
-  fork(scene: string, name: string): Reader {
-    const all = this.scenes()
-    const at = all.indexOf(scene)
-    if (at === -1) throw new Error(`There is no scene ${scene}`)
-    const snap = join(this.story.root, 'history', dash(scene), 'state')
-    if (!existsSync(snap)) throw new Error(`No saved state for ${scene}; wait for its update to finish`)
-    const dir = this.lib.workDir(name)
-    if (existsSync(dir)) throw new Error(`Work "${name}" already exists`)
-    cpSync(this.story.root, dir, { recursive: true })
-    const forked = new Reader(this.lib, name, this.host)
-    for (const id of all.slice(at + 1)) forked.story.remove(`manuscript/${id}.md`)
-    forked.story.write('manuscript/order.md', `# Reading order\n\n${all.slice(0, at + 1).map((id) => `- ${id}`).join('\n')}\n`)
-    rmSync(join(dir, 'state'), { recursive: true, force: true })
-    cpSync(snap, join(dir, 'state'), { recursive: true })
-    forked.clearFlags()
-    return forked
-  }
-
   // ---- Write a chapter --------------------------------------------------------------
 
   /** Write a chapter (SPEC §5): Continue and Keep, several scenes in a row, unattended. */
