@@ -83,16 +83,13 @@ test('Revise and Edit: a new version of the selection; later scenes are flagged,
   assert.deepEqual(fork.flags(), [])
 })
 
-test('write a chapter: unattended scenes with the evaluator\'s revision loop', async (t) => {
-  let accept = false
-  const { r, fake } = await reader(t, { reply: (q) => (agentOf(q) === 'evaluator' ? ((accept = !accept), accept ? '{"accept": false, "notes": "Cut the tags."}' : '{"accept": true}') : undefined) })
+test('write a chapter: Continue and Keep, several scenes in a row, with no evaluator', async (t) => {
+  const { r, fake } = await reader(t)
   const done = await r.writeChapter({ scenes: 2 })
   assert.deepEqual(done, ['ch01/s01', 'ch01/s02'])
-  // Scene 1: notes, a rewrite, and a split comparison, so the first take stays. Scene 2: accepted at once.
-  assert.equal(fake.of('comparer').length, 2)
+  assert.equal(fake.of('evaluator').length + fake.of('comparer').length, 0)
   assert.equal(r.story.sceneText('ch01/s01'), r.takes('ch01/s01')[0].text)
   assert.equal(r.takes('ch01/s02').length, 1)
-  assert.ok(fake.of('writer').some((q) => /<notes[^>]*>\nCut the tags/.test(text(q))))
   assert.equal(fake.of('record keeper').filter((q) => !q.messages.some((m) => m.role === 'tool')).length, 2) // one call per scene; each makes two requests
 })
 

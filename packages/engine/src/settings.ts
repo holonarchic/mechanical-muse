@@ -48,8 +48,6 @@ export interface Settings {
     sceneWords: number
     /** Lore the writer may get, in tokens. */
     loreTokens: number
-    /** Rewrites per scene when writing a chapter unattended. */
-    rewrites: number
   }
   /** Hard limits on one run. Retries count. */
   limits: { maxCalls: number; minutes: number }
@@ -71,7 +69,7 @@ export const DEFAULT_SETTINGS: Settings = {
     readerPassages: 4,
     writerPassages: 3,
   },
-  inference: { recentWords: 1200, sceneWords: 0, loreTokens: 4000, rewrites: 2 },
+  inference: { recentWords: 1200, sceneWords: 0, loreTokens: 4000 },
   limits: { maxCalls: 80, minutes: 45 },
   agents: {
     'scene-setter': flash(30000),

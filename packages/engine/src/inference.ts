@@ -476,99 +476,16 @@ export class Reader {
 
   // ---- Write a chapter --------------------------------------------------------------
 
-  /** Several scenes unattended, with the evaluator's revision loop on (SPEC §6). */
+  /** Write a chapter (SPEC §5): Continue and Keep, several scenes in a row, unattended. */
   async writeChapter(o: { scenes: number; direction?: string; newChapter?: boolean }): Promise<string[]> {
     const done: string[] = []
     for (let i = 0; i < o.scenes; i++) {
-      await this.background
-      const scene = this.nextScene(i === 0 && o.newChapter)
-      await this.plan(scene, i === 0 ? o.direction : '')
-      let best = await this.write(scene)
-      const ctx = this.context()
-      for (let r = 0; r < ctx.settings.inference.rewrites; r++) {
-        const notes = await this.#evaluate(scene, best.text, ctx, r)
-        if (!notes) break
-        const next = await this.#rewrite(scene, best.text, notes, ctx)
-        if (await this.#closer(scene, best.text, next.text, ctx, r)) best = next
-        else break
-      }
-      this.keep(scene, best.n)
+      const { scene, take } = await this.continue({ direction: i === 0 ? o.direction : '', newChapter: i === 0 && o.newChapter })
+      this.keep(scene, take.n)
       await this.background
       done.push(scene)
     }
     return done
-  }
-
-  #readerInputs(ctx: ContextSet, turn: number): Input[] {
-    const ref = this.reference(ctx)
-    return ref ? spread(referencePassages(ref), ctx.settings.training.readerPassages, turn).map((text, i) => ({ name: 'reference', source: `${ref.name} passage ${i + 1}`, text })) : []
-  }
-
-  async #evaluate(scene: string, draft: string, ctx: ContextSet, round: number): Promise<string | undefined> {
-    const items = ctx.items.filter((i) => !i.fixed).map((i) => `## ${i.name}\n${i.text}`).join('\n\n')
-    const v = await ask(
-      this.host,
-      {
-        agent: 'evaluator',
-        label: `${scene} · notes ${round + 1}`,
-        task: 'Would you believe the author wrote this draft? If not, write notes for the writer: what to change, most important first. Do not write the prose. Return only JSON: {"accept": true or false, "notes": null or "what to change"}',
-        settings: ctx.settings,
-        inputs: [...this.#readerInputs(ctx, round), { name: 'context-set', source: `context set of ${this.ref}`, text: items || '(no rules)' }, { name: 'drafts', source: `draft ${scene}`, text: draft }],
-      },
-      { logDir: this.logDir },
-      (res) => {
-        const x = extractJson(res.text) as { accept?: unknown; notes?: unknown } | undefined
-        if (typeof x?.accept !== 'boolean') throw new AnswerError('the answer must be the JSON object with "accept" true or false')
-        if (!x.accept && (typeof x.notes !== 'string' || !x.notes.trim())) throw new AnswerError('notes are needed when the draft is not accepted')
-        return x.accept ? undefined : String(x.notes)
-      },
-    )
-    return v
-  }
-
-  async #rewrite(scene: string, draft: string, notes: string, ctx: ContextSet): Promise<Take> {
-    const brief = this.story.read(`takes/${dash(scene)}/brief.md`)
-    const ref = this.reference(ctx)
-    const res = await run(
-      this.host,
-      {
-        agent: 'writer',
-        label: `${scene} · rewrite`,
-        task: `Write the next version of scene ${scene}. Output only the complete scene.`,
-        settings: ctx.settings,
-        items: ctx.items,
-        referenceText: ref ? fullText(ref) : undefined,
-        inputs: [...this.#writerInputs(ctx, scene, brief, ''), { name: 'draft', source: 'your last draft', text: draft }, { name: 'notes', source: 'evaluator notes', text: notes }],
-      },
-      { logDir: this.logDir },
-    )
-    const take = this.#saveTake(scene, nonEmpty(res.text))
-    this.#checkCopying(scene, take.text, ctx)
-    return take
-  }
-
-  /** Closer to the author in both orders, unlabeled. */
-  async #closer(scene: string, older: string, newer: string, ctx: ContextSet, round: number): Promise<boolean> {
-    for (const newIs of ['A', 'B'] as const) {
-      const c = await ask(
-        this.host,
-        {
-          agent: 'comparer',
-          label: `${scene} · compare ${round + 1}${newIs}`,
-          task: 'Which version is closer to how the author writes? Return only JSON: {"why": "one or two sentences", "closer": "A" or "B"}',
-          settings: ctx.settings,
-          inputs: [...this.#readerInputs(ctx, round), { name: 'version-a', source: 'version A', text: newIs === 'A' ? newer : older }, { name: 'version-b', source: 'version B', text: newIs === 'A' ? older : newer }],
-        },
-        { logDir: this.logDir },
-        (res) => {
-          const x = (extractJson(res.text) as { closer?: unknown } | undefined)?.closer
-          if (x !== 'A' && x !== 'B') throw new AnswerError('the answer must be the JSON object with "closer" set to "A" or "B"')
-          return x
-        },
-      )
-      if (c !== newIs) return false
-    }
-    return true
   }
 }
 

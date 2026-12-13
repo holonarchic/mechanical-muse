@@ -56,7 +56,6 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
         return JSON.stringify({ scenes })
       }
       case 'evaluator':
-        if (t.includes('"accept"')) return '{"accept": true, "notes": ""}'
         return JSON.stringify({ question: null, faults: [{ what: 'Every line of dialogue gets a tag', scenes: ['p01'], quote: 'said Rin' }], edits: [{ op: 'set', name: 'dialogue-tags', text: 'Let most lines of dialogue stand without a tag when the speaker is clear.', why: 'tags everywhere', note: 'Cut the tags.' }] })
       case 'comparer': {
         const a = all.match(/<version-a[^>]*>([\s\S]*?)<\/version-a>/)?.[1] ?? ''
