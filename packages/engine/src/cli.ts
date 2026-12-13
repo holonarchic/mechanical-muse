@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parse } from 'yaml'
 import { REPO_ROOT, renderIssues, lintProject } from '../../core/src/index.ts'
-import { type HostFactory, apiKey, budgetFor, hostFactory } from './app.ts'
+import { type HostFactory, apiKeys, budgetFor, hostFactory, modelOverride } from './app.ts'
 import { loadExperiment, makePairs, runExperiment, scorePairs } from './experiment.ts'
 import { Reader } from './inference.ts'
 import { Library } from './library.ts'
@@ -17,6 +17,8 @@ const HELP = `muse: Mechanical Muse (SPEC.md v1.1)
 
 Usage: muse [--workspace <dir>] <command> [args]      (default workspace: workspace/ in the repo)
 PAID commands call DeepSeek and need --spend; they draw from the one overall budget.
+--model=claude-haiku-5-5 (or MUSE_MODEL in .env) runs every agent on that model instead: a cheap
+stand-in for development and plumbing checks. Claude models need ANTHROPIC_API_KEY in .env.
 
 Library
   profiles | references | works            list them
@@ -104,10 +106,14 @@ async function main(argv: string[]) {
   const lib = new Library(workspace)
   lib.ensure()
   const need = (v: string | undefined, what: string) => v ?? fail(`Missing ${what}. See: muse help`)
+  const host = (): HostFactory => {
+    const keys = apiKeys()
+    return hostFactory(workspace, { apiKey: keys.deepseek, anthropicKey: keys.anthropic, model: flag('model') ?? modelOverride() })
+  }
   const paid = (): HostFactory => {
-    if (flags.get('spend') !== true) fail('This calls DeepSeek and costs credits. Add --spend to confirm.')
+    if (flags.get('spend') !== true) fail('This calls a paid model and costs credits. Add --spend to confirm.')
     budgetFor(workspace).check()
-    return hostFactory(workspace, { apiKey: apiKey() })
+    return host()
   }
   const trainer = (ref: string) => {
     const make = paid()
@@ -342,7 +348,7 @@ async function main(argv: string[]) {
     }
 
     case 'serve': {
-      const factory = flags.get('spend') === true ? hostFactory(workspace, { apiKey: apiKey() }) : undefined
+      const factory = flags.get('spend') === true ? host() : undefined
       const s = await startServer(lib, { port: Number(flag('port') ?? 4321), hostFactory: factory, log })
       out(`Mechanical Muse is at ${s.url}${factory ? '' : '  (paid actions are off; restart with --spend to allow them)'}`)
       return

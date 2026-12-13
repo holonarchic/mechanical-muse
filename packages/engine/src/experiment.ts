@@ -38,6 +38,8 @@ export function loadExperiment(file: string): Experiment {
 }
 
 export interface RunReport {
+  /** The stand-in model every agent used, when one was set. */
+  model?: string
   run: number
   work: string
   profiles: string
@@ -86,7 +88,7 @@ export async function runExperiment(lib: Library, factory: HostFactory, x: Exper
   const limits = { maxCalls: Math.max(80, x.scenes * 15 + 20), minutes: Math.max(45, x.scenes * 8) }
   lib.updateProfile(`works/${work}`, { settings: { inference: { sceneWords: Math.round(words / x.scenes) }, limits } }, 'experiment: scene length and call limit')
   const host = factory(lib.resolve(`works/${work}`).settings, log)
-  const report: RunReport = { run: n, work, profiles: lock.hash, training: 'none', scenes: [], words: 0, benchmarkWords: wordCount(bench.text), lengthOff: 0, longestSharedRun: { words: 0, run: '' }, flags: 0, spent: 0, at: new Date().toISOString() }
+  const report: RunReport = { run: n, ...(host.model ? { model: host.model } : {}), work, profiles: lock.hash, training: 'none', scenes: [], words: 0, benchmarkWords: wordCount(bench.text), lengthOff: 0, longestSharedRun: { words: 0, run: '' }, flags: 0, spent: 0, at: new Date().toISOString() }
   const save = () => {
     report.spent = budget.state().spent - start
     writeFileSync(join(dir, `run-${n}.json`), JSON.stringify(report, null, 2) + '\n')

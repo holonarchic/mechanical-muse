@@ -40,6 +40,8 @@ npm run muse -- help           # every command
 
 Paid commands need `--spend` and draw from one overall budget, which starts at $0. Set it with `muse budget <dollars>` or on the Budget page. Set real prices too (`muse budget prices <model> <input> <cached> <output>`): the defaults are stand-ins, set high on purpose.
 
+The engine's model is DeepSeek Flash (`DEEPSEEK_API_KEY` in `.env`). For development and plumbing checks, Claude Haiku 5.5 can stand in for every agent: put `ANTHROPIC_API_KEY` and `MUSE_MODEL=claude-haiku-5-5` in `.env`, or pass `--model=claude-haiku-5-5` to a paid command. Haiku's prices are built in, and packet logs and experiment reports name the model that answered. Quality readings meant for the real writer still need a Flash run.
+
 ## A first session
 
 ```sh
@@ -102,6 +104,7 @@ packages/engine/src/
   packet.ts              recipes: what each agent may see; exact packets, or a refusal
   run.ts                 run an order, log the packet and reply, retry unusable answers
   client.ts agent.ts     DeepSeek calls (streaming too), the tool loop
+  anthropic.ts           the Claude stand-in (Anthropic SDK), routed by model name in app.ts
   limits.ts budget.ts    per-run hard limits; the one overall budget
   training.ts            rounds (steered, automatic, removal), the stop rule
   inference.ts tools.ts  the reader: Continue, Keep, Revise, state, chapters from the outline; the record keeper's flags

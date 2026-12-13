@@ -23,6 +23,16 @@ export interface BudgetState {
 /** Stand-in prices, to be replaced with DeepSeek's own. Deliberately on the high side, so the budget errs toward stopping early. */
 export const DEFAULT_PRICES: Prices = { input: 0.6, cached: 0.1, output: 2.4 }
 
+/**
+ * Built-in prices for the Claude stand-in (Anthropic's list prices, cached December 2026).
+ * Past 100K prompt tokens Haiku 5.5 costs five times as much; such calls are charged as `<model> (long)`.
+ * Prices set with `muse budget prices` win.
+ */
+export const KNOWN_PRICES: Record<string, Prices> = {
+  'claude-haiku-5-5': { input: 0.1, cached: 0.01, output: 0.5 },
+  'claude-haiku-5-5 (long)': { input: 0.5, cached: 0.05, output: 2.5 },
+}
+
 /** The budget ran out, or none is set. Never retried. */
 export class BudgetError extends Error {
   override name = 'BudgetError'
@@ -45,11 +55,15 @@ export class Budget {
 
   state(): BudgetState {
     const base: BudgetState = { limit: 0, spent: 0, warnAt: 0.8, prices: { default: DEFAULT_PRICES }, calls: 0 }
-    if (!existsSync(this.file)) return base
-    return { ...base, ...(JSON.parse(readFileSync(this.file, 'utf8')) as Partial<BudgetState>) }
+    if (!existsSync(this.file)) return { ...base, prices: { ...KNOWN_PRICES, ...base.prices } }
+    const saved = JSON.parse(readFileSync(this.file, 'utf8')) as Partial<BudgetState>
+    return { ...base, ...saved, prices: { ...KNOWN_PRICES, ...base.prices, ...saved.prices } }
   }
 
   #save(s: BudgetState): void {
+    // Built-in prices are not written out, so a later correction to them takes effect.
+    const prices = Object.fromEntries(Object.entries(s.prices).filter(([m, p]) => JSON.stringify(KNOWN_PRICES[m]) !== JSON.stringify(p)))
+    s = { ...s, prices }
     mkdirSync(dirname(this.file), { recursive: true })
     writeFileSync(this.file, JSON.stringify(s, null, 2) + '\n')
   }
