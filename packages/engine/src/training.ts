@@ -6,6 +6,7 @@ import { type Library, type Reference, fullText, referencePassages, spread } fro
 import type { Input, Order } from './packet.ts'
 import { type ContextSet, type Edit, ITEM_NAME, type Item, describeEdit, parseItem, toRaw } from './profiles.ts'
 import { AnswerError, type Host, ask, extractJson, nonEmpty } from './run.ts'
+import { budgetFor } from './app.ts'
 
 /** How far a practice prompt strays from the reference: mostly far, one near (SPEC §8). */
 export const VARIATIONS = ['far', 'near'] as const
@@ -148,6 +149,30 @@ export class Trainer {
     return spread(referencePassages(ref), count, turn).map((text, i) => ({ name: 'reference', source: `${ref.name} ${ref.kind === 'guideline' ? 'guideline' : `passage ${i + 1}`}`, text }))
   }
 
+  /**
+   * What drafts are measured against (SPEC §8): the reference if there is one;
+   * otherwise the profile's own items, as a standard. Neither: only steered rounds.
+   */
+  #standard(ctx: ContextSet): Input[] {
+    if (this.reference(ctx)) return []
+    const own = ctx.items.filter((i) => !i.fixed && i.for.includes('writer'))
+    if (!own.length) return []
+    return [{ name: 'standard', source: `rules of ${this.ref}`, text: own.map((i) => `- ${i.text}`).join('\n') }]
+  }
+
+  /** Automatic rounds need something to measure against. */
+  canRunAutomatic(ctx = this.context()): boolean {
+    return Boolean(this.reference(ctx)) || this.#standard(ctx).length > 0
+  }
+
+  /** The work's own world, for the near practice prompt, when optimizing a work. */
+  #world(): Input[] {
+    const work = this.ref.match(/^works\/(.+)$/)?.[1]
+    if (!work) return []
+    const book = this.lib.story(work).readOr('outline/book.md').trim()
+    return book ? [{ name: 'world', source: `works/${work} outline/book.md`, text: book }] : []
+  }
+
   prompt(id: string): ScenePrompt {
     const p = this.session().prompts.find((x) => x.id === id)
     if (!p) throw new Error(`There is no scene prompt ${id}`)
@@ -193,17 +218,18 @@ export class Trainer {
   async askScenePrompts(counts: Map<Variation, number>, avoid: string[], label: string): Promise<{ variation: Variation; prompt: string }[]> {
     const ctx = this.context()
     const ref = this.reference(ctx)
-    if (!ref) throw new Error(`Profile ${this.ref} has no reference or guideline, so scene prompts must be written by hand`)
+    if (!this.canRunAutomatic(ctx)) throw new Error(`Profile ${this.ref} has no reference and no rules of its own, so scene prompts must be written by hand`)
+    const world = this.#world()
     const total = [...counts.values()].reduce((a, b) => a + b, 0)
     return ask(
       this.host,
       {
         agent: 'scene-setter',
         label,
-        task: `Write ${total} new scene prompts. How many at each variation level: ${VARIATIONS.map((v) => `${v}: ${counts.get(v) ?? 0}`).join(', ')}.\nReturn only JSON: {"scenes": [{"variation": "far", "prompt": "..."}]}`,
+        task: `Write ${total} new scene prompts. How many at each variation level: ${VARIATIONS.map((v) => `${v}: ${counts.get(v) ?? 0}`).join(', ')}.${world.length ? ' A "near" prompt is set in the world of the story in <world>, as a new scene that story could hold; "far" prompts stay far from it.' : ''}\nReturn only JSON: {"scenes": [{"variation": "far", "prompt": "..."}]}`,
         settings: ctx.settings,
         items: ctx.items,
-        inputs: [...this.#readerInputs(ctx, 0, ctx.settings.training.readerPassages * 2), ...(avoid.length ? [{ name: 'avoid', source: 'prompts so far', text: avoid.map((p) => `- ${p}`).join('\n') }] : [])],
+        inputs: [...this.#readerInputs(ctx, 0, ctx.settings.training.readerPassages * 2), ...this.#standard(ctx), ...world, ...(avoid.length ? [{ name: 'avoid', source: 'prompts so far', text: avoid.map((p) => `- ${p}`).join('\n') }] : [])],
       },
       { logDir: this.logDir },
       (res) => {
@@ -214,7 +240,7 @@ export class Trainer {
           const n = counts.get(lvl) ?? 0
           if (got.filter((x) => x.variation === lvl).length < n) throw new AnswerError(`it needs ${n} prompt(s) at "${lvl}"`)
         }
-        const copied = got.flatMap((x) => sharedRuns(x.prompt, fullText(ref), ctx.settings.maxSharedRun))
+        const copied = ref ? got.flatMap((x) => sharedRuns(x.prompt, fullText(ref), ctx.settings.maxSharedRun)) : []
         if (copied.length) throw new AnswerError(`the prompts copy the reference's wording; say these another way: ${copied.map((c) => `"${c}"`).join('; ')}`)
         return got
       },
@@ -357,7 +383,9 @@ export class Trainer {
     const task = [
       steered
         ? `The user commented on these drafts. Turn the comments into edits to the context set. If a comment is unclear, ask one question instead.`
-        : `Find what separates these drafts from the author. Faults that recur across scenes matter most; ignore what the writer already does well.`,
+        : this.reference(ctx)
+          ? `Find what separates these drafts from the author. Faults that recur across scenes matter most; ignore what the writer already does well.`
+          : `There is no reference: the context set is the standard. Find where these drafts fail to follow it. Faults that recur across scenes matter most; ignore what the writer already does well.`,
       `Propose 1 to ${max} edits, each to a single item. "set" adds or replaces an item (an inherited item is replaced in this profile only); "off" switches an inherited item off; "remove" deletes this profile's own entry.`,
       `Return only JSON: {"question": null, "faults": [{"what": "...", "scenes": ["${drafts[0]?.id ?? 'p01'}"], "quote": "exact words from a draft"}], "edits": [{"op": "set", "name": "lower-case-name", "text": "...", "near_task": false, "priority": 0, "examples": [], "why": "...", "note": "..."}]}`,
     ].join('\n\n')
@@ -503,9 +531,9 @@ export class Trainer {
         {
           agent: 'comparer',
           label: `${label} · ${aIs === 'before' ? 'first' : 'second'} order`,
-          task: 'Which version is closer to how the author writes? Return only JSON: {"why": "one or two sentences", "closer": "A" or "B"}',
+          task: `${this.reference(ctx) ? 'Which version is closer to how the author writes?' : 'Which version follows the standard better?'} Return only JSON: {"why": "one or two sentences", "closer": "A" or "B"}`,
           settings: ctx.settings,
-          inputs: [...this.#readerInputs(ctx, n), { name: 'version-a', source: 'version A', text: aIs === 'before' ? before : after }, { name: 'version-b', source: 'version B', text: aIs === 'before' ? after : before }],
+          inputs: [...this.#readerInputs(ctx, n), ...this.#standard(ctx), { name: 'version-a', source: 'version A', text: aIs === 'before' ? before : after }, { name: 'version-b', source: 'version B', text: aIs === 'before' ? after : before }],
         },
         { logDir: this.logDir },
         (res) => {
@@ -530,6 +558,13 @@ export class Trainer {
     const need = Math.min(this.context().settings.training.winsNeeded, r.scenes.length)
     const keep = r.kind === 'prune' ? beforeWins < need : afterWins >= need
     if (keep) this.lib.editProfile(this.ref, r.tried, `round ${r.n}: ${r.tried.map(describeEdit).join('; ')}`)
+    // An item that has been through a round loses its untested mark (SPEC §8).
+    const own = this.lib.loadProfile(this.ref).items
+    const tested = r.tried.map((e) => e.name).filter((name) => {
+      const e = own[name]
+      return e && !('off' in e) && e.untested
+    })
+    if (tested.length) this.lib.editProfile(this.ref, tested.map((name) => ({ op: 'set', name, item: { ...(own[name] as Item), untested: false } }) as Edit), `tested in round ${r.n}: ${tested.join(', ')}`)
     r.result = keep ? 'kept' : 'dropped'
     r.why = r.kind === 'prune' ? `with the item won ${beforeWins} of ${r.scenes.length}; needed ${need} to stay` : `the new version won ${afterWins} of ${r.scenes.length}; needed ${need}`
     r.state = 'done'
@@ -586,8 +621,11 @@ export class Trainer {
   }
 
   /** Before training ends: try the profile without each of its own items in turn (SPEC §8, removal rounds). */
-  async prune(mode: Round['mode']): Promise<Round[]> {
-    const own = Object.entries(this.lib.loadProfile(this.ref).items).filter(([, e]) => !('off' in e)).map(([name]) => name)
+  async prune(mode: Round['mode'], only?: string[]): Promise<Round[]> {
+    const entries = Object.entries(this.lib.loadProfile(this.ref).items).filter(([name, e]) => !('off' in e) && (!only || only.includes(name)))
+    // Untested items go first.
+    const isUntested = (e: unknown) => Boolean((e as Item).untested)
+    const own = [...entries.filter(([, e]) => isUntested(e)), ...entries.filter(([, e]) => !isUntested(e))].map(([name]) => name)
     const out: Round[] = []
     for (const name of own) {
       if (this.stopRequested) break
@@ -597,6 +635,51 @@ export class Trainer {
     }
     return out
   }
+}
+
+export interface OptimizeReport {
+  rounds: { n: number; kind: Round['kind']; tried: string; result?: string; why?: string }[]
+  spent: number
+  stopped: string
+}
+
+/**
+ * Optimize on demand (SPEC §8), on a profile or a work: removal rounds for untested
+ * items first, then edit rounds, all automatic. It stops when the user stops it, its
+ * budget cap is reached (training.budget), two rounds in a row win nothing, or after
+ * training.maxRounds. Edits apply only when a round is decided, so Continue uses the
+ * profile as it stood when the round began, and reading goes on meanwhile.
+ */
+export async function optimize(t: Trainer, o: { maxRounds?: number; budget?: number } = {}): Promise<OptimizeReport> {
+  const ctx = t.context()
+  if (!t.canRunAutomatic(ctx)) throw new Error(`${t.ref} has no reference and no rules of its own to measure against: run steered rounds instead`)
+  const budget = budgetFor(t.lib.root)
+  const start = budget.state().spent
+  const cap = o.budget ?? ctx.settings.training.budget
+  const max = o.maxRounds ?? ctx.settings.training.maxRounds
+  const spent = () => budget.state().spent - start
+  const report: OptimizeReport = { rounds: [], spent: 0, stopped: '' }
+  const stop = (why: string) => {
+    report.spent = spent()
+    report.stopped = why
+    t.host.log(`Optimize stopped: ${why} ($${report.spent.toFixed(4)} spent)`)
+    return report
+  }
+  if (!t.session().prompts.length) await t.makePrompts()
+  const untested = () => Object.entries(t.lib.loadProfile(t.ref).items).filter(([, e]) => (e as Item).untested).map(([n]) => n)
+  let losses = 0
+  for (let i = 0; i < max; i++) {
+    if (t.stopRequested) return stop('stopped by the user')
+    if (spent() >= cap) return stop(`its budget cap of $${cap.toFixed(2)} was reached`)
+    const next = untested()[0]
+    const r = next ? (await t.prune('automatic', [next]))[0] : await t.automaticRound()
+    if (!r) break
+    report.rounds.push({ n: r.n, kind: r.kind, tried: r.tried.map(describeEdit).join('; '), result: r.result, why: r.why })
+    // A removal that goes through is a win too: the profile got simpler.
+    losses = r.result === 'kept' ? 0 : losses + 1
+    if (losses >= 2) return stop('two rounds in a row won nothing')
+  }
+  return stop(`${max} round(s) done`)
 }
 
 const other = (w: 'before' | 'after') => (w === 'before' ? 'after' : 'before')

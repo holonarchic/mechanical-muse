@@ -1,6 +1,7 @@
 import type { Story } from './story.ts'
 import type { Issue } from './anchors.ts'
 import { SCENE_ID } from './story.ts'
+import { unmark } from './ownership.ts'
 
 /**
  * Snapshots describe the present. Instead of guessing whether a
@@ -32,7 +33,8 @@ export function parseSnapshot(text: string): Snapshot {
   const duplicates: string[] = []
   const stray: { line: number; text: string }[] = []
   let heading: string | undefined
-  text.split('\n').forEach((line, i) => {
+  text.split('\n').forEach((raw, i) => {
+    const line = unmark(raw)
     if (!line.trim()) return
     const h = line.match(/^#\s+(.+)$/)
     if (h && heading === undefined) {

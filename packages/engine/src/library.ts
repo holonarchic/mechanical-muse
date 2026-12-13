@@ -8,14 +8,14 @@ import { type ContextSet, type Edit, type Profile, applyEdits, parseProfile, res
 export interface Reference {
   name: string
   kind: 'text' | 'guideline'
-  /** Left out of training: a benchmark, for example. Story setup may still read them. */
+  /** Left out of training: a benchmark, for example. The curator may still read them when it starts a work. */
   exclude: number[]
   chapters: { number: number; text: string }[]
 }
 
 /** Text of the chapters training may use. */
 export const trainingText = (r: Reference) => r.chapters.filter((c) => !r.exclude.includes(c.number)).map((c) => c.text).join('\n\n')
-/** Every chapter, for copy checks and story setup. */
+/** Every chapter, for copy checks and for the curator starting a work. */
 export const fullText = (r: Reference) => r.chapters.map((c) => c.text).join('\n\n')
 
 /** Passages from across the training chapters, about `words` long each. A guideline is one passage. */
@@ -144,6 +144,17 @@ export class Library {
   /** Change parents, reference, description or settings. */
   updateProfile(ref: string, change: Partial<Omit<Profile, 'items'>>, what: string): void {
     this.saveProfile(ref, { ...this.loadProfile(ref), ...change }, what)
+  }
+
+  /** The profile file as it stands, for a change log. */
+  profileText(ref: string): string {
+    const file = this.#profileFile(ref)
+    return existsSync(file) ? readFileSync(file, 'utf8') : ''
+  }
+
+  /** Put back an earlier version of a profile file (an undo from a work's change log). */
+  restoreProfile(ref: string, text: string, what: string): void {
+    this.saveProfile(ref, parseProfile(ref, text), what)
   }
 
   history(ref: string): HistoryEntry[] {

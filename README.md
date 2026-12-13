@@ -15,15 +15,16 @@ A standalone engine for writing long fiction with language models: like SillyTav
 
 ## Status
 
-The code matches SPEC v1.1 after the cut in [docs/CUT-LIST.md](docs/CUT-LIST.md). Everything below works against a fake DeepSeek API, which is what the tests use. None of it has yet run on the real API. Every paid run needs the user's approval first.
+Every stage of SPEC v1.1 is built and tested against a fake DeepSeek API, which is what the tests use. The paid runs are recorded in [docs/RESULTS-2026-12-13.md](docs/RESULTS-2026-12-13.md). Paid runs draw from one overall budget the user sets.
 
 | Stage (SPEC §11) | State |
 |---|---|
 | 1. The cut | Done |
-| 2. Proof on DeepSeek | Next: [docs/PLAN-stage-1.md](docs/PLAN-stage-1.md) |
-| 3. World & style | Not built. Story setup stands in for starting a work until the curator replaces it |
-| 4. Optimize on demand | Partly built: steered and automatic rounds, removal rounds, the stop rule. Not built: training from a work, *untested* marks, the training budget cap |
-| 5. Long story | Partly built: Continue, Retry, Keep, Revise, Edit, story state, write a chapter. Not built: next act through the curator, chapter breaks from the outline |
+| 2. Proof on DeepSeek | Done: tool calls work with thinking on (2026-12-13) |
+| 3. World & style | Built: the curator and its tools, diffs accepted per file, `[user]` facts, the change log and undo, starting a work from notes or a reference |
+| 4. Optimize on demand | Built: on a profile or a work, *untested* items first, the budget cap and stop rule, reading goes on |
+| 5. Long story | Built: chapters break where the outline says, the next act through the curator, a 100-scene run on the fake API |
+| GOAL.md test | Built: the unattended runner, blind pairs and scoring (`muse experiment`, `pairs`, `score`) |
 
 ## Quick start
 
@@ -48,6 +49,10 @@ $M profile new light-novel
 $M profile new bunny-style --parents=light-novel --reference=bunny
 $M train prompts bunny-style --spend                     # the scene-setter writes practice prompts
 $M serve --spend                                         # then train on the Training page
+$M work new kaede --parents=bunny-style
+$M start kaede --note="<premise>" --from-reference --spend   # the curator proposes the outline and starting state
+$M accept kaede c0001                                    # nothing changes until you accept
+$M chapter kaede --spend                                 # the outline's first chapter, unattended
 ```
 
 On the Training page: start a round, highlight text in the drafts, and comment. The evaluator turns your comments into one to three edits. You approve them, the writer redoes the scenes, and you pick the better version of each without knowing which is new. The edits stay only if you prefer the new versions.
@@ -66,7 +71,7 @@ workspace/                         yours; not in git
     profile/                       the work's own profile (ref: works/<name>)
     outline/ manuscript/ state/    the story
     takes/<scene>/                 every take, and the scene's brief
-    log/                           packets/, flags.json, hand-edits.json
+    log/                           packets/, flags.json, changes/ (proposed), changes.jsonl (accepted, for undo)
   archive/
 ```
 
@@ -99,7 +104,9 @@ packages/engine/src/
   client.ts agent.ts     DeepSeek calls (streaming too), the tool loop
   limits.ts budget.ts    per-run hard limits; the one overall budget
   training.ts            rounds (steered, automatic, removal), the stop rule
-  inference.ts tools.ts  the reader: Continue, Keep, Revise, state, chapters; the record keeper's flags; story setup
+  inference.ts tools.ts  the reader: Continue, Keep, Revise, state, chapters from the outline; the record keeper's flags
+  world.ts               World & style: the curator and its tools, proposed changes, [user] facts, the change log
+  experiment.ts          the GOAL.md test: unattended runs, blind pairs, scoring
   server.ts ui/          the app, on this computer only
   app.ts cli.ts          hosts for paid runs; the muse command
 prompts/                 each agent's job, for any book; templates/

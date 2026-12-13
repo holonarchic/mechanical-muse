@@ -46,6 +46,8 @@
   .pending { border-left: 3px solid var(--accent); padding-left: 12px; }
   #side { display: none; } #reader.panel #side { display: block; }
   .flag { color: var(--warn); font-size: 13px; }
+  .diff { font: 12.5px/1.45 ui-monospace, monospace; white-space: pre-wrap; background: #f3f3f0; padding: 6px 8px; border-radius: 5px; max-height: 320px; overflow: auto; }
+  .diff .add { color: var(--ok); } .diff .del { color: var(--warn); text-decoration: line-through; }
 </style>
 </head>
 <body>
@@ -217,7 +219,7 @@ async function renderTraining() {
   </div><div>
     <div class="card"><div class="row"><h2 class="grow">Rounds</h2>
       <button ${P(`id="t-round" ${open ? 'disabled' : ''}`)}>Start a steered round</button><button ${P(`id="t-auto1" ${open ? 'disabled' : ''}`)}>Automatic round</button>
-      <input type="number" id="t-n" value="5" style="width:60px"><button ${P(`id="t-train" ${open ? 'disabled' : ''}`)}>Train automatically</button><button ${P(`id="t-prune" ${open ? 'disabled' : ''}`)}>Test each item</button></div>
+      <input type="number" id="t-n" value="5" style="width:60px"><button ${P(`id="t-train" ${open ? 'disabled' : ''}`)}>Train automatically</button><button ${P(`id="t-prune" ${open ? 'disabled' : ''}`)}>Test each item</button><button ${P(`id="t-opt" ${open ? 'disabled' : ''}`)} title="Untested items first, then edit rounds, until the budget cap or two losses in a row">Optimize</button></div>
       <div class="small muted">${t.rounds.filter((r) => r.state === 'done').map((r) => `Round ${r.n} (${r.mode}${r.kind === 'prune' ? ', removal test' : ''}): <span class="${r.result === 'kept' ? 'ok' : 'warn'}">${r.result}</span> · ${esc(r.why || '')}`).join('<br>')}</div></div>
     <div id="t-round-view"></div>
   </div></div>`
@@ -229,6 +231,7 @@ async function renderTraining() {
   $('#t-auto1').onclick = () => J('auto-round')
   $('#t-train').onclick = () => J('train', { rounds: Number($('#t-n').value) })
   $('#t-prune').onclick = () => J('prune', { mode: 'steered' })
+  if ($('#t-opt')) $('#t-opt').onclick = () => J('optimize', {})
   renderRound(open || last, ref, P, J)
 }
 
@@ -305,12 +308,20 @@ async function renderReader() {
     <div id="pending">${take ? `<div class="pending"><div class="small muted">${esc(w.next)} · take ${take.n} of ${w.takes.length}</div><div class="prose" id="take-text">${esc(take.text)}</div>
       <div class="row"><button class="primary" id="tk-keep" ${dis}>Keep</button><button id="tk-retry" ${dis}>Retry</button><button id="tk-edit">Edit, then keep</button></div></div>` : ''}</div>
     <div class="card" style="margin-top:24px"><input type="text" id="rd-dir" placeholder="What happens next? (optional)"><div class="row"><button class="primary" id="rd-cont" ${dis}>Continue</button><label class="small"><input type="checkbox" id="rd-newch"> new chapter</label>
-      <span class="grow"></span><input type="number" id="rd-n" value="3" style="width:60px"><button id="rd-chapter" ${dis}>Write a chapter</button></div>
-      <div class="small muted">Select text in the story to revise it.</div></div>
+      <span class="grow"></span><input type="number" id="rd-n" placeholder="scenes" title="Empty: the outline's chapter" style="width:80px"><button id="rd-chapter" ${dis}>Write a chapter</button></div>${w.outlineEnded ? '<div class="small warn">The outline has run out. Ask World &amp; style for the next act, and accept it, to go on.</div>' : ''}
+      <div class="small muted">Alt-select text in the story to revise it; select it plainly to tell World &amp; style what is wrong with it.</div></div>
   </div><div id="side">
-    <div class="card"><h2>Story state</h2><ul class="list small">${w.state.map((p) => `<li data-state="${esc(p)}">${esc(p.slice(6))}${w.handEdits[p] ? ' <span class="tag">hand-edited</span>' : ''}</li>`).join('')}</ul><div id="st-edit"></div></div>
+    <div class="card"><h2>World &amp; style</h2>
+      <textarea id="ws-note" placeholder="Anything about the story from outside it: lore, characters, places, tone, where it is heading. Select story text first to complain about its style."></textarea>
+      <div class="row"><button class="primary" id="ws-go" ${dis}>Propose</button>${w.chapters.length ? '' : '<label class="small"><input type="checkbox" id="ws-start" checked> start the work</label><label class="small"><input type="checkbox" id="ws-ref"> from the reference</label>'}${w.outlineEnded ? '<button id="ws-act" ' + dis + '>Next act</button>' : ''}<button id="ws-undo">Undo last change</button></div>
+      <div id="ws-sel" class="small muted"></div>
+      ${w.changes.map((c) => `<div class="item"><div class="small"><b>${esc(c.id)}</b> by the ${esc(c.by)}: ${esc(c.note)}</div>${c.summary ? `<div class="small muted">${esc(c.summary)}</div>` : ''}
+        ${c.parts.filter((p) => p.state === 'pending').map((p) => `<div class="item"><label class="small"><input type="checkbox" data-part="${c.id}:${p.n}" checked> ${esc(p.kind === 'file' ? p.target : p.kind === 'item' ? 'rule ' + p.target : 'setting ' + p.target)}</label>
+          <div class="diff">${p.kind === 'file' ? p.diff.split('\n').map((l) => `<div class="${l.startsWith('+ ') ? 'add' : l.startsWith('- ') ? 'del' : ''}">${esc(l)}</div>`).join('') : p.kind === 'item' ? esc(p.edit.op === 'set' ? p.edit.item.text + ' (untested)' : p.edit.op + ' ' + p.edit.name) : esc(JSON.stringify(p.value))}</div></div>`).join('')}
+        <div class="row"><button class="primary" data-accept="${c.id}">Accept checked</button><button data-reject="${c.id}">Reject checked</button></div></div>`).join('')}
+    </div>
+    <div class="card"><h2>Story state</h2><ul class="list small">${[...w.outline, ...w.state].map((p) => `<li data-state="${esc(p)}">${esc(p)}</li>`).join('')}</ul><div id="st-edit"></div><div class="small muted">Lines you write or accept end with [user]; the record keeper asks before changing them.</div></div>
     <div class="card"><h2>Flags</h2>${w.flags.map((f) => `<div class="flag">${esc(f.scene)}: ${esc(f.what)}</div>`).join('') || '<div class="small muted">none</div>'}${w.flags.length ? '<div class="row"><button id="fl-clear">Clear all</button></div>' : ''}</div>
-    <div class="card"><h2>Set up from the reference</h2><textarea id="su-premise" placeholder="Premise"></textarea><div class="row"><input type="number" id="su-scenes" value="6" style="width:70px"> scenes <input type="number" id="su-words" value="6000" style="width:90px"> words <button id="su-go" ${dis}>Set up</button></div></div>
     <div class="card small"><a href="#" id="rd-packets">This work's packets</a> · its profile is <a href="#" id="rd-prof">works/${esc(S.work)}</a></div>
   </div></div>`
   const name = S.work
@@ -336,8 +347,18 @@ async function renderReader() {
     const t = $('#take-text'); t.outerHTML = `<textarea id="take-edit" style="min-height:300px" class="prose">${esc(take.text)}</textarea>`
     $('#tk-edit').textContent = 'Keep my version'; $('#tk-edit').onclick = () => act(() => api('/api/work/keep', { name, scene: w.next, take: take.n, text: $('#take-edit').value }), 'Kept').then(renderReader)
   }
-  $('#rd-chapter').onclick = () => job('/api/work/chapter', { name, scenes: Number($('#rd-n').value), direction: $('#rd-dir').value, newChapter: $('#rd-newch').checked })
-  $('#su-go').onclick = () => job('/api/work/setup', { name, premise: $('#su-premise').value, scenes: Number($('#su-scenes').value), words: Number($('#su-words').value) })
+  $('#rd-chapter').onclick = () => job('/api/work/chapter', { name, scenes: $('#rd-n').value ? Number($('#rd-n').value) : undefined, direction: $('#rd-dir').value, newChapter: $('#rd-newch').checked })
+  let wsSel = null
+  $('#ws-go').onclick = () => job('/api/work/world', { name, note: $('#ws-note').value, start: $('#ws-start')?.checked, fromReference: $('#ws-ref')?.checked, ...(wsSel || {}) })
+  if ($('#ws-act')) $('#ws-act').onclick = () => job('/api/work/world', { name, note: $('#ws-note').value || 'Write the next act.', nextAct: true })
+  $('#ws-undo').onclick = () => act(() => api('/api/work/undo', { name })).then((r) => { toast('Undid ' + r.undone); renderReader() })
+  const parts = (id) => [...v.querySelectorAll(`[data-part^="${id}:"]`)].filter((c) => c.checked).map((c) => Number(c.dataset.part.split(':')[1]))
+  v.querySelectorAll('[data-accept]').forEach((b) => (b.onclick = () => act(() => api('/api/work/accept', { name, id: b.dataset.accept, parts: parts(b.dataset.accept) }), 'Accepted').then(renderReader)))
+  v.querySelectorAll('[data-reject]').forEach((b) => (b.onclick = () => act(() => api('/api/work/reject', { name, id: b.dataset.reject, parts: parts(b.dataset.reject) }), 'Rejected').then(renderReader)))
+  page.addEventListener('mouseup', () => {
+    const t = window.getSelection().toString().trim(); const el = window.getSelection().anchorNode?.parentElement?.closest('[data-text]')
+    if (t && el) { wsSel = { scene: el.dataset.text, selection: t }; $('#ws-sel').textContent = `With the passage selected in ${el.dataset.text}.` }
+  })
   if ($('#fl-clear')) $('#fl-clear').onclick = () => act(() => api('/api/work/clear-flags', { name })).then(renderReader)
   page.querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => {
     const id = b.dataset.edit; const el = page.querySelector(`[data-text="${id}"]`)
@@ -345,9 +366,9 @@ async function renderReader() {
     $('#ed-save').onclick = () => act(() => api('/api/work/edit', { name, scene: id, text: $(`#ed-${id.replace('/', '-')}`).value }), 'Saved').then(renderReader)
     $('#ed-cancel').onclick = renderReader
   }))
-  page.querySelectorAll('[data-text]').forEach((el) => el.addEventListener('mouseup', async () => {
+  page.querySelectorAll('[data-text]').forEach((el) => el.addEventListener('mouseup', async (ev) => {
     const selection = window.getSelection().toString().trim()
-    if (!selection || !S.state.paid) return
+    if (!selection || !S.state.paid || !ev.altKey) return
     const instruction = prompt('What should change in the selected text?')
     if (!instruction) return
     const box = document.createElement('div'); box.className = 'card'; box.innerHTML = '<div class="small muted">revising…</div><div class="prose" id="rv"></div>'
@@ -361,7 +382,7 @@ async function renderReader() {
   v.querySelectorAll('[data-state]').forEach((li) => (li.onclick = async () => {
     const path = li.dataset.state; const s = await api(`/api/work/state?name=${encodeURIComponent(name)}&path=${encodeURIComponent(path)}`)
     $('#st-edit').innerHTML = `<h3>${esc(path)}</h3><textarea id="st-text" style="min-height:220px;font-size:13px">${esc(s.content)}</textarea><div class="row"><button id="st-save">Save</button></div>`
-    $('#st-save').onclick = () => act(() => api('/api/work/state', { name, path, content: $('#st-text').value }), 'Saved; the record keeper will not overwrite it').then(renderReader)
+    $('#st-save').onclick = () => act(() => api('/api/work/state', { name, path, content: $('#st-text').value }), 'Saved; the lines you changed are yours now').then(renderReader)
   }))
 }
 

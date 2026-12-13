@@ -76,7 +76,7 @@ function parseActFile(text: string): RawBeat[] {
 }
 
 export function findBeat(story: Story, sceneId: string, lookahead = 2): Beat | undefined {
-  for (const actFile of story.list('outline/acts')) {
+  for (const actFile of actFiles(story)) {
     const beats = parseActFile(story.read(actFile))
     const i = beats.findIndex((b) => b.sceneId === sceneId)
     if (i === -1) continue
@@ -106,3 +106,36 @@ export function findBeat(story: Story, sceneId: string, lookahead = 2): Beat | u
   }
   return undefined
 }
+
+/** Act files in act order: act-2 before act-10. */
+export function actFiles(story: Story): string[] {
+  const n = (p: string) => Number(p.match(/(\d+)\.md$/)?.[1] ?? 0)
+  return story.list('outline/acts').sort((a, b) => n(a) - n(b) || a.localeCompare(b))
+}
+
+/** Every scene the outline plans, in reading order. */
+export function outlineScenes(story: Story): string[] {
+  return actFiles(story).flatMap((f) => parseActFile(story.read(f)).map((b) => b.sceneId))
+}
+
+/** Scene ids and the state files their tags need, from an act file's text. */
+export function actNeeds(text: string): { scenes: string[]; files: string[] } {
+  const files = new Set<string>()
+  const beats = parseActFile(text)
+  for (const b of beats) {
+    for (const line of [b.heading.replace(/^###\s+s\d{2,}[a-z]?\s*/, ''), ...b.lines]) {
+      const t = parseTags(line).tags
+      for (const c of t.characters) files.add(`state/characters/${slugName(c)}.md`)
+      for (const p of t.places) files.add(`state/world/${p}.md`)
+    }
+  }
+  return { scenes: beats.map((b) => b.sceneId), files: [...files] }
+}
+
+const slugName = (name: string) =>
+  name
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')

@@ -19,8 +19,8 @@ const ok = (p: ReturnType<typeof buildPacket>): Packet => {
 test('a packet holds only what the recipe allows; anything else is refused', () => {
   const p = buildPacket(order({ inputs: [{ name: 'glossary', source: 'glossary', text: 'secret wordings' }] }))
   assert.ok(!p.ok && /may not be given "glossary"/.test(p.reason))
-  const c = buildPacket(order({ agent: 'scene-setter', inputs: [{ name: 'avoid', source: 'd', text: 'x' }] }))
-  assert.ok(!c.ok && /needs "reference"/.test(c.reason))
+  const c = buildPacket(order({ agent: 'curator', inputs: [{ name: 'listing', source: 'd', text: 'x' }] }))
+  assert.ok(!c.ok && /needs "note"/.test(c.reason))
   // The writer's recipe has no scores, no context-set and no reference by name other than its own slot.
   for (const name of ['context-set', 'history', 'comments', 'version-a']) assert.equal(buildPacket(order({ inputs: [{ name, source: name, text: 'x' }] })).ok, false, name)
 })

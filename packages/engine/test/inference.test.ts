@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Reader, setUpStory } from '../src/inference.ts'
-import { agentOf, type FakeRequest, PROSE } from './fake-deepseek.ts'
+import { Reader } from '../src/inference.ts'
+import { agentOf, type FakeRequest } from './fake-deepseek.ts'
 import { BOOK, withFake } from './helpers.ts'
 
 const text = (r: FakeRequest) => r.messages.map((m) => m.content ?? '').join('\n')
@@ -36,7 +36,7 @@ test('Continue: the planner writes a brief, the writer streams the scene; every 
   assert.notEqual(again.text, take.text)
 })
 
-test('Keep: the scene joins the manuscript; the record keeper updates the state and flags contradictions behind it; hand edits win', async (t) => {
+test("Keep: the scene joins the manuscript; the record keeper updates the state and flags contradictions behind it; the user's facts wait for the user", async (t) => {
   const keeper = (q: FakeRequest) => {
     if (agentOf(q) !== 'record keeper') return undefined
     const turns = q.messages.filter((m) => m.role === 'tool').length
@@ -49,6 +49,8 @@ test('Keep: the scene joins the manuscript; the record keeper updates the state 
   const { r, fake } = await reader(t, { reply: keeper })
   await r.continue()
   r.editState('state/characters/mara-velez.md', MARA.replace('the quay', 'the lighthouse'))
+  assert.match(r.story.read('state/characters/mara-velez.md'), /^where: the lighthouse \[user\]$/m) // the line the user changed is theirs
+  assert.match(r.story.read('state/characters/mara-velez.md'), /^wants \(now\): to count the boats right$/m)
   assert.throws(() => r.editState('state/characters/mara-velez.md', MARA + 'mood: grim\n'), /Unknown field/)
   r.keep('ch01/s01', 1)
   assert.match(r.story.read('manuscript/ch01/s01.md'), /Haruki sneezed/)
@@ -57,8 +59,15 @@ test('Keep: the scene joins the manuscript; the record keeper updates the state 
   assert.match(fake.of('record keeper')[3].messages.at(-1)!.content ?? '', /not word for word/)
   assert.match(r.story.read('state/timeline.md'), /ch01\/s01 \| Day 1/)
   assert.deepEqual(r.flags().filter((f) => /contradiction/.test(f.what)).map((f) => f.what), ['contradiction: "Haruki sneezed" vs state/characters/mara-velez.md where: the quay'])
-  assert.match(r.story.read('state/characters/mara-velez.md'), /the lighthouse/)
-  assert.ok(r.flags().some((f) => /edited by hand/.test(f.what)))
+  // The record keeper may not move the user's fact on its own: its change waits for the user.
+  assert.match(r.story.read('state/characters/mara-velez.md'), /the lighthouse \[user\]/)
+  assert.ok(r.flags().some((f) => /wants to change your facts in state\/characters\/mara-velez.md/.test(f.what)))
+  const [waiting] = r.world.pending()
+  assert.equal(waiting.by, 'record-keeper')
+  r.accept(waiting.id)
+  assert.match(r.story.read('state/characters/mara-velez.md'), /^where: the kitchen \[user\]$/m)
+  r.world.undo()
+  assert.match(r.story.read('state/characters/mara-velez.md'), /the lighthouse \[user\]/)
   assert.deepEqual(r.chapters().map((c) => c.scenes.map((s) => s.id)), [['ch01/s01']])
   assert.equal(r.nextScene(), 'ch01/s02')
   assert.equal(r.nextScene(true), 'ch02/s01')
@@ -89,31 +98,3 @@ test('write a chapter: Continue and Keep, several scenes in a row, with no evalu
   assert.equal(fake.of('record keeper').filter((q) => !q.messages.some((m) => m.role === 'tool')).length, 2) // one call per scene; each makes two requests
 })
 
-test('story setup reads the whole book; facts may come from it, prose may not', async (t) => {
-  const files = (copy: boolean) => [
-    '=== FILE outline/book.md',
-    'A harbor story.',
-    '=== FILE outline/acts/act-1.md',
-    '## ch01 The count',
-    '### s01 Boats  @Mara-Velez ~quay',
-    `- ${copy ? 'The lighthouse keeper brought bread and bad news, and set both on the table' : 'Mara counts boats'}.`,
-    '=== FILE state/characters/mara-velez.md',
-    MARA,
-    '=== FILE state/world/quay.md',
-    '# Quay\nas of: start\nWet stone.',
-  ].join('\n')
-  let n = 0
-  const { lib, host, fake } = await withFake(t, { reply: (q) => (agentOf(q) === 'story-setup' ? files(n++ === 0) : undefined) })
-  lib.addReference('book', BOOK, { kind: 'text', exclude: [1] })
-  lib.createProfile('style', { reference: 'book' })
-  lib.createWork('fan', { parents: ['style'] })
-  await setUpStory(lib, 'fan', host('works/fan'), { premise: 'Mara loses count.', scenes: 1, words: 800 })
-  assert.equal(n, 2)
-  assert.match(text(fake.of('story-setup')[1]), /copies the book's prose/)
-  assert.match(text(fake.of('story-setup')[0]), /rain came down on the old harbor/) // chapter 1 too
-  assert.match(text(fake.of('story-setup')[0]), /State holds only what is true before the first scene/) // planned events stay in the outline
-  const s = lib.story('fan')
-  assert.match(s.read('outline/acts/act-1.md'), /Mara counts boats/)
-  assert.ok(s.exists('state/world/quay.md'))
-  assert.equal(PROSE.length > 0, true)
-})

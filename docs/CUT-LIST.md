@@ -31,7 +31,7 @@ Order: delete first, then merge, then simplify. Run `npm test` and `npm run type
 | The brief written twice | One file | `plan()` writes `takes/<scene>/brief.md` directly; `write_brief` targets it |
 | `StoryConfig` | Constants | Make the caps and timeline window constants in `core`, and fix the comment that says the engine fills them from the profile. `scout` goes with the dossier |
 
-## 3. Keep, and note for stage 3
+## 3. Keep, and note for stage 3 (done 2026-12-13)
 
 - `hand-edits.json` stays until `[user]` line ownership replaces it in stage 3; then delete it and `handEdits()`.
 - `proposals.ts` (stage, then apply) is the base for the curator's diff.

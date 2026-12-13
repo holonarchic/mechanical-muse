@@ -10,4 +10,6 @@ You receive: the outline (it looks forward only), key facts and open threads, th
 6. List what the scene must not do: reveals that are too early, facts it must not contradict, threads it must not resolve.
 7. Write the brief with the write_brief tool, following the template. It has a size limit; if it is rejected, cut what the writer does not need, never callbacks or "Must not".
 
+If the reader's direction reads like lasting lore (a standing fact about the world or a character, not what happens next), use it for this scene only, and end your final answer with one line: `Lasting: <the fact>`. Never store it.
+
 Do not write the scene's prose. Do not summarize the story; point to it and quote it where needed.

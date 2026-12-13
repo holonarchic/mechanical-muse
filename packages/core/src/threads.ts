@@ -2,6 +2,7 @@ import type { Story } from './story.ts'
 import type { Issue } from './anchors.ts'
 import { SCENE_ID, SCENE_ID_G } from './story.ts'
 import { TIMELINE_WINDOW } from './config.ts'
+import { unmark } from './ownership.ts'
 
 export const THREAD_STATES = ['planted', 'building', 'paid', 'dropped'] as const
 export type ThreadState = (typeof THREAD_STATES)[number]
@@ -27,7 +28,7 @@ export function parseThreads(text: string): ParsedThreads {
     const m = head.match(/^## (T-\d+)\s*(.*)$/)!
     const fields = new Map<string, string>()
     for (const line of body) {
-      const f = line.match(/^([a-z][a-z ]*?):\s*(.*)$/i)
+      const f = unmark(line).match(/^([a-z][a-z ]*?):\s*(.*)$/i)
       if (f) fields.set(f[1].trim().toLowerCase(), f[2].trim())
     }
     return { id: m[1], title: m[2].trim(), fields, raw: raw.trimEnd() + '\n' }

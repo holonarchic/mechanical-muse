@@ -26,12 +26,43 @@ export const PROSE = 'The prints smelled of dust. Haruki sneezed.\n\n"Bless you,
 /** Which agent a request is for, from its prompt's first line. */
 export function agentOf(r: FakeRequest): string {
   const system = r.messages[0].content ?? ''
-  const names = ['writer', 'evaluator', 'comparer', 'scene-setter', 'planner', 'record keeper']
-  return names.find((n) => system.startsWith(`You are the ${n}`)) ?? (system.startsWith('You set up a new story') ? 'story-setup' : 'unknown')
+  const names = ['writer', 'evaluator', 'comparer', 'scene-setter', 'planner', 'record keeper', 'curator']
+  return names.find((n) => system.startsWith(`You are the ${n}`)) ?? 'unknown'
 }
 const textOf = (r: FakeRequest) => r.messages.map((m) => m.content ?? '').join('\n')
 const task = (r: FakeRequest) => textOf(r).match(/<task>\n([\s\S]*?)\n<\/task>/)?.[1] ?? ''
 const rules = (text: string) => [...text.matchAll(/<rule name="([\w-]+)">/g)].map((m) => m[1]).filter((n) => n !== 'minors')
+
+export const CHARACTER = (name: string) => `# ${name}\nas of: start\nwhere: the quay\nwants (now): to count the boats right\n`
+
+/**
+ * The curator stages one file or rule per turn, then answers with a summary. Starting a
+ * work: an outline, one act of `scenes` scenes, a character, a place and key facts. The
+ * next act: one new chapter of three scenes, after the last written one.
+ */
+export function curatorReply(r: FakeRequest, scenes = 2): Reply {
+  const t = task(r)
+  const turn = r.messages.filter((m) => m.role === 'tool').length
+  const p2 = (n: number) => String(n).padStart(2, '0')
+  const tags = '@Mara-Velez ~quay'
+  let steps: Reply[]
+  if (/Start this work/.test(t)) {
+    const act = ['## ch01 The count', ...Array.from({ length: scenes }, (_, i) => `### s${p2(i + 1)} Scene ${i + 1}  ${tags}\n- Mara counts the boats again.`)].join('\n')
+    steps = [
+      { name: 'write_outline', args: { path: 'outline/book.md', content: '# A harbor story\n\nMara cannot count the boats the same way twice.' } },
+      { name: 'write_outline', args: { path: 'outline/acts/act-1.md', content: act } },
+      { name: 'write_state', args: { path: 'state/characters/mara-velez.md', content: CHARACTER('Mara Velez') } },
+      { name: 'write_state', args: { path: 'state/world/quay.md', content: '# Quay\nas of: start\nWet stone.' } },
+      { name: 'write_state', args: { path: 'state/key-facts.md', content: '- The harbor floods every spring.' } },
+    ]
+  } else if (/Write the next act/.test(t)) {
+    const n = Number(t.match(/outline\/acts\/act-(\d+)\.md/)?.[1] ?? 2)
+    const ch = Number(t.match(/after ch(\d+)\//)?.[1] ?? 1) + 1
+    const act = [`## ch${p2(ch)} Chapter ${ch}`, ...[1, 2, 3].map((i) => `### s${p2(i)} Scene ${i}  ${tags}\n- The count goes on.`)].join('\n')
+    steps = [{ name: 'write_outline', args: { path: `outline/acts/act-${n}.md`, content: act } }]
+  } else steps = [{ name: 'propose_item', args: { op: 'set', name: 'quiet-endings', text: 'End scenes on a quiet image.' } }]
+  return steps[turn] ?? 'Summary: done.'
+}
 
 export async function fakeDeepSeek(o: FakeOptions = {}) {
   const requests: FakeRequest[] = []
@@ -64,6 +95,8 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
         const scene = t.match(/brief for (ch\d+\/s\d+)/)?.[1] ?? 'ch01/s01'
         return fresh ? { name: 'write_brief', args: { content: `# Brief: ${scene}\n\n## Purpose\nStub brief.\n\n## Beats\n1. A thing happens.\n\n## Ends on\nThe end.\n` } } : 'Done.'
       }
+      case 'curator':
+        return curatorReply(r)
       case 'record keeper': {
         const scene = t.match(/updates for (ch\d+\/s\d+)/)?.[1] ?? 'ch01/s01'
         return fresh ? { name: 'append_timeline', args: { lines: [`- ${scene} | Day 1 | A thing happened.`] } } : 'Done.'

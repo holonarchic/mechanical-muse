@@ -1,27 +1,29 @@
-import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   SCENE_ID,
   type Story,
-  applyProposals,
+  actFiles,
   archiveThreads,
   archiveTimeline,
-  capFor,
   checkWrite,
   findBeat,
   findQuote,
+  keepMarks,
   listProposals,
+  markOwned,
+  outlineScenes,
+  ownedLinesTouched,
   renderIssues,
   resource,
   sharedRuns,
-  slug,
 } from '../../core/src/index.ts'
 import { type Library, type Reference, fullText, referencePassages, spread } from './library.ts'
 import type { Input } from './packet.ts'
 import type { ContextSet } from './profiles.ts'
-import { AnswerError, type Host, ask, extractJson, nonEmpty, run } from './run.ts'
+import { type Host, nonEmpty, run } from './run.ts'
 import { type Contradiction, briefPath, keeperTools, loreList, plannerTools } from './tools.ts'
+import { type WorldChange, World, curate } from './world.ts'
 
 export interface Take {
   n: number
@@ -34,19 +36,14 @@ export interface Flag {
   at: string
 }
 
-/** `=== FILE path` blocks → files. */
-export function parseFiles(text: string): Map<string, string> {
-  const out = new Map<string, string>()
-  for (const part of text.split(/^=== FILE +/m).slice(1)) {
-    const nl = part.indexOf('\n')
-    if (nl > 0) out.set(part.slice(0, nl).replace(/[`=\s]+$/, ''), part.slice(nl + 1).replace(/\n```\s*$/, '').trim() + '\n')
-  }
-  return out
-}
-
 const dash = (scene: string) => scene.replace('/', '-')
-const hash = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 16)
 const SCENE = new RegExp(`^${SCENE_ID.source}$`)
+const sceneKey = (id: string) => id.match(/\d+/g)!.map(Number)
+
+/** Continue stops here: the outline has no scene after the last one written (SPEC §5). */
+export class OutlineEnded extends Error {
+  override name = 'OutlineEnded'
+}
 
 /**
  * Inference for one work (SPEC §5, §7). Continue: the planner writes a brief, the
@@ -59,6 +56,7 @@ export class Reader {
   host: Host
   readonly story: Story
   readonly ref: string
+  readonly world: World
   /** Work started after a scene was kept. The app awaits it before the next Continue. */
   background: Promise<void> = Promise.resolve()
 
@@ -68,6 +66,7 @@ export class Reader {
     this.host = host
     this.story = lib.story(work)
     this.ref = `works/${work}`
+    this.world = new World(lib, work)
   }
 
   get logDir(): string {
@@ -98,12 +97,29 @@ export class Reader {
     return out
   }
 
-  nextScene(newChapter = false): string {
+  /**
+   * The next scene. With an outline, the next scene it plans, so chapters break where
+   * the outline says; undefined when the outline has run out. `newChapter` starts the
+   * next chapter early. Without an outline, the next number.
+   */
+  nextScene(newChapter = false): string | undefined {
     const last = this.scenes().at(-1)
-    if (!last) return 'ch01/s01'
-    const [, ch, s] = last.match(/^ch(\d+)\/s(\d+)/)!
+    const planned = outlineScenes(this.story)
     const p2 = (n: number) => String(n).padStart(2, '0')
-    return newChapter ? `ch${p2(Number(ch) + 1)}/s01` : `ch${ch}/s${p2(Number(s) + 1)}`
+    if (planned.length) {
+      if (!last) return planned[0]
+      const [lc, ls] = sceneKey(last)
+      const after = planned.filter((id) => {
+        const [c, s] = sceneKey(id)
+        return newChapter ? c > lc : c > lc || (c === lc && s > ls)
+      })
+      if (after[0]) return after[0]
+      if (newChapter) return `ch${p2(lc + 1)}/s01`
+      return undefined
+    }
+    if (!last) return 'ch01/s01'
+    const [ch, s] = sceneKey(last)
+    return newChapter ? `ch${p2(ch + 1)}/s01` : `ch${p2(ch)}/s${p2(s + 1)}`
   }
 
   takes(scene: string): Take[] {
@@ -186,10 +202,13 @@ export class Reader {
     s.remove(briefPath(scene))
     // The scene being planned is a planned scene: briefs may name it, and only it, before it exists.
     if (!s.order().includes(scene)) s.write('manuscript/order.md', s.readOr('manuscript/order.md').trimEnd() + `\n- ${scene}\n`)
-    const outline = [...['outline/book.md'], ...s.list('outline/acts')].filter((p) => s.exists(p) && s.read(p).trim())
+    // The book's outline and the act this scene is in, plus the next: the packet does not grow with the book.
+    const acts = actFiles(s)
+    const at = Math.max(0, acts.indexOf(findBeat(s, scene)?.actFile ?? acts.at(-1) ?? ''))
+    const outline = ['outline/book.md', ...acts.slice(at, at + 2)].filter((p) => s.exists(p) && s.read(p).trim())
     const stateFiles = ['state/key-facts.md', 'state/threads.md'].filter((p) => s.exists(p) && s.read(p).trim())
     const listing = [...s.list('state/characters'), ...s.list('state/world')]
-    await run(
+    const res = await run(
       this.host,
       {
         agent: 'planner',
@@ -215,6 +234,9 @@ export class Reader {
     )
     const brief = s.readOr(briefPath(scene))
     if (!brief) throw new Error('The planner finished without writing a brief')
+    // A direction lasts one scene. If it reads like lasting lore, the planner says so; it never stores it.
+    const lasting = res.text.match(/^Lasting:\s*(.+)$/m)?.[1]
+    if (lasting) this.#flag(scene, `your direction reads like lasting lore; to keep it, tell World & style: ${lasting.trim()}`)
     return brief
   }
 
@@ -271,6 +293,7 @@ export class Reader {
   async continue(o: { direction?: string; newChapter?: boolean; onText?: (piece: string) => void } = {}): Promise<{ scene: string; take: Take }> {
     await this.background
     const scene = this.nextScene(o.newChapter)
+    if (!scene) throw new OutlineEnded(`The outline has no scene after ${this.scenes().at(-1)}. Ask World & style for the next act, and accept it, to go on`)
     await this.plan(scene, o.direction)
     return { scene, take: await this.write(scene, o) }
   }
@@ -326,14 +349,17 @@ export class Reader {
       { logDir: this.logDir, tools: keeperTools(s, scene, contradictions) },
     )
     for (const c of contradictions) this.#flag(scene, `contradiction: "${c.anchor}" vs ${c.contradicts}`)
-    const hand = this.handEdits()
+    // The user's facts are theirs (SPEC §7): a change to a [user] line waits for the user.
+    const waiting: { target: string; content: string; previous: string }[] = []
     for (const p of listProposals(s)) {
-      if (p.kind === 'replace' && hand[p.target] && hand[p.target] === hash(s.readOr(p.target))) {
-        this.#flag(scene, `${p.target} was edited by hand, so the record keeper's update was not applied`)
-        s.remove(`work/proposed/${p.target}`)
-      }
+      const next = p.kind === 'append' ? p.previous.trimEnd() + '\n' + p.content : keepMarks(p.previous, p.content)
+      const touched = ownedLinesTouched(p.previous, next)
+      if (touched.length) {
+        waiting.push({ target: p.target, content: next, previous: p.previous })
+        this.#flag(scene, `the record keeper wants to change your facts in ${p.target} (${touched.map((l) => `"${l.trim()}"`).join('; ')}); accept or reject it in World & style`)
+      } else this.world.write(p.target, next, 'record-keeper')
     }
-    applyProposals(s)
+    if (waiting.length) this.world.propose('record-keeper', `state after ${scene}`, waiting.map((w) => ({ kind: 'file', ...w })), `Changes to your facts after ${scene}.`)
     s.remove('work/proposed')
     archiveThreads(s)
     archiveTimeline(s)
@@ -373,97 +399,119 @@ export class Reader {
     this.edit(scene, text.slice(0, at) + replacement + text.slice(at + selection.length))
   }
 
+  /**
+   * The scene changes; later scenes may now conflict, so they are flagged. When paid
+   * calls are allowed, the record keeper reruns on the revised scene (SPEC §7).
+   */
   edit(scene: string, text: string): void {
     if (!this.story.resolveScene(scene)) throw new Error(`There is no scene ${scene}`)
-    this.story.write(`manuscript/${scene}.md`, text.trim() + '\n')
+    this.world.write(`manuscript/${scene}.md`, text.trim() + '\n', 'user')
     const later = this.scenes().slice(this.scenes().indexOf(scene) + 1)
     for (const id of later) this.#flag(id, `${scene} was changed; this scene may now conflict with it`)
+    if (this.host.client) this.background = this.background.then(() => this.afterKeep(scene)).catch((e) => this.#flag(scene, `the background update failed: ${(e as Error).message}`))
   }
 
-  handEdits(): Record<string, string> {
-    return this.story.exists('log/hand-edits.json') ? (JSON.parse(this.story.read('log/hand-edits.json')) as Record<string, string>) : {}
-  }
-
-  /** The user edits lore, characters or other state. Checked like any write; the record keeper will not overwrite it. */
+  /** The user edits lore, characters or other state. Checked like any write; the lines they change become theirs. */
   editState(path: string, content: string): void {
     const rel = path.replace(/\\/g, '/')
     if (!/^state\/[\w./-]+\.md$/.test(rel) || rel.includes('..')) throw new Error('Only files under state/ can be edited here')
-    const errors = checkWrite(this.story, rel, content.replace(/\r\n/g, '\n')).filter((i) => i.severity === 'error')
+    const next = markOwned(this.story.readOr(rel), content.replace(/\r\n/g, '\n'))
+    const errors = checkWrite(this.story, rel, next).filter((i) => i.severity === 'error')
     if (errors.length) throw new Error(renderIssues(errors))
-    this.story.write(rel, content.replace(/\r\n/g, '\n'))
-    this.story.write('log/hand-edits.json', JSON.stringify({ ...this.handEdits(), [rel]: hash(this.story.read(rel)) }, null, 2) + '\n')
+    this.world.write(rel, next, 'user')
+  }
+
+  // ---- World & style ----------------------------------------------------------------
+
+  /** A World & style request: the curator proposes a change for the user to accept (SPEC §6). */
+  async ask(req: Parameters<typeof curate>[3]): Promise<WorldChange> {
+    return curate(this.lib, this.work, this.host, req)
+  }
+
+  /**
+   * Accept a proposed change. Scenes that mention what changed are checked again in
+   * the background and flagged if they now conflict (SPEC §7).
+   */
+  accept(id: string, parts?: number[]): string[] {
+    const files = this.world.accept(id, parts)
+    const state = files.filter((f) => f.startsWith('state/'))
+    if (state.length && this.host.client && this.scenes().length) this.background = this.background.then(async () => void (await this.recheck(state))).catch((e) => this.#flag(id, `the check after ${id} failed: ${(e as Error).message}`))
+    return files
+  }
+
+  /** The record keeper reads the latest scenes that mention the changed files against the new state, and flags conflicts. Nothing is rewritten. */
+  async recheck(paths: string[], most = 3): Promise<string[]> {
+    const s = this.story
+    const names = paths.flatMap((p) => {
+      const base = p.split('/').pop()!.slice(0, -3).replace(/-/g, ' ')
+      const heading = s.readOr(p).match(/^#\s+(.+)$/m)?.[1] ?? ''
+      return [base, heading.toLowerCase(), heading.split(' ')[0]?.toLowerCase() ?? ''].filter((n) => n.length > 2 && !['key facts', 'key', 'threads'].includes(n))
+    })
+    const scenes = this.scenes()
+      .filter((id) => names.length === 0 || names.some((n) => s.sceneText(id).toLowerCase().includes(n)))
+      .slice(-most)
+    const ctx = this.context()
+    for (const scene of scenes) {
+      const flags: Contradiction[] = []
+      const [read, , flag] = keeperTools(s, scene, flags)
+      await run(
+        this.host,
+        {
+          agent: 'record-keeper',
+          label: `${scene} · check`,
+          task: `The state below was just changed by the reader. Do not change the state. Read ${scene} against it, and flag anything in the scene that now contradicts it.`,
+          settings: ctx.settings,
+          inputs: [
+            { name: 'formats', source: 'state formats', text: resource('templates/state.md').text },
+            ...paths.filter((p) => s.exists(p)).map((p) => ({ name: 'state', source: p, text: s.read(p) })),
+            { name: 'scene', source: `manuscript/${scene}.md`, text: s.sceneText(scene) },
+          ],
+        },
+        { logDir: this.logDir, tools: [read, flag] },
+      )
+      for (const c of flags) this.#flag(scene, `now conflicts with the changed state: "${c.anchor}" vs ${c.contradicts}`)
+    }
+    return scenes
   }
 
   // ---- Write a chapter --------------------------------------------------------------
 
-  /** Write a chapter (SPEC §5): Continue and Keep, several scenes in a row, unattended. */
-  async writeChapter(o: { scenes: number; direction?: string; newChapter?: boolean }): Promise<string[]> {
+  /**
+   * Write a chapter (SPEC §5): Continue and Keep, scene after scene, unattended,
+   * until the chapter the outline gives ends, or `scenes` are written. When the
+   * outline runs out, the curator proposes the next act; an unattended run may accept
+   * it itself (`acceptActs`), otherwise it stops there for the user. An unattended run
+   * may also accept the record keeper's changes to accepted facts (`acceptFacts`).
+   */
+  async writeChapter(o: { scenes?: number; direction?: string; newChapter?: boolean; acceptActs?: boolean; acceptFacts?: boolean; onScene?: (scene: string) => void }): Promise<string[]> {
+    if (o.scenes === undefined && !outlineScenes(this.story).length) throw new Error('This work has no outline to say where the chapter ends: start it through World & style, or give a number of scenes')
     const done: string[] = []
-    for (let i = 0; i < o.scenes; i++) {
+    let chapter: string | undefined
+    for (let i = 0; o.scenes === undefined || i < o.scenes; i++) {
+      await this.background
+      let next = this.nextScene(i === 0 && o.newChapter)
+      if (!next) {
+        const change = await this.ask({ note: 'Write the next act.', nextAct: true })
+        this.#flag(this.scenes().at(-1) ?? 'ch01/s01', `the outline ran out; the next act is proposed as ${change.id}`)
+        if (!o.acceptActs) break
+        this.accept(change.id)
+        next = this.nextScene()
+        if (!next) throw new Error(`The next act (${change.id}) planned no scene after ${this.scenes().at(-1)}`)
+      }
+      if (o.scenes === undefined) {
+        const ch = next.split('/')[0]
+        chapter ??= ch
+        if (ch !== chapter) break
+      }
       const { scene, take } = await this.continue({ direction: i === 0 ? o.direction : '', newChapter: i === 0 && o.newChapter })
       this.keep(scene, take.n)
       await this.background
+      // An unattended run may accept the record keeper's changes to the user's facts itself.
+      if (o.acceptFacts) for (const c of this.world.pending().filter((x) => x.by === 'record-keeper')) this.world.accept(c.id)
       done.push(scene)
+      o.onScene?.(scene)
     }
     return done
   }
 }
 
-/**
- * Story setup: a reference book and a premise in, outline and state out. The only
- * agent that may read the whole book, benchmark chapters included. Facts may come
- * from the book; prose may not (SPEC §3).
- */
-export async function setUpStory(lib: Library, work: string, host: Host, input: { premise: string; scenes: number; words: number }): Promise<void> {
-  const reader = new Reader(lib, work, host)
-  const s = reader.story
-  const ctx = reader.context()
-  const ref = reader.reference(ctx)
-  if (!ref) throw new Error(`Work ${work} has no reference to set the story up from`)
-  const act = 'outline/acts/act-1.md'
-  const ids = Array.from({ length: input.scenes }, (_, i) => `ch01/s${String(i + 1).padStart(2, '0')}`)
-  const allowed = /^(outline\/book|outline\/acts\/act-1|state\/key-facts|state\/(characters|world)\/[a-z0-9-]+)\.md$/
-  const files = await ask(
-    host,
-    {
-      agent: 'story-setup',
-      label: 'story setup',
-      task: `Premise: ${input.premise}\nWrite exactly ${input.scenes} scene${input.scenes === 1 ? '' : 's'}, about ${input.words} words in all.`,
-      settings: ctx.settings,
-      items: ctx.items,
-      inputs: [
-        { name: 'book', source: `${ref.name} (whole)`, text: fullText(ref) },
-        { name: 'formats', source: 'state formats', text: resource('templates/state.md').text },
-        { name: 'limits', source: 'size limits', text: `In tokens: outline/book.md ${capFor(s, 'outline/book.md')}; ${act} ${capFor(s, act)}; state/key-facts.md ${capFor(s, 'state/key-facts.md')}; each character ${capFor(s, 'state/characters/x.md')}; each place ${capFor(s, 'state/world/x.md')}` },
-      ],
-    },
-    { logDir: reader.logDir },
-    (res) => {
-      const found = parseFiles(res.text)
-      const problems = ['outline/book.md', act].filter((f) => !found.has(f)).map((f) => `missing file ${f}`)
-      for (const [path, content] of found) {
-        if (!allowed.test(path)) problems.push(`unexpected file ${path}`)
-        else problems.push(...checkWrite(s, path, content).filter((i) => i.severity === 'error').map((i) => `${path}: ${i.message}`))
-        const copied = sharedRuns(content, fullText(ref), ctx.settings.maxSharedRun)
-        if (copied.length) problems.push(`${path} copies the book's prose; state facts in your own words: ${copied.slice(0, 3).map((c) => `"${c}"`).join('; ')}`)
-      }
-      const before = s.readOr(act)
-      s.write(act, found.get(act) ?? '')
-      const missing = new Set<string>()
-      for (const id of ids) {
-        const beat = findBeat(s, id)
-        if (!beat) problems.push(`${act} has no scene ${id}`)
-        for (const c of beat?.tags.characters ?? []) if (!found.has(`state/characters/${slug(c)}.md`)) missing.add(`state/characters/${slug(c)}.md`)
-        for (const p of beat?.tags.places ?? []) if (!found.has(`state/world/${p}.md`)) missing.add(`state/world/${p}.md`)
-      }
-      problems.push(...[...missing].map((f) => `a scene is tagged with ${f}, which is missing`))
-      if (problems.length) {
-        s.write(act, before)
-        throw new AnswerError(problems.join('\n'))
-      }
-      return found
-    },
-  )
-  for (const [path, content] of files) s.write(path, content)
-  s.write('manuscript/order.md', '# Reading order\n')
-}

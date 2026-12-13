@@ -1,5 +1,5 @@
 /** Every agent the engine can call. Each has its own prompt and recipe (packet.ts). */
-export const AGENTS = ['scene-setter', 'writer', 'evaluator', 'comparer', 'planner', 'record-keeper', 'story-setup'] as const
+export const AGENTS = ['scene-setter', 'writer', 'evaluator', 'comparer', 'planner', 'record-keeper', 'curator'] as const
 export type AgentName = (typeof AGENTS)[number]
 
 export const EFFORTS = ['none', 'low', 'high', 'max']
@@ -40,6 +40,10 @@ export interface Settings {
     readerPassages: number
     /** Full passages the writer gets when referenceForWriter is `passages`. */
     writerPassages: number
+    /** What one Optimize run may spend, in dollars, before it stops (SPEC §8). */
+    budget: number
+    /** Rounds one Optimize run tries at most. */
+    maxRounds: number
   }
   inference: {
     /** Words of recent story text the writer and planner see. */
@@ -68,6 +72,8 @@ export const DEFAULT_SETTINGS: Settings = {
     sceneWords: 600,
     readerPassages: 4,
     writerPassages: 3,
+    budget: 0.5,
+    maxRounds: 6,
   },
   inference: { recentWords: 1200, sceneWords: 0, loreTokens: 4000 },
   limits: { maxCalls: 80, minutes: 45 },
@@ -78,7 +84,7 @@ export const DEFAULT_SETTINGS: Settings = {
     comparer: flash(30000),
     planner: flash(60000),
     'record-keeper': flash(30000),
-    'story-setup': flash(200000, 32000),
+    curator: flash(200000, 32000),
   },
 }
 

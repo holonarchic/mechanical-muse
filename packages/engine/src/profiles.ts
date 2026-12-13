@@ -14,6 +14,8 @@ export interface Item {
   priority: number
   /** Before/after pairs from the writer's own drafts (SPEC §8). */
   examples: { before: string; after: string }[]
+  /** Proposed by the curator and accepted, but not yet through a training round (SPEC §8). */
+  untested?: boolean
 }
 
 export type Entry = Item | { off: true }
@@ -55,7 +57,7 @@ export const FIXED_ITEMS: ResolvedItem[] = [
   {
     name: 'minors',
     text: 'Never sexualize a character who is a minor, whatever the source does.',
-    for: ['writer', 'planner', 'scene-setter', 'story-setup'],
+    for: ['writer', 'planner', 'scene-setter', 'curator'],
     nearTask: false,
     required: true,
     priority: Infinity,
@@ -82,11 +84,11 @@ export function parseItem(name: string, raw: unknown): Entry {
     if (Object.keys(raw).length > 1) bad('an item switched off has no other fields')
     return { off: true }
   }
-  const { text, for: agents = ['writer'], 'near-task': nearTask = false, required = false, priority = 0, examples = [], ...rest } = raw
-  if (Object.keys(rest).length) bad(`there is no field "${Object.keys(rest)[0]}" (known: text, for, near-task, required, priority, examples, off)`)
+  const { text, for: agents = ['writer'], 'near-task': nearTask = false, required = false, priority = 0, examples = [], untested = false, ...rest } = raw
+  if (Object.keys(rest).length) bad(`there is no field "${Object.keys(rest)[0]}" (known: text, for, near-task, required, priority, examples, untested, off)`)
   if (typeof text !== 'string' || !text.trim()) bad('text must be filled in')
   if (!Array.isArray(agents) || !agents.every((a) => AGENTS.includes(a))) bad(`for must list agents from: ${AGENTS.join(', ')}`)
-  if (typeof nearTask !== 'boolean' || typeof required !== 'boolean') bad('near-task and required must be true or false')
+  if (typeof nearTask !== 'boolean' || typeof required !== 'boolean' || typeof untested !== 'boolean') bad('near-task, required and untested must be true or false')
   if (typeof priority !== 'number' || !Number.isFinite(priority)) bad('priority must be a number')
   if (!Array.isArray(examples) || !examples.every((e) => isObject(e) && typeof e.before === 'string' && typeof e.after === 'string')) bad('examples must be a list of {before, after}')
   return {
@@ -96,6 +98,7 @@ export function parseItem(name: string, raw: unknown): Entry {
     required: required as boolean,
     priority: priority as number,
     examples: (examples as { before: string; after: string }[]).map((e) => ({ before: e.before.trim(), after: e.after.trim() })),
+    ...(untested ? { untested: true } : {}),
   }
 }
 
@@ -141,6 +144,7 @@ export function stringifyProfile(p: Profile): string {
       ...(e.required ? { required: true } : {}),
       ...(e.priority ? { priority: e.priority } : {}),
       ...(e.examples.length ? { examples: e.examples } : {}),
+      ...(e.untested ? { untested: true } : {}),
     }
   }
   const out = {
@@ -252,6 +256,7 @@ export function toRaw(i: Partial<Item>): Record<string, unknown> {
     ...(i.required ? { required: true } : {}),
     ...(i.priority ? { priority: i.priority } : {}),
     ...(i.examples?.length ? { examples: i.examples } : {}),
+    ...(i.untested ? { untested: true } : {}),
   }
 }
 

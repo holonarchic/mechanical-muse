@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Trainer } from '../src/training.ts'
+import { Trainer, optimize } from '../src/training.ts'
 import { agentOf, type FakeRequest } from './fake-deepseek.ts'
 import { BOOK, withFake } from './helpers.ts'
 
@@ -142,4 +142,39 @@ test('proposed rules may not copy the reference; examples the writer borrows fro
   const done = await env.tr.approve(s.n)
   const tried = done.tried[0]
   assert.ok(tried.op === 'set' && tried.item.examples.length === 0)
+})
+
+test('Optimize on demand: a work, untested items first, then edit rounds, until the stop rule or the budget cap', async (t) => {
+  const env = await withFake(t)
+  env.lib.addReference('book', BOOK, { kind: 'text', exclude: [1] })
+  env.lib.createProfile('style', { reference: 'book' })
+  env.lib.createWork('tale', { parents: ['style'] })
+  env.lib.story('tale').write('outline/book.md', 'A harbor story where nobody can count the boats.\n')
+  env.lib.editProfile('works/tale', [{ op: 'set', name: 'quiet', item: { text: 'End quietly.', for: ['writer'], nearTask: false, required: false, priority: 0, examples: [], untested: true } }], 'from the curator')
+  const tr = new Trainer(env.lib, 'works/tale', env.host('works/tale'))
+  const report = await optimize(tr, { maxRounds: 6, budget: 10 })
+  assert.equal(report.rounds[0].kind, 'prune')
+  assert.match(report.rounds[0].tried, /quiet/)
+  assert.equal(report.rounds[0].result, 'dropped') // the writing was worse without it: it stays
+  const quiet = env.lib.resolve('works/tale').items.find((i) => i.name === 'quiet')
+  assert.ok(quiet && !quiet.untested) // it has been through a round
+  assert.equal(report.rounds[1].kind, 'edit')
+  assert.equal(report.stopped, 'two rounds in a row won nothing')
+  // The near practice prompt is set in the work's own world; edits go to the work's own profile.
+  assert.match(text(env.fake.of('scene-setter')[0]), /<world source="works\/tale outline\/book.md">/)
+  assert.ok(env.lib.resolve('works/tale').items.some((i) => i.name === 'dialogue-tags' && i.from === 'works/tale'))
+  assert.ok(!env.lib.resolve('style').items.some((i) => i.name === 'dialogue-tags'))
+
+  const capped = await optimize(new Trainer(env.lib, 'works/tale', env.host('works/tale')), { budget: 0 })
+  assert.deepEqual([capped.rounds.length, /budget cap/.test(capped.stopped)], [0, true])
+})
+
+test('without a reference, the profile\'s own items are the standard; with neither, only steered rounds run', async (t) => {
+  const env = await withFake(t)
+  env.lib.createProfile('bare')
+  await assert.rejects(optimize(new Trainer(env.lib, 'bare', env.host('bare'))), /run steered rounds instead/)
+  env.lib.editProfile('bare', [{ op: 'set', name: 'brisk', item: { text: 'Keep it brisk.', for: ['writer'], nearTask: false, required: false, priority: 0, examples: [] } }], 'add')
+  await optimize(new Trainer(env.lib, 'bare', env.host('bare')), { maxRounds: 2, budget: 10 })
+  assert.match(text(env.fake.of('comparer')[0]), /<standard source="rules of bare">\n- Keep it brisk\./)
+  assert.match(text(env.fake.of('scene-setter')[0]), /<standard/)
 })

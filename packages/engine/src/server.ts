@@ -4,11 +4,13 @@ import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { type HostFactory, budgetFor } from './app.ts'
-import { Reader, setUpStory } from './inference.ts'
+import { Reader } from './inference.ts'
 import type { Library } from './library.ts'
 import type { Edit } from './profiles.ts'
 import { type Host, listPackets, readPacket } from './run.ts'
-import { type Round, Trainer } from './training.ts'
+import { type Round, Trainer, optimize } from './training.ts'
+import { renderDiff } from './world.ts'
+import { unmarkText } from '../../core/src/index.ts'
 
 const UI = fileURLToPath(new URL('./ui/index.html', import.meta.url))
 
@@ -160,6 +162,8 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
             return t.train(Number(b.rounds ?? 5))
           case 'prune':
             return t.prune(b.mode === 'automatic' ? 'automatic' : 'steered')
+          case 'optimize':
+            return optimize(t, { maxRounds: b.rounds ? Number(b.rounds) : undefined, budget: b.budget ? Number(b.budget) : undefined })
           default:
             throw new Error(`Unknown training action "${b.action}"`)
         }
@@ -185,10 +189,16 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
         name: r.work,
         chapters: r.chapters(),
         flags: r.flags(),
-        next,
-        takes: r.takes(next),
+        next: next ?? null,
+        outlineEnded: !next && r.scenes().length > 0,
+        takes: next ? r.takes(next) : [],
         state: r.story.list('state'),
-        handEdits: r.handEdits(),
+        outline: r.story.list('outline'),
+        changes: r.world.pending().map((c) => ({
+          ...c,
+          parts: c.parts.map((p) => ({ ...p, diff: p.kind === 'file' ? renderDiff(unmarkText(p.previous ?? ''), p.content ?? '') : undefined })),
+        })),
+        log: r.world.log().slice(-20).map((e) => ({ at: e.at, by: e.by, change: e.change, target: e.target })),
       }
     },
     'GET /api/work/state': (q) => {
@@ -205,8 +215,25 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
     'POST /api/work/replace': (_, b) => void reader(b.name).replace(b.scene, b.selection, b.replacement),
     'POST /api/work/edit': (_, b) => void reader(b.name).edit(b.scene, b.text),
     'POST /api/work/clear-flags': (_, b) => void reader(b.name).clearFlags(b.scene),
-    'POST /api/work/chapter': (_, b) => startJob(`write a chapter · ${b.name}`, `works/${b.name}`, (host) => reader(b.name, host).writeChapter({ scenes: Number(b.scenes ?? 3), direction: b.direction, newChapter: Boolean(b.newChapter) })),
-    'POST /api/work/setup': (_, b) => startJob(`story setup · ${b.name}`, `works/${b.name}`, (host) => setUpStory(lib, b.name, host, { premise: b.premise, scenes: Number(b.scenes ?? 6), words: Number(b.words ?? 6000) })),
+    'POST /api/work/chapter': (_, b) => startJob(`write a chapter · ${b.name}`, `works/${b.name}`, (host) => reader(b.name, host).writeChapter({ scenes: b.scenes ? Number(b.scenes) : undefined, direction: b.direction, newChapter: Boolean(b.newChapter) })),
+    'POST /api/work/chapter-acts': (_, b) => startJob(`write a chapter · ${b.name}`, `works/${b.name}`, (host) => reader(b.name, host).writeChapter({ direction: b.direction, newChapter: Boolean(b.newChapter), acceptActs: true })),
+    // ---- World & style (SPEC §6)
+    'POST /api/work/world': (_, b) =>
+      startJob(`world & style · ${b.name}`, `works/${b.name}`, (host) =>
+        reader(b.name, host).ask({
+          note: b.note,
+          start: Boolean(b.start),
+          nextAct: Boolean(b.nextAct),
+          wholeReference: Boolean(b.fromReference),
+          ...(b.selection ? { selection: { scene: b.scene, text: b.selection } } : {}),
+        }),
+      ),
+    'POST /api/work/accept': (_, b) => {
+      const r = reader(b.name, o.hostFactory ? hostFor(`works/${b.name}`, []) : undefined)
+      return { files: r.accept(b.id, b.parts) }
+    },
+    'POST /api/work/reject': (_, b) => void reader(b.name).world.reject(b.id, b.parts),
+    'POST /api/work/undo': (_, b) => ({ undone: reader(b.name).world.undo() }),
 
     // ---- budget
     'POST /api/budget': (_, b) => {

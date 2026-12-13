@@ -4,12 +4,14 @@ import { join, resolve } from 'node:path'
 import { parse } from 'yaml'
 import { REPO_ROOT, renderIssues, lintProject } from '../../core/src/index.ts'
 import { type HostFactory, apiKey, budgetFor, hostFactory } from './app.ts'
-import { Reader, setUpStory } from './inference.ts'
+import { loadExperiment, makePairs, runExperiment, scorePairs } from './experiment.ts'
+import { Reader } from './inference.ts'
 import { Library } from './library.ts'
 import { type Edit, parseItem, toRaw, type Item } from './profiles.ts'
 import { listPackets, readPacket } from './run.ts'
 import { startServer } from './server.ts'
-import { Trainer } from './training.ts'
+import { Trainer, optimize } from './training.ts'
+import { World, renderChange } from './world.ts'
 
 const HELP = `muse: Mechanical Muse (SPEC.md v1.1)
 
@@ -46,15 +48,28 @@ Training (SPEC §8)
   train discard <ref> <round>
   train auto <ref> [--rounds=5]           PAID: automatic training until two rounds in a row win nothing
   train prune <ref> [--auto]              PAID: test each own item by taking it out
+  optimize <ref> [--rounds=6] [--budget=0.5]   PAID: Optimize on demand (SPEC §8): untested items first, then edit rounds
+
+World & style (SPEC §6)
+  start <work> --note="..." [--from-reference]          PAID: the curator proposes the outline, first act and starting state
+  world <work> "<note>" [--scene=chNN/sMM --selection="..."]   PAID: the curator proposes changes
+  changes <work> [id]                     pending changes, as diffs
+  accept <work> <id> [--parts=1,2] [--spend]   accept; with --spend, scenes that mention what changed are checked again
+  reject <work> <id> [--parts=1,2]
+  undo <work>                             undo the last accepted change (curator, record keeper or yours)
 
 Story (SPEC §5)
   read <work>                             print the story
-  setup <work> --premise="..." --scenes=6 --words=6000    PAID: outline and state from the reference
   continue <work> [--direction="..."] [--new-chapter]     PAID: write the next scene (streams)
   retry <work> <scene>                    PAID: another take
   keep <work> <scene> <take>              PAID: keep a take; the record keeper updates the state and flags contradictions
-  chapter <work> --scenes=n [--direction="..."]           PAID: several scenes unattended
+  chapter <work> [--scenes=n] [--direction="..."] [--accept-acts]   PAID: the outline's next chapter (or n scenes), unattended
   lint <work>
+
+GOAL.md test
+  experiment <name> [--runs=1] [--from=1] PAID: unattended runs of experiments/<name>.yml
+  pairs <name> [--count=10]               blind pairs from the finished runs, and their key
+  score <name> <answers-file>             score the blind pairs against the pass bar
 
 Other
   packets <ref|works/name> [--training] | packet <ref> <file> [--full]
@@ -225,18 +240,67 @@ async function main(argv: string[]) {
       if (issues.some((i) => i.severity === 'error')) process.exitCode = 1
       return
     }
-    case 'setup':
+    case 'changes':
+    case 'reject':
+    case 'undo': {
+      const w = new World(lib, need(sub, 'work'))
+      if (cmd === 'undo') return out(`Undid ${w.undo()}`)
+      if (cmd === 'reject') {
+        w.reject(need(rest[0], 'change id'), flag('parts')?.split(',').map(Number))
+        return out(`Rejected ${rest[0]}`)
+      }
+      if (rest[0]) return out(renderChange(w.change(rest[0])))
+      return out(w.pending().map(renderChange).join('\n\n---\n\n') || 'Nothing is waiting.')
+    }
+    case 'accept': {
+      const work = need(sub, 'work')
+      const host = flags.get('spend') === true ? paid()(lib.resolve(`works/${work}`).settings, log) : { client: undefined as never, log }
+      const r = new Reader(lib, work, host)
+      const files = r.accept(need(rest[0], 'change id'), flag('parts')?.split(',').map(Number))
+      await r.background
+      return out(`Accepted ${rest[0]}${files.length ? `: ${files.join(', ')}` : ''}${r.flags().length ? `\n${r.flags().map((f) => `FLAG ${f.scene}: ${f.what}`).join('\n')}` : ''}`)
+    }
+    case 'optimize': {
+      const ref = need(sub, 'profile or works/<name>')
+      const t = trainer(ref)
+      const r = await optimize(t, { maxRounds: flag('rounds') ? Number(flag('rounds')) : undefined, budget: flag('budget') ? Number(flag('budget')) : undefined })
+      return out(`${r.rounds.map((q) => `round ${q.n} (${q.kind}): ${q.tried} → ${q.result} (${q.why})`).join('\n')}\nStopped: ${r.stopped}; spent $${r.spent.toFixed(4)}`)
+    }
+    case 'experiment':
+    case 'pairs':
+    case 'score': {
+      const name = need(sub, 'experiment name')
+      const x = loadExperiment(join(REPO_ROOT, 'experiments', `${name}.yml`))
+      if (cmd === 'pairs') {
+        const p = makePairs(lib, x, Number(flag('count') ?? 10))
+        return out(`Pairs: ${p.pairs}\nKey (do not open before scoring): ${p.key}`)
+      }
+      if (cmd === 'score') return out(scorePairs(lib, x, need(rest[0], 'answers file')))
+      const make = paid()
+      const from = Number(flag('from') ?? 1)
+      for (let n = from; n < from + Number(flag('runs') ?? 1); n++) {
+        budgetFor(workspace).check()
+        const r = await runExperiment(lib, make, x, n, log)
+        out(`Run ${n}: ${r.scenes.length} scenes, ${r.words} words (${(r.lengthOff * 100).toFixed(0)}% off ${r.benchmarkWords}), longest shared run ${r.longestSharedRun.words} words, ${r.flags} flag(s), $${r.spent.toFixed(4)}`)
+      }
+      return
+    }
+    case 'start':
+    case 'world':
     case 'continue':
     case 'retry':
     case 'keep':
     case 'chapter': {
       const work = need(sub, 'work')
       const host = paid()(lib.resolve(`works/${work}`).settings, log)
-      if (cmd === 'setup') {
-        await setUpStory(lib, work, host, { premise: need(flag('premise'), '--premise'), scenes: Number(flag('scenes') ?? 6), words: Number(flag('words') ?? 6000) })
-        return out(`Set up ${work}: see works/${work}/outline and state`)
-      }
       const r = new Reader(lib, work, host)
+      if (cmd === 'start' || cmd === 'world') {
+        const change =
+          cmd === 'start'
+            ? await r.ask({ note: need(flag('note'), '--note'), start: true, wholeReference: flags.has('from-reference') })
+            : await r.ask({ note: need(rest[0], 'note'), ...(flag('selection') ? { selection: { scene: need(flag('scene'), '--scene'), text: flag('selection')! } } : {}) })
+        return out(`${renderChange(change)}\n\nAccept with: muse accept ${work} ${change.id} [--parts=1,2]`)
+      }
       const stream = (piece: string) => void process.stdout.write(piece)
       if (cmd === 'continue') {
         const { scene, take } = await r.continue({ direction: flag('direction'), newChapter: flags.has('new-chapter'), onText: stream })
@@ -251,7 +315,8 @@ async function main(argv: string[]) {
         await r.background
         return out(`Kept. ${r.flags().filter((f) => f.scene === rest[0]).map((f) => `FLAG: ${f.what}`).join('\n')}`)
       }
-      return out(`Wrote ${(await r.writeChapter({ scenes: Number(flag('scenes') ?? 3), direction: flag('direction'), newChapter: flags.has('new-chapter') })).join(', ')}`)
+      const done = await r.writeChapter({ scenes: flag('scenes') ? Number(flag('scenes')) : undefined, direction: flag('direction'), newChapter: flags.has('new-chapter'), acceptActs: flags.has('accept-acts') })
+      return out(`Wrote ${done.join(', ') || 'nothing'}${r.world.pending().length ? `\nWaiting for you: ${r.world.pending().map((c) => c.id).join(', ')} (muse changes ${work})` : ''}`)
     }
 
     case 'packets':
