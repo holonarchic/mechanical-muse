@@ -1,6 +1,6 @@
 import { readFileSync, existsSync, readdirSync, writeFileSync, mkdirSync, statSync, rmSync } from 'node:fs'
 import { join, dirname, relative, sep } from 'node:path'
-import { DEFAULT_STORY_CONFIG, type StoryConfig } from './config.ts'
+import { TOKEN_MARGIN } from './config.ts'
 import { estimateTokens } from './tokens.ts'
 
 export const SCENE_ID = /ch\d{2,}\/s\d{2,}[a-z]?/
@@ -11,13 +11,11 @@ const ALIAS_LINE = /^alias:\s*(ch\d{2,}\/s\d{2,}[a-z]?)\s*$/
 /** One work's story files: outline, manuscript, state. All paths are posix, relative to root. */
 export class Story {
   readonly root: string
-  readonly config: StoryConfig
   private _order: string[] | undefined
   private _aliases: Map<string, string> | undefined
 
-  constructor(root: string, config: StoryConfig = DEFAULT_STORY_CONFIG) {
+  constructor(root: string) {
     this.root = root
-    this.config = config
   }
 
   abs(rel: string): string {
@@ -56,7 +54,7 @@ export class Story {
   }
 
   tokens(text: string): number {
-    return estimateTokens(text, this.config.tokenMargin)
+    return estimateTokens(text, TOKEN_MARGIN)
   }
 
   /** Files under a folder (recursive), posix-relative, sorted. */

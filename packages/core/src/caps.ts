@@ -1,9 +1,10 @@
 import type { Story } from './story.ts'
 import type { Issue } from './anchors.ts'
+import { CAPS } from './config.ts'
 import { matchGlob } from './glob.ts'
 
 export function capFor(story: Story, relPath: string): number | undefined {
-  return Object.entries(story.config.caps).find(([glob]) => matchGlob(glob, relPath))?.[1]
+  return Object.entries(CAPS).find(([glob]) => matchGlob(glob, relPath))?.[1]
 }
 
 /** Reject content over the path's hard limit, with a rewrite-to-fit message. */

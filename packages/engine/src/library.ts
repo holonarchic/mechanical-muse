@@ -1,7 +1,7 @@
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { parse, stringify } from 'yaml'
-import { DEFAULT_STORY_CONFIG, Story, TEMPLATE_DIR, checkName, parseBook, sharedRuns, splitPassages } from '../../core/src/index.ts'
+import { Story, TEMPLATE_DIR, checkName, parseBook, sharedRuns, splitPassages } from '../../core/src/index.ts'
 import { type ContextSet, type Edit, type Profile, applyEdits, parseProfile, resolveProfile, stringifyProfile } from './profiles.ts'
 
 /** A reference text, or a written guideline, in the style being learned (SPEC §3). */
@@ -248,7 +248,7 @@ export class Library {
   story(name: string): Story {
     const dir = this.workDir(name)
     if (!existsSync(dir)) throw new Error(`There is no work "${name}" (known: ${this.works().join(', ') || 'none'})`)
-    return new Story(dir, DEFAULT_STORY_CONFIG)
+    return new Story(dir)
   }
 
   /** Move a profile, reference or work to archive/. Refused while anything inherits from the profile. */

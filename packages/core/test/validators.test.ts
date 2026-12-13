@@ -38,8 +38,8 @@ test('thread format is checked and paid threads archive', () => {
 })
 
 test('timeline keeps only the recent window', () => {
-  const p = fixtureCopy() // fixture config: windowScenes 2; 4 written scenes
-  assert.equal(archiveTimeline(p).moved, 2)
+  const p = fixtureCopy() // a window of 2 scenes; 4 written scenes
+  assert.equal(archiveTimeline(p, 2).moved, 2)
   assert.doesNotMatch(p.read('state/timeline.md'), /ch01\/s01/)
   assert.match(p.read('state/timeline-archive.md'), /ch01\/s02/)
 })
