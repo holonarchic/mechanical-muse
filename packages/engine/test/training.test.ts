@@ -1,6 +1,5 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { FourWayTest } from '../src/fourway.ts'
 import { Trainer } from '../src/training.ts'
 import { agentOf, type FakeRequest } from './fake-deepseek.ts'
 import { BOOK, withFake } from './helpers.ts'
@@ -154,22 +153,4 @@ test('proposed rules may not copy the reference; examples the writer borrows fro
   const done = await env.tr.approve(s.n)
   const tried = done.tried[0]
   assert.ok(tried.op === 'set' && tried.item.examples.length === 0)
-})
-
-test('the four-way test: the same new scenes four ways, read blind, revealed after every pick', async (t) => {
-  const { tr, fake, lib } = await trainer(t)
-  lib.editProfile('style', [{ op: 'set', name: 'tags', item: { text: 'Fewer tags.', for: ['writer'], nearTask: false, required: false, priority: 0, examples: [{ before: 'a', after: 'b' }], excerpt: 'brought bread and bad news' } }], 'add')
-  const f = new FourWayTest(tr)
-  const run = await f.start()
-  assert.equal(run.prompts.length, 4)
-  const writers = fake.of('writer').map(text)
-  assert.equal(writers.length, 16)
-  assert.equal(writers.filter((w) => w.includes('<reference')).length, 4)
-  assert.ok(writers.filter((w) => w.includes('<reference')).every((w) => !w.includes('name="tags"')))
-  assert.equal(writers.filter((w) => w.includes('<excerpt>')).length, 4)
-  assert.equal(writers.filter((w) => w.includes('<example>')).length, 4)
-  assert.equal(f.results(1).done, false)
-  for (const p of run.prompts) f.pick(1, p.id, 'C')
-  const res = f.results(1)
-  assert.ok(res.done && Object.values(res.tally!).reduce((a, b) => a + b, 0) === 4)
 })

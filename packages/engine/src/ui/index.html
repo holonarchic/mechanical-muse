@@ -29,7 +29,7 @@
   .item { border-top: 1px solid var(--line); padding: 8px 0; } .item:first-child { border-top: 0; }
   .tag { display: inline-block; font-size: 12px; padding: 0 6px; border-radius: 10px; background: #ececf0; color: var(--muted); margin-left: 4px; }
   .prose { font: 17px/1.7 Georgia, 'Iowan Old Style', serif; white-space: pre-wrap; }
-  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .quad { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .draft { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: #fff; max-height: 520px; overflow: auto; }
   .draft.picked { outline: 2px solid var(--accent); }
   pre { white-space: pre-wrap; font: 12.5px/1.45 ui-monospace, monospace; background: #f3f3f0; padding: 8px; border-radius: 5px; max-height: 480px; overflow: auto; }
@@ -223,7 +223,6 @@ async function renderTraining() {
       <input type="number" id="t-n" value="5" style="width:60px"><button ${P(`id="t-train" ${open ? 'disabled' : ''}`)}>Train automatically</button><button ${P(`id="t-prune" ${open ? 'disabled' : ''}`)}>Test each item</button></div>
       <div class="small muted">${t.rounds.filter((r) => r.state === 'done').map((r) => `Round ${r.n} (${r.mode}${r.kind === 'prune' ? ', removal test' : ''}): <span class="${r.result === 'kept' ? 'ok' : 'warn'}">${r.result}</span> · ${esc(r.why || '')}`).join('<br>')}</div></div>
     <div id="t-round-view"></div>
-    <div class="card"><div class="row"><h2 class="grow">Four-way test</h2><button ${P('id="t-four"')}>Start</button></div><div id="t-four-view"></div></div>
   </div></div>`
   $('#tr-ref').onchange = (e) => { S.trainRef = localStorage.trainRef = e.target.value; renderTraining() }
   $('#tp-add').onclick = () => act(() => api('/api/training/prompt', { ref, text: $('#tp-text').value, heldBack: $('#tp-held').checked }), 'Added').then(renderTraining)
@@ -234,9 +233,7 @@ async function renderTraining() {
   $('#t-auto1').onclick = () => J('auto-round')
   $('#t-train').onclick = () => J('train', { rounds: Number($('#t-n').value) })
   $('#t-prune').onclick = () => J('prune', { mode: 'steered' })
-  $('#t-four').onclick = () => J('fourway')
   renderRound(open || last, ref, P, J)
-  renderFourWay(t.fourway.at(-1), ref)
 }
 
 function renderRound(r, ref, P, J) {
@@ -293,14 +290,6 @@ function renderRound(r, ref, P, J) {
   }
   el.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = () => { const [scene, choice] = b.dataset.pick.split(':'); act(() => api('/api/training/pick', { ref, round: n, scene, choice })).then(renderTraining) }))
   if ($('#r-compare')) $('#r-compare').onclick = () => J('compare', { round: n })
-}
-
-function renderFourWay(f, ref) {
-  const el = $('#t-four-view')
-  if (!f) return void (el.innerHTML = '<div class="small muted">Run once in stage 1: the same four new scenes, written four ways, read blind. Pick your favorite in each.</div>')
-  el.innerHTML = `${f.results ? `<h3>Results</h3>${f.results.map((x) => `<div class="small"><b>${x.count}</b> · ${esc(x.meaning)}</div>`).join('')}` : '<div class="small muted">Pick a favorite in every scene to see which version each was.</div>'}
-    ${f.scenes.map((s) => `<h3>${s.id}</h3><div class="small muted">${esc(s.text)}</div><div class="quad">${s.drafts.map((d) => `<div><div class="draft prose ${f.picks[s.id] === d.letter ? 'picked' : ''}">${esc(d.text)}</div><div class="row"><button data-fw="${s.id}:${d.letter}">Favorite: ${d.letter}</button>${d.version ? `<span class="tag">${d.version}</span>` : ''}</div></div>`).join('')}</div>`).join('')}`
-  el.querySelectorAll('[data-fw]').forEach((b) => (b.onclick = () => { const [scene, letter] = b.dataset.fw.split(':'); act(() => api('/api/fourway/pick', { ref, n: f.n, scene, letter })).then(renderTraining) }))
 }
 
 // ---------------------------------------------------------------- reader

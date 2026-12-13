@@ -4,7 +4,6 @@ import { join, resolve } from 'node:path'
 import { parse } from 'yaml'
 import { REPO_ROOT, renderIssues, lintProject } from '../../core/src/index.ts'
 import { type HostFactory, apiKey, budgetFor, hostFactory } from './app.ts'
-import { FourWayTest, VERSION_MEANING } from './fourway.ts'
 import { Reader, setUpStory } from './inference.ts'
 import { Library } from './library.ts'
 import { type Edit, parseItem, toRaw, type Item } from './profiles.ts'
@@ -48,7 +47,6 @@ Training (SPEC §5)
   train check <ref>                       PAID: the held-back check
   train auto <ref> [--rounds=5]           PAID: automatic training until the held-back scenes pass
   train prune <ref> [--auto]              PAID: test each own item by taking it out
-  fourway start <ref> | show <ref> [n] | pick <ref> <n> <scene> <letter>     PAID to start
 
 Inference (SPEC §6)
   read <work>                             print the story
@@ -216,22 +214,6 @@ async function main(argv: string[]) {
       if (sub === 'auto') return out(await t.train(Number(flag('rounds') ?? 5)))
       if (sub === 'prune') return out(JSON.stringify(await t.prune(flags.has('auto') ? 'automatic' : 'steered'), null, 2))
       return fail(`Unknown: train ${sub}`)
-    }
-
-    case 'fourway': {
-      const ref = need(rest[0], 'profile')
-      if (sub === 'start') return out(JSON.stringify((await new FourWayTest(trainer(ref)).start()).prompts, null, 2))
-      const f = new FourWayTest(freeTrainer(ref))
-      const n = Number(rest[1] ?? f.runs().length)
-      if (sub === 'pick') return out(JSON.stringify(f.pick(n, need(rest[2], 'scene'), need(rest[3], 'letter')).picks))
-      const r = f.run(n)
-      for (const p of r.prompts) {
-        out(`\n##### ${p.id}: ${p.text}${r.picks[p.id] ? ` (you picked ${r.picks[p.id]})` : ''}`)
-        if (flags.has('full')) for (const letter of Object.keys(r.key[p.id] ?? {}).sort()) out(`\n===== ${letter} =====\n${f.draft(n, p.id, letter)}`)
-      }
-      const res = f.results(n)
-      out(res.done ? `\nResults:\n${Object.entries(res.tally!).map(([v, c]) => `  ${c}  ${VERSION_MEANING[v as keyof typeof VERSION_MEANING]}`).join('\n')}` : '\nPick a favorite for every scene to see which version each was (--full shows the drafts).')
-      return
     }
 
     case 'read': {

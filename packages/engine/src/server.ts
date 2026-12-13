@@ -4,7 +4,6 @@ import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { type HostFactory, budgetFor } from './app.ts'
-import { FourWayTest, VERSION_MEANING } from './fourway.ts'
 import { Reader, setUpStory } from './inference.ts'
 import type { Library } from './library.ts'
 import type { Edit } from './profiles.ts'
@@ -32,7 +31,7 @@ class HttpError extends Error {
 }
 
 /**
- * The app (SPEC §6, §11): library, training, four-way test, reader, packets and
+ * The app (SPEC §6, §11): library, training, reader, packets and
  * budget. It answers only to this computer. Paid actions need a host factory,
  * which the CLI gives only with --spend.
  */
@@ -125,22 +124,12 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
     // ---- training
     'GET /api/training': (q) => {
       const t = new Trainer(lib, need(q.get('ref'), 'ref'), freeHost())
-      const f = new FourWayTest(t)
       return {
         session: t.session(),
         rounds: t.rounds().map((r) => showRound(t, r)),
         glossary: t.glossary(),
         finished: t.finished(),
         hasReference: Boolean(t.reference()),
-        fourway: f.runs().map((r) => {
-          const res = f.results(r.n)
-          return {
-            n: r.n,
-            picks: r.picks,
-            scenes: r.prompts.map((p) => ({ ...p, drafts: Object.keys(r.key[p.id] ?? {}).sort().map((letter) => ({ letter, text: f.draft(r.n, p.id, letter), version: res.done ? r.key[p.id][letter] : undefined })) })),
-            results: res.done ? Object.entries(res.tally!).map(([v, c]) => ({ version: v, count: c, meaning: VERSION_MEANING[v as keyof typeof VERSION_MEANING] })) : undefined,
-          }
-        }),
       }
     },
     'POST /api/training/prompt': (_, b) => new Trainer(lib, b.ref, freeHost()).addPrompt(b.text, { heldBack: Boolean(b.heldBack) }),
@@ -148,7 +137,6 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
     'POST /api/training/uncomment': (_, b) => void new Trainer(lib, b.ref, freeHost()).removeComment(Number(b.round), Number(b.index)),
     'POST /api/training/pick': (_, b) => void new Trainer(lib, b.ref, freeHost()).pick(Number(b.round), b.scene, b.choice),
     'POST /api/training/discard': (_, b) => void new Trainer(lib, b.ref, freeHost()).discard(Number(b.round)),
-    'POST /api/fourway/pick': (_, b) => void new FourWayTest(new Trainer(lib, b.ref, freeHost())).pick(Number(b.n), b.scene, b.letter),
     'POST /api/training/job': (_, b) => {
       const ref = need(b.ref, 'ref')
       const n = Number(b.round)
@@ -178,8 +166,6 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
             return t.train(Number(b.rounds ?? 5))
           case 'prune':
             return t.prune(b.mode === 'automatic' ? 'automatic' : 'steered')
-          case 'fourway':
-            return new FourWayTest(t).start()
           default:
             throw new Error(`Unknown training action "${b.action}"`)
         }
