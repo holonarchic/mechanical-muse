@@ -6,7 +6,7 @@ export function capFor(story: Story, relPath: string): number | undefined {
   return Object.entries(story.config.caps).find(([glob]) => matchGlob(glob, relPath))?.[1]
 }
 
-/** G2: reject content over the path's hard limit, with a rewrite-to-fit message. */
+/** Reject content over the path's hard limit, with a rewrite-to-fit message. */
 export function checkCap(story: Story, relPath: string, content: string): Issue[] {
   const limit = capFor(story, relPath)
   if (limit === undefined) return []

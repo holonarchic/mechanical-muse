@@ -2,7 +2,7 @@ import type { Story } from './story.ts'
 import { findBeat } from './outline.ts'
 
 /**
- * Anchors (G4). Two written forms are recognised:
+ * Anchors. Two written forms are recognised:
  *   pointer form:   ch03/s02 "You'll have the house"
  *   callback form:  > "You'll have the house." (ch03/s02)
  * A bare `ch03/s02` is an anchor without a quote.

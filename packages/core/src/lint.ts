@@ -9,7 +9,7 @@ import { matchGlob } from './glob.ts'
 const ANCHORED = ['state/**', 'work/brief.md']
 
 /**
- * Validate one write before it lands (G2 caps, G3 snapshot schema, G4 anchors,
+ * Validate one write before it lands (size limits, snapshot fields, anchors,
  * thread format). This is what the agents' write tools call; errors go back to
  * the model as "rewrite to fit" messages.
  */

@@ -3,7 +3,7 @@ import type { Issue } from './anchors.ts'
 import { SCENE_ID } from './story.ts'
 
 /**
- * G3 (revised): snapshots describe the present. Instead of guessing whether a
+ * Snapshots describe the present. Instead of guessing whether a
  * write "only appends", we require a fixed field schema (one value per key) and
  * an `as of:` anchor that never moves backward in reading order.
  */
