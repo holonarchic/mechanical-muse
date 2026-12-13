@@ -154,3 +154,19 @@ test('a diff shows what is added and removed', () => {
   assert.equal(renderDiff('a\nb\nc', 'a\nc\nd'), '  a\n- b\n  c\n+ d')
   assert.equal(renderDiff('', 'x'), '+ x')
 })
+
+test('accepting facts after a later scene is kept sees that scene: the world reads the same story as the reader', async (t) => {
+  const { r } = await work(t)
+  r.accept((await r.ask({ note: 'Start.', start: true })).id)
+  const file = 'state/characters/mara-velez.md'
+  const keepAndAccept = (scene: string) => {
+    r.story.write(`manuscript/${scene}.md`, `Scene ${scene}.\n`)
+    r.story.write('manuscript/order.md', r.story.readOr('manuscript/order.md').trimEnd() + `\n- ${scene}\n`)
+    const previous = r.story.read(file)
+    const content = previous.replace(/^as of: .*$/m, `as of: ${scene}`).replace(/^where: .*$/m, `where: the quay, after ${scene}`)
+    const change = r.world.propose('record-keeper', `state after ${scene}`, [{ kind: 'file', target: file, content, previous }], 'test')
+    r.world.accept(change.id)
+  }
+  for (const scene of ['ch01/s01', 'ch01/s02', 'ch01/s03']) keepAndAccept(scene)
+  assert.match(r.story.read(file), /^as of: ch01\/s03$/m)
+})
