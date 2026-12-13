@@ -13,6 +13,19 @@ test('size cap rejects an oversized snapshot with a rewrite-to-fit message', () 
   assert.match(cap.message, /Rewrite it to fit/)
 })
 
+test('size cap counts the facts, not the [user] marks that accepting them adds', () => {
+  const p = fixture()
+  const line = (i: number) => `- Fact number ${i} about the harbor and the boats nobody can count.`
+  const lines = Array.from({ length: 200 }, (_, i) => line(i))
+  let n = lines.length
+  while (p.tokens(lines.slice(0, n).join('\n')) > 1500) n--
+  const plain = lines.slice(0, n).join('\n')
+  const marked = lines.slice(0, n).map((l) => `${l} [user]`).join('\n')
+  assert.ok(p.tokens(marked) > 1500, 'the marks alone push it over')
+  assert.deepEqual(checkWrite(p, 'state/key-facts.md', plain).filter((i) => /limit is/.test(i.message)), [])
+  assert.deepEqual(checkWrite(p, 'state/key-facts.md', marked).filter((i) => /limit is/.test(i.message)), [])
+})
+
 test('snapshot schema: duplicates, unknown fields, narrative lines, as-of rules', () => {
   const p = fixture()
   const base = p.read('state/characters/teo.md')
