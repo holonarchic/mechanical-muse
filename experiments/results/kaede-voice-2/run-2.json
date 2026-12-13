@@ -1,0 +1,19 @@
+{
+  "run": 2,
+  "model": "cli:haiku",
+  "work": "kaede-voice-2-run-2",
+  "profiles": "1a33a6d73de4",
+  "training": "none",
+  "scenes": [],
+  "words": 0,
+  "benchmarkWords": 11851,
+  "lengthOff": 0,
+  "longestSharedRun": {
+    "words": 0,
+    "run": ""
+  },
+  "flags": 0,
+  "spent": 0,
+  "at": "2026-12-13T22:12:26.485Z",
+  "stopped": "curator gave no usable answer: outline/acts/act-1.md tags a scene with state/characters/mai-sakurajima.md, which does not exist: stage it with write_state\noutline/acts/act-1.md tags a scene with state/world/mai-apartment.md, which does not exist: stage it with write_state\noutline/acts/act-1.md tags a scene with state/characters/sakuta-azusagawa.md, which does not exist: stage it with write_state\noutline/acts/act-1.md tags a scene with state/world/fujisawa-station.md, which does not exist: stage it with write_state\noutline/acts/act-1.md tags a scene with state/characters/kaede-azusagawa.md, which does not exist: stage it with write_state\noutline/acts/act-1.md tags a scene with state/world/azusagawa-apartment.md, which does not exist: stage it with write_state\noutline/acts/act-1.md tags a scene with state/characters/rio-futaba.md, which does not exist: stage it with write_state\noutline/acts/act-1.md tags a scene with state/world/minegahara-high.md, which does not exist: stage it with write_state\noutline/acts/act-1.md tags a scene with state/characters/yuuma-kunimi.md, which does not exist: stage it with write_state\noutline/acts/act-1.md tags a scene with state/world/shichirigahama-beach.md, which does not exist: stage it with write_state\nStaged so far (kept): outline/book.md, outline/acts/act-1.md, state/key-facts.md. Stage what is missing with the tools, then answer again."
+}

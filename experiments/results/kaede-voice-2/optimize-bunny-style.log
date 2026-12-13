@@ -1,0 +1,95 @@
+Every agent uses cli:haiku for this run
+writer · round 12 · p07 · before · ~3045 of 16000 tokens · packet c37f48f71698
+(node:47396) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+writer · round 12 · p08 · before · ~3041 of 16000 tokens · packet 57bbc51bae71
+writer · round 12 · p09 · before · ~3056 of 16000 tokens · packet fecec12d46ba
+evaluator · round 12 · proposals · ~9776 of 40000 tokens · packet 2d6c6e8a661e
+writer · round 12 · p07 · after · ~3165 of 16000 tokens · packet b229e7399a91
+writer · round 12 · p08 · after · ~3161 of 16000 tokens · packet a7c2be764d23
+writer · round 12 · p09 · after · ~3176 of 16000 tokens · packet 5c8eb4f2dfc2
+comparer · round 12 · p07 · first order · ~4042 of 30000 tokens · packet 21c257f3d26e
+comparer · round 12 · p07 · second order · ~4042 of 30000 tokens · packet 4446e6185f8d
+comparer · round 12 · p08 · first order · ~4284 of 30000 tokens · packet b0d228d6948d
+comparer · round 12 · p08 · second order · ~4284 of 30000 tokens · packet 2eb62c1423a4
+comparer · round 12 · p09 · first order · ~3929 of 30000 tokens · packet c5067f641b7f
+comparer · round 12 · p09 · second order · ~3929 of 30000 tokens · packet 366aaab76b8b
+Round 12: kept (the new version won 2 of 3; needed 2)
+writer · round 13 · p01 · before · ~3162 of 16000 tokens · packet 65ff77130da3
+writer · round 13 · p02 · before · ~3149 of 16000 tokens · packet 0a6d144eaa81
+writer · round 13 · p03 · before · ~3150 of 16000 tokens · packet e796f94e6135
+evaluator · round 13 · proposals · ~10735 of 40000 tokens · packet 7dfc2bf7c8c7
+writer · round 13 · p01 · after · ~3367 of 16000 tokens · packet 02bcc51704f7
+writer · round 13 · p02 · after · ~3354 of 16000 tokens · packet d43bc02530d2
+writer · round 13 · p03 · after · ~3355 of 16000 tokens · packet f2fc99b0ecf6
+comparer · round 13 · p01 · first order · ~4171 of 30000 tokens · packet 86131b88df3d
+comparer · round 13 · p01 · second order · ~4171 of 30000 tokens · packet 7afb2b2d12bb
+comparer · round 13 · p02 · first order · ~4104 of 30000 tokens · packet 4c825a28179c
+comparer · round 13 · p02 · second order · ~4104 of 30000 tokens · packet d4f922177426
+comparer · round 13 · p03 · first order · ~4082 of 30000 tokens · packet 1fd1b506f180
+comparer · round 13 · p03 · second order · ~4082 of 30000 tokens · packet 82a8a37a87a8
+Round 13: dropped (the new version won 1 of 3; needed 2)
+writer · round 14 · p04 · before · ~3149 of 16000 tokens · packet 5efe72b13695
+writer · round 14 · p05 · before · ~3133 of 16000 tokens · packet d5b8aa072819
+writer · round 14 · p06 · before · ~3149 of 16000 tokens · packet dc2bae007ec2
+Removed the examples of narration-reports-and-moves-on: the writer borrowed their wording
+evaluator · round 14 · proposals · ~10498 of 40000 tokens · packet dfa130c7608c
+writer · round 14 · p04 · after · ~3235 of 16000 tokens · packet c4bf50e42bb4
+writer · round 14 · p05 · after · ~3219 of 16000 tokens · packet 86c271c41341
+writer · round 14 · p06 · after · ~3235 of 16000 tokens · packet 0bb5c86f07d5
+comparer · round 14 · p04 · first order · ~4002 of 30000 tokens · packet 8a35f7c78446
+comparer · round 14 · p04 · second order · ~4002 of 30000 tokens · packet 8863aea2cec7
+comparer · round 14 · p05 · first order · ~4078 of 30000 tokens · packet c260ab6d4205
+comparer · round 14 · p05 · second order · ~4078 of 30000 tokens · packet 74d2fa587476
+comparer · round 14 · p06 · first order · ~3848 of 30000 tokens · packet 443b252f2b4f
+comparer · round 14 · p06 · second order · ~3848 of 30000 tokens · packet b7113cfd512a
+Round 14: kept (the new version won 2 of 3; needed 2)
+writer · round 15 · p07 · before · ~3104 of 16000 tokens · packet 62b355cb195f
+writer · round 15 · p08 · before · ~3100 of 16000 tokens · packet de2c0e6db42a
+writer · round 15 · p09 · before · ~3115 of 16000 tokens · packet 8284564cb861
+evaluator · round 15 · proposals · ~9690 of 40000 tokens · packet 54a2e45d7bd3
+  evaluator's answer was rejected: an example's "before" must be copied word for word from the writer's drafts: "She looked at the machine like it was a stranger."
+evaluator · round 15 · proposals · ~10168 of 40000 tokens · packet ad74744b9d2d
+  evaluator's answer was rejected: an example's "before" must be copied word for word from the writer's drafts: "She looked at the machine like it was a stranger."
+evaluator · round 15 · proposals · ~10154 of 40000 tokens · packet 20b57dbc86a7
+writer · round 15 · p07 · after · ~3133 of 16000 tokens · packet 2706f58a9468
+writer · round 15 · p08 · after · ~3129 of 16000 tokens · packet 0a1d9dccd79a
+writer · round 15 · p09 · after · ~3144 of 16000 tokens · packet 4923c85b06af
+comparer · round 15 · p07 · first order · ~3874 of 30000 tokens · packet d13ecd785625
+comparer · round 15 · p07 · second order · ~3874 of 30000 tokens · packet a3aadc868328
+comparer · round 15 · p08 · first order · ~4026 of 30000 tokens · packet 6d274eef58ee
+comparer · round 15 · p08 · second order · ~4026 of 30000 tokens · packet 19a901bc2588
+comparer · round 15 · p09 · first order · ~3853 of 30000 tokens · packet 0e8f79b5a3e1
+comparer · round 15 · p09 · second order · ~3853 of 30000 tokens · packet ad024a194d45
+Round 15: dropped (the new version won 0 of 3; needed 2)
+writer · round 16 · p01 · before · ~3140 of 16000 tokens · packet 04a0dd16190a
+writer · round 16 · p02 · before · ~3127 of 16000 tokens · packet fbe8ddebd201
+writer · round 16 · p03 · before · ~3128 of 16000 tokens · packet 966fc0b26c18
+evaluator · round 16 · proposals · ~11217 of 40000 tokens · packet 42853b9800c2
+writer · round 16 · p01 · after · ~3191 of 16000 tokens · packet 4d4e626777d9
+writer · round 16 · p02 · after · ~3178 of 16000 tokens · packet d6d8c0973255
+writer · round 16 · p03 · after · ~3179 of 16000 tokens · packet c9324ebd18fb
+comparer · round 16 · p01 · first order · ~3904 of 30000 tokens · packet fe42370963cf
+comparer · round 16 · p01 · second order · ~3904 of 30000 tokens · packet d29cd3d3a03a
+comparer · round 16 · p02 · first order · ~3813 of 30000 tokens · packet cfb1c339ab8e
+comparer · round 16 · p02 · second order · ~3813 of 30000 tokens · packet 1952d9e3638e
+comparer · round 16 · p03 · first order · ~3933 of 30000 tokens · packet df4e3d647774
+comparer · round 16 · p03 · second order · ~3933 of 30000 tokens · packet 3200b0b8e028
+Round 16: dropped (the new version won 1 of 3; needed 2)
+writer · round 17 · p04 · before · ~3135 of 16000 tokens · packet 1a10903db98a
+writer · round 17 · p05 · before · ~3119 of 16000 tokens · packet c3d0bb6738b0
+writer · round 17 · p06 · before · ~3135 of 16000 tokens · packet b634f4d40cf3
+evaluator · round 17 · proposals · ~10720 of 40000 tokens · packet 01d1add90f85
+writer · round 17 · p04 · after · ~3231 of 16000 tokens · packet 7c667f951051
+writer · round 17 · p05 · after · ~3215 of 16000 tokens · packet a4fde5c89013
+writer · round 17 · p06 · after · ~3231 of 16000 tokens · packet 34daa224f2a3
+comparer · round 17 · p04 · first order · ~3973 of 30000 tokens · packet 2fa7417bf5aa
+comparer · round 17 · p04 · second order · ~3973 of 30000 tokens · packet b4028d502d8e
+comparer · round 17 · p05 · first order · ~3978 of 30000 tokens · packet ce3f79491fdc
+comparer · round 17 · p05 · second order · ~3978 of 30000 tokens · packet 60ed6adc6e8d
+comparer · round 17 · p06 · first order · ~3777 of 30000 tokens · packet 414ca1168b48
+comparer · round 17 · p06 · second order · ~3777 of 30000 tokens · packet a17669033624
+Round 17: dropped (the new version won 0 of 3; needed 2)
+Optimize stopped: 3 rounds in a row won nothing ($0.0000 spent)
+Stopped: 3 rounds in a row won nothing; spent $0.0000
+EXIT=0 SECONDS=718

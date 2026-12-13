@@ -1,0 +1,19 @@
+{
+  "run": 1,
+  "model": "cli:haiku",
+  "work": "kaede-voice-2-run-1",
+  "profiles": "1a33a6d73de4",
+  "training": "none",
+  "scenes": [],
+  "words": 0,
+  "benchmarkWords": 11851,
+  "lengthOff": 0,
+  "longestSharedRun": {
+    "words": 0,
+    "run": ""
+  },
+  "flags": 0,
+  "spent": 0,
+  "at": "2026-12-13T22:03:49.736Z",
+  "stopped": "The planner finished without writing a brief"
+}
