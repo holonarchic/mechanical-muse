@@ -1,0 +1,14 @@
+# The GOAL.md test. The book and this premise are the only example-specific text any agent receives.
+# Run: npm run muse -- experiment kaede-stage-a --runs=2 --model=cli:haiku --spend
+# Stage A of the 2026-12-14 design: the fifth test's profile unchanged (no retraining). The harness writes
+# from the author's passages chosen by kind of moment, next to the task; the brief says what happens, not how;
+# scenes are written in parts; the planner and record keeper may look facts up in the book (referenceWorld).
+reference: bunny-vol1          # the book, added with chapter 1 left out of training
+premise: A fanfic chapter in which the female lead has Kaede's Adolescence Syndrome instead of her own.
+benchmark: 1                   # chapter 1, about 11,800 words: generated chapters are measured against it
+profile: bunny-style           # every run inherits it; frozen at the first run
+scenes: 7                      # words default to the benchmark chapter's
+referenceWorld: true           # a fanfic: the chapter is set in the book's world
+training:
+  rounds: 0
+  budget: 0

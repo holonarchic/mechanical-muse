@@ -1,4 +1,4 @@
-import { type Issue, type Story, checkWrite, extractAnchors, findQuote, renderIssues, validateAnchors } from '../../core/src/index.ts'
+import { type Issue, type Story, checkWrite, extractAnchors, findQuote, renderIssues, sharedRuns, splitParagraphs, validateAnchors } from '../../core/src/index.ts'
 import type { Tool } from './agent.ts'
 
 /** Resolve a model-supplied story path, refusing anything outside the allowed folders. */
@@ -26,8 +26,42 @@ const string = (description?: string) => ({ type: 'string', ...(description ? { 
 /** Where a scene's brief lives, beside its takes. */
 export const briefPath = (scene: string) => `takes/${scene.replace('/', '-')}/brief.md`
 
-/** The planner's tools: read and search the story, and write the brief. */
-export function plannerTools(story: Story, scene: string): Tool[] {
+/** What agents after the curator may search for facts: the reference's training chapters, never the benchmark. */
+export interface FactSource {
+  name: string
+  /** Chapters agents may search. */
+  text: string
+  /** Every chapter, for the copy check. */
+  full: string
+  maxSharedRun: number
+}
+
+/** Search the reference for facts: matching paragraphs, cut short, as facts to use and never as wording to pass on. */
+export function referenceTool(src: FactSource): Tool {
+  const paragraphs = splitParagraphs(src.text)
+  return {
+    name: 'search_reference',
+    description: `Case-insensitive regex search over the reference book "${src.name}", for facts about its people, places and events. Up to 12 matching paragraphs, each cut to about 80 words. Use what it says as facts; never copy its wording.`,
+    parameters: object({ pattern: string('Regular expression, e.g. "cat|Nasuno"') }, ['pattern']),
+    run(args) {
+      let re: RegExp
+      try {
+        re = new RegExp(str(args, 'pattern'), 'i')
+      } catch (e) {
+        throw new Error(`Invalid pattern: ${(e as Error).message}`)
+      }
+      const hits = paragraphs.filter((p) => re.test(p)).slice(0, 12)
+      const cut = (p: string) => {
+        const w = p.split(/\s+/)
+        return w.length > 80 ? w.slice(0, 80).join(' ') + ' …' : p
+      }
+      return hits.length ? hits.map((p, i) => `${i + 1}. ${cut(p)}`).join('\n\n') : 'No matches.'
+    },
+  }
+}
+
+/** The planner's tools: read and search the story, search the reference for facts, and write the brief. */
+export function plannerTools(story: Story, scene: string, facts?: FactSource): Tool[] {
   return [
     {
       name: 'read_story_file',
@@ -72,10 +106,13 @@ export function plannerTools(story: Story, scene: string): Tool[] {
         const missing = loreList(content).filter((p) => !story.exists(p))
         if (missing.length) throw new Error(`These lore files do not exist: ${missing.join(', ')}`)
         failOnErrors(checkWrite(story, briefPath(scene), content))
+        const copied = facts ? sharedRuns(content, facts.full, facts.maxSharedRun) : []
+        if (copied.length) throw new Error(`The brief copies the reference's wording; say it in your own words: ${copied.map((c) => `"${c}"`).join('; ')}`)
         story.write(briefPath(scene), content)
         return `Brief written (~${story.tokens(content)} tokens, ${extractAnchors(content).filter((a) => a.quote).length} verified quotes).`
       },
     },
+    ...(facts ? [referenceTool(facts)] : []),
   ]
 }
 
@@ -95,7 +132,7 @@ export interface Contradiction {
  * The record keeper's tools. State changes are staged under work/proposed/ and applied
  * by code afterwards; contradictions are collected in `flags`, for the reader to see.
  */
-export function keeperTools(story: Story, scene: string, flags: Contradiction[] = []): Tool[] {
+export function keeperTools(story: Story, scene: string, flags: Contradiction[] = [], facts?: FactSource): Tool[] {
   const append = (name: string, target: string, description: string, lineRule: RegExp, example: string): Tool => ({
     name,
     description,
@@ -138,5 +175,6 @@ export function keeperTools(story: Story, scene: string, flags: Contradiction[] 
       },
     },
     append('append_timeline', 'state/timeline.md', 'Propose new timeline lines.', /^- ch\d{2,}\/s\d{2,}[a-z]? \| .+ \| .+$/, '- chNN/sMM | in-story time | event'),
+    ...(facts ? [referenceTool(facts)] : []),
   ]
 }

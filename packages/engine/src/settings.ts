@@ -23,6 +23,11 @@ export interface Settings {
   referenceForWriter: (typeof REFERENCE_FOR_WRITER)[number]
   /** Values for {{name}} in items, so shared items carry no book's names. */
   placeholders: Record<string, string>
+  /**
+   * The work is set in the reference's world (a sequel or fanfic), so the planner and record
+   * keeper may search it for facts. False when the reference is only a source of style.
+   */
+  referenceWorld: boolean
   /** Longest run of words a profile item or a draft may share with the reference. */
   maxSharedRun: number
   training: {
@@ -57,6 +62,12 @@ export interface Settings {
     sceneWords: number
     /** Lore the writer may get, in tokens. */
     loreTokens: number
+    /** Words of the author's passages the writer gets, chosen by the brief's kinds of moment, when referenceForWriter is `passages`. */
+    exemplarWords: number
+    /** Length of the reference passages that are indexed by kind of moment and given as exemplars. */
+    passageWords: number
+    /** A scene is written in parts of about this many words, near what the writer's model writes well in one call. 0: in one call. */
+    partWords: number
   }
   /** Hard limits on one run. Retries count. */
   limits: { maxCalls: number; minutes: number }
@@ -67,6 +78,7 @@ const flash = (maxInput: number, maxOutput = 16000): Connection => ({ model: 'de
 
 export const DEFAULT_SETTINGS: Settings = {
   referenceForWriter: 'none',
+  referenceWorld: false,
   placeholders: {},
   maxSharedRun: 8,
   training: {
@@ -83,11 +95,11 @@ export const DEFAULT_SETTINGS: Settings = {
     maxRounds: 6,
     patience: 2,
   },
-  inference: { recentWords: 1200, sceneWords: 0, loreTokens: 4000 },
+  inference: { recentWords: 2500, sceneWords: 0, loreTokens: 4000, exemplarWords: 4000, passageWords: 800, partWords: 700 },
   limits: { maxCalls: 80, minutes: 45 },
   agents: {
     'scene-setter': flash(30000),
-    writer: flash(16000),
+    writer: flash(40000),
     evaluator: flash(40000),
     comparer: flash(30000),
     planner: flash(60000),

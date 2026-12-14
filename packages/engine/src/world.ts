@@ -50,7 +50,7 @@ export interface LogEntry {
 }
 
 /** Settings the curator may propose (SPEC §6). Everything else is the user's alone. */
-export const CURATOR_SETTINGS = ['referenceForWriter', 'inference.sceneWords', 'inference.recentWords', 'inference.loreTokens'] as const
+export const CURATOR_SETTINGS = ['referenceForWriter', 'referenceWorld', 'inference.sceneWords', 'inference.recentWords', 'inference.loreTokens'] as const
 const PLACEHOLDER_SETTING = /^placeholders\.[\w-]+$/
 
 /** Story files the curator may write. */

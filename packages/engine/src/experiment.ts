@@ -26,6 +26,8 @@ export interface Experiment {
   scenes: number
   /** Words in all; default: the benchmark chapter's. */
   words?: number
+  /** The chapter is set in the reference's world (a fanfic or sequel), so agents may look up its facts. */
+  referenceWorld?: boolean
   /** Automatic training on each run's work before it writes. 0 rounds: none. */
   training?: { rounds: number; budget: number }
 }
@@ -86,7 +88,7 @@ export async function runExperiment(lib: Library, factory: HostFactory, x: Exper
   // One chapter takes about 13 model calls a scene (the planner and record keeper use tools), so the
   // call limit grows with the chapter; the overall budget still caps the spend.
   const limits = { maxCalls: Math.max(80, x.scenes * 15 + 20), minutes: Math.max(45, x.scenes * 8) }
-  lib.updateProfile(`works/${work}`, { settings: { inference: { sceneWords: Math.round(words / x.scenes) }, limits } }, 'experiment: scene length and call limit')
+  lib.updateProfile(`works/${work}`, { settings: { inference: { sceneWords: Math.round(words / x.scenes) }, limits, ...(x.referenceWorld ? { referenceWorld: true } : {}) } }, 'experiment: scene length and call limit')
   const host = factory(lib.resolve(`works/${work}`).settings, log)
   const report: RunReport = { run: n, ...(host.model ? { model: host.model } : {}), work, profiles: lock.hash, training: 'none', scenes: [], words: 0, benchmarkWords: wordCount(bench.text), lengthOff: 0, longestSharedRun: { words: 0, run: '' }, flags: 0, spent: 0, at: new Date().toISOString() }
   const save = () => {

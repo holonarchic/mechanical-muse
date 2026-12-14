@@ -9,7 +9,7 @@ test('long story: 100 scenes on the fake API grow past the first act with no han
   const { lib, host } = await withFake(t)
   lib.createProfile('style')
   lib.createWork('saga', { parents: ['style'] })
-  lib.updateProfile('works/saga', { settings: { limits: { maxCalls: 2000, minutes: 45 } } }, 'room for a long run')
+  lib.updateProfile('works/saga', { settings: { limits: { maxCalls: 2000, minutes: 45 }, inference: { recentWords: 1200 } } }, 'room for a long run; recent text that fills within 60 short scenes')
   const r = new Reader(lib, 'saga', host('works/saga'))
   r.accept((await r.ask({ note: 'A harbor saga.', start: true })).id)
   const done = await r.writeChapter({ scenes: 100, acceptActs: true })

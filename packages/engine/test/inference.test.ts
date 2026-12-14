@@ -127,7 +127,7 @@ test('a take well short of the scene length goes back once; shorter repeated sen
   lib.updateProfile('works/tale', { settings: { inference: { sceneWords: 300 } } }, 'scene length')
   const { take } = await r.continue()
   assert.equal(fake.of('writer').length, 2)
-  assert.match(text(fake.of('writer')[1]), /it is 5 words; the scene should be about 300/)
+  assert.match(text(fake.of('writer')[1]), /it is 5 words; this scene should be about 300/)
   assert.equal(take.text, long)
   assert.deepEqual(repeatedSentences('She kept it there the whole time. She kept it there the whole time.', []), ['She kept it there the whole time.'])
 })

@@ -19,11 +19,12 @@ import {
   sharedRuns,
   wordCount,
 } from '../../core/src/index.ts'
-import { type Library, type Reference, fullText, referencePassages, spread } from './library.ts'
+import { type Library, type Reference, fullText, referencePassages, spread, trainingText } from './library.ts'
+import { type MomentIndex, briefMoments, ensureMoments, momentPassages, pickExemplars } from './moments.ts'
 import type { Input } from './packet.ts'
 import type { ContextSet } from './profiles.ts'
 import { AnswerError, ask, type Host, nonEmpty, run } from './run.ts'
-import { type Contradiction, briefPath, keeperTools, loreList, plannerTools } from './tools.ts'
+import { type Contradiction, type FactSource, briefPath, keeperTools, loreList, plannerTools } from './tools.ts'
 import { type WorldChange, World, curate } from './world.ts'
 
 export interface Take {
@@ -96,8 +97,14 @@ export function repeatedLines(prose: string, earlier: string[]): string[] {
   return out
 }
 
-/** A take shorter than this share of the words asked for goes back once. */
+/** A take shorter than this share of the words asked for is flagged. */
 export const SHORT_TAKE = 0.75
+
+/** The numbered events of a brief ("## Events", or "## Beats" in older briefs). */
+export function briefEvents(brief: string): string[] {
+  const section = brief.match(/^##\s*(?:Events|Beats)\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m)?.[1] ?? ''
+  return section.split('\n').filter((l) => /^\s*\d+[.)]\s/.test(l)).map((l) => l.replace(/^\s*\d+[.)]\s*/, '').trim())
+}
 
 /** Continue stops here: the outline has no scene after the last one written (SPEC §5). */
 export class OutlineEnded extends Error {
@@ -138,6 +145,20 @@ export class Reader {
 
   reference(ctx = this.context()): Reference | undefined {
     return ctx.reference && this.lib.hasReference(ctx.reference) ? this.lib.reference(ctx.reference) : undefined
+  }
+
+  /** The reference's training chapters, for agents after the curator to search for facts. */
+  facts(ctx = this.context()): FactSource | undefined {
+    const ref = this.reference(ctx)
+    if (!ref || ref.kind === 'guideline' || !ctx.settings.referenceWorld) return undefined
+    return { name: ref.name, text: trainingText(ref), full: fullText(ref), maxSharedRun: ctx.settings.maxSharedRun }
+  }
+
+  /** The reference's kinds of moment, indexed once (one scene-setter call per batch of passages). */
+  async moments(ctx = this.context()): Promise<MomentIndex | undefined> {
+    const ref = this.reference(ctx)
+    if (!ref || ref.kind === 'guideline') return undefined
+    return ensureMoments(this.lib, ref, this.host, ctx.settings, this.logDir)
   }
 
   // ---- reading ----------------------------------------------------------------------
@@ -267,6 +288,7 @@ export class Reader {
     const outline = ['outline/book.md', ...acts.slice(at, at + 2)].filter((p) => s.exists(p) && s.read(p).trim())
     const stateFiles = ['state/key-facts.md', 'state/threads.md'].filter((p) => s.exists(p) && s.read(p).trim())
     const listing = [...s.list('state/characters'), ...s.list('state/world')]
+    const kinds = await this.moments(ctx)
     // A reply with no write_brief call (a model that loops or forgets the tool) gets the usual retries.
     const res = await ask(
       this.host,
@@ -277,6 +299,7 @@ export class Reader {
           `Write the brief for ${scene} with the write_brief tool.`,
           direction ? `The reader wants this to happen next: ${direction}` : 'The reader gave no direction: follow the outline.',
           listing.length ? `State files you may list under "## Lore" for the writer: ${listing.join(', ')}` : '',
+          kinds ? `Kinds of moment, for "## Moments" (use these names):\n${kinds.kinds.map((k) => `- ${k.name}: ${k.description}`).join('\n')}` : '',
         ]
           .filter(Boolean)
           .join('\n\n'),
@@ -290,7 +313,7 @@ export class Reader {
           { name: 'template', source: 'brief template', text: resource('templates/brief.md').text },
         ],
       },
-      { logDir: this.logDir, tools: plannerTools(s, scene) },
+      { logDir: this.logDir, tools: plannerTools(s, scene, this.facts(ctx)) },
       (r) => {
         if (!s.readOr(briefPath(scene))) throw new AnswerError('no brief was written. Call the write_brief tool with the whole brief, then answer')
         return r
@@ -304,11 +327,25 @@ export class Reader {
     return brief
   }
 
-  #writerInputs(ctx: ContextSet, scene: string, brief: string, direction: string): Input[] {
+  /**
+   * The author's passages for a scene: of the kinds of moment its brief names, about
+   * `exemplarWords` words. Without an index, passages spread across the book.
+   */
+  exemplars(ctx: ContextSet, brief: string, index: MomentIndex | undefined): Input[] {
     const ref = this.reference(ctx)
-    const passages = ctx.settings.referenceForWriter === 'passages' && ref ? spread(referencePassages(ref), ctx.settings.training.writerPassages, this.scenes().length) : []
+    if (ctx.settings.referenceForWriter !== 'passages' || !ref) return []
+    const turn = this.scenes().length
+    if (!index || ref.kind === 'guideline') {
+      const all = referencePassages(ref, ctx.settings.inference.passageWords)
+      return spread(all, Math.max(1, Math.round(ctx.settings.inference.exemplarWords / ctx.settings.inference.passageWords)), turn).map((text, i) => ({ name: 'reference', source: `${ref.name} passage ${i + 1}`, text }))
+    }
+    const kinds = briefMoments(brief, index)
+    return pickExemplars(index, momentPassages(ref, index.words), kinds, ctx.settings.inference.exemplarWords, turn).map((p) => ({ name: 'reference', source: `${ref.name} passage ${p.n + 1}${p.kind ? ` (${p.kind})` : ''}`, text: p.text }))
+  }
+
+  #writerInputs(ctx: ContextSet, scene: string, brief: string, direction: string, index: MomentIndex | undefined): Input[] {
     return [
-      ...passages.map((text, i) => ({ name: 'reference', source: `${ref!.name} passage ${i + 1}`, text })),
+      ...this.exemplars(ctx, brief, index),
       // The work as a whole, as the curator described it: the writer writes in its mood, not only to the brief.
       ...(this.story.readOr('outline/book.md').trim() ? [{ name: 'book', source: 'outline/book.md', text: this.story.read('outline/book.md') }] : []),
       ...this.lore(brief, direction),
@@ -323,45 +360,83 @@ export class Reader {
     return { n, text }
   }
 
-  /** The writer writes the scene from its brief. The text streams to `onText`. Every take is kept. */
+  /**
+   * The writer writes the scene from its brief, in parts of about `partWords` words, each
+   * seeing the scene so far, so the length is built into the loop rather than asked for.
+   * The text streams to `onText`. Every take is kept.
+   */
   async write(scene: string, o: { direction?: string; onText?: (piece: string) => void; fix?: { answer: string; why: string } } = {}): Promise<Take> {
     const ctx = this.context()
     const brief = this.story.readOr(briefPath(scene))
     if (!brief) throw new Error(`${scene} has no brief yet`)
     const words = ctx.settings.inference.sceneWords
     const ref = this.reference(ctx)
+    const index = ctx.settings.referenceForWriter === 'passages' ? await this.moments(ctx) : undefined
     // The brief's point of view sits next to the task too: a writer that drifts from the brief drifts here first.
     const pov = brief.match(/^##\s*POV[^\n]*\n+([^\n#][^\n]*)/m)?.[1]?.trim()
-    const order = {
-      agent: 'writer' as const,
-      label: `${scene} · take ${(this.takes(scene).at(-1)?.n ?? 0) + 1}`,
-      task: [`Write scene ${scene}${words ? `, about ${words} words` : ''}. Output only the scene's prose.`, ...(pov ? [`Point of view and tense, as the brief says: ${pov}`] : [])].join('\n'),
-      settings: ctx.settings,
-      items: ctx.items,
-      referenceText: ref ? fullText(ref) : undefined,
-      inputs: this.#writerInputs(ctx, scene, brief, o.direction ?? ''),
-      ...(o.fix ? { rejected: o.fix } : {}),
-    }
-    let res = await run(this.host, order, { logDir: this.logDir, onText: o.onText })
-    // The brief's person is a fact code can check. One retry if the narration breaks it; then a flag.
-    // Faults code can check without judging style: the brief's person, notes the writer left
-    // to itself, and sentences repeated word for word. One retry; then a flag.
+    const inputs = this.#writerInputs(ctx, scene, brief, o.direction ?? '', index)
     const earlier = this.story.scenesBefore(scene).map((id) => this.story.sceneText(id))
-    const problems = (text: string) => [
+    const source = ref ? fullText(ref) : ''
+    const takeN = (this.takes(scene).at(-1)?.n ?? 0) + 1
+    const parts = words && ctx.settings.inference.partWords ? Math.max(1, Math.round(words / ctx.settings.inference.partWords)) : 1
+    const events = briefEvents(brief)
+    // Faults code can check without judging style: the brief's person, notes the writer left to
+    // itself, sentences and spoken lines repeated word for word, the author's wording copied.
+    const problems = (text: string, before: string[]) => [
       ...(pov && personMismatch(pov, text) ? [`the brief asks for ${personMismatch(pov, text)}`] : []),
       ...notesToSelf(text).map((n) => `it holds a note to yourself, not prose: "${n}"`),
-      ...repeatedSentences(text, earlier).map((r) => `it repeats a sentence word for word: "${r}"`),
-      ...repeatedLines(text, earlier).map((r) => `a character says a line already said word for word: "${r}". A callback may echo a line; it must not repeat it`),
-      ...(words && wordCount(text) < words * SHORT_TAKE ? [`it is ${wordCount(text)} words; the scene should be about ${words}. Give each beat of the brief its full room: more of what is said, done and thought, not new events`] : []),
+      ...repeatedSentences(text, before).map((r) => `it repeats a sentence word for word: "${r}"`),
+      ...repeatedLines(text, before).map((r) => `a character says a line already said word for word: "${r}". A callback may echo a line; it must not repeat it`),
+      ...(source ? sharedRuns(text, source, ctx.settings.maxSharedRun).map((c) => `it copies the author's wording: "${c}". Say it your own way`) : []),
     ]
-    const found = problems(res.text)
-    if (found.length) {
-      this.host.log(`  the take has faults code can see (${found.length}); asking again`)
-      o.onText?.('\n\n[asked again: ' + found.join('; ').slice(0, 200) + ']\n\n')
-      res = await run(this.host, { ...order, rejected: { answer: res.text, why: `${found.join('; ')}. Write the whole scene again without these` } }, { logDir: this.logDir, onText: o.onText })
-      for (const p of problems(res.text)) this.#flag(scene, `the take still has a fault: ${p}`)
+    let text = ''
+    for (let i = 0; i < parts; i++) {
+      const last = i === parts - 1
+      const target = words ? Math.round(words / parts) : 0
+      const from = Math.floor((i * events.length) / parts) + 1
+      const to = Math.max(from, Math.floor(((i + 1) * events.length) / parts))
+      const task =
+        parts === 1
+          ? [`Write scene ${scene}${words ? `, about ${words} words` : ''}. Output only the scene's prose.`]
+          : [
+              `Write part ${i + 1} of ${parts} of scene ${scene}, about ${target} words.`,
+              events.length ? `This part covers ${from === to ? `event ${from}` : `events ${from} to ${to}`} of the brief's ${events.length}, with whatever the scene passes through on the way.` : '',
+              i === 0 ? 'Start the scene.' : 'Continue straight on from the last sentence of the scene so far. Do not repeat or sum up what it already says.',
+              last ? 'End the scene in this part.' : 'Do not end the scene: stop when this part\'s events are done; the next part goes on from there.',
+              "Output only this part's prose.",
+            ]
+      if (pov) task.push(`Point of view and tense, as the brief says: ${pov}`)
+      const order = {
+        agent: 'writer' as const,
+        label: `${scene} · take ${takeN}${parts > 1 ? ` · part ${i + 1}/${parts}` : ''}`,
+        task: task.filter(Boolean).join('\n'),
+        settings: ctx.settings,
+        items: ctx.items,
+        referenceText: source || undefined,
+        inputs: [
+          ...inputs,
+          ...(text ? [{ name: 'so-far', source: 'this scene so far', text }] : []),
+          ...(o.fix ? [{ name: 'notes', source: 'why the last take of this scene was sent back', text: o.fix.why }] : []),
+        ],
+      }
+      let res = await run(this.host, order, { logDir: this.logDir, onText: o.onText })
+      const check = (t: string) => [
+        ...problems(t, [...earlier, text]),
+        ...(target && wordCount(t) < target * 0.6 ? [`it is ${wordCount(t)} words; this ${parts > 1 ? 'part' : 'scene'} should be about ${target}. Give its events their full room, in the author's manner, not new events`] : []),
+      ]
+      const found = check(res.text)
+      if (found.length) {
+        this.host.log(`  ${parts > 1 ? `part ${i + 1}` : 'the take'} has faults code can see (${found.length}); asking again`)
+        o.onText?.('\n\n[asked again: ' + found.join('; ').slice(0, 200) + ']\n\n')
+        res = await run(this.host, { ...order, rejected: { answer: res.text, why: `${found.join('; ')}. Write it again without these` } }, { logDir: this.logDir, onText: o.onText })
+        for (const p of check(res.text)) this.#flag(scene, `the take still has a fault: ${p}`)
+      }
+      const piece = nonEmpty(res.text)
+      text = text ? `${text}\n\n${piece}` : piece
+      if (parts > 1 && !last) o.onText?.('\n\n')
     }
-    const take = this.#saveTake(scene, nonEmpty(res.text))
+    if (words && wordCount(text) < words * SHORT_TAKE) this.#flag(scene, `the take is ${wordCount(text)} words; the scene should be about ${words}`)
+    const take = this.#saveTake(scene, text)
     this.#checkCopying(scene, take.text, ctx)
     return take
   }
@@ -434,7 +509,7 @@ export class Reader {
           { name: 'scene', source: `manuscript/${scene}.md`, text: s.sceneText(scene) },
         ],
       },
-      { logDir: this.logDir, tools: keeperTools(s, scene, contradictions) },
+      { logDir: this.logDir, tools: keeperTools(s, scene, contradictions, this.facts(ctx)) },
     )
     if (hold && contradictions.length) {
       this.#held.set(scene, contradictions)

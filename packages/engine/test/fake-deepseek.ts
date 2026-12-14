@@ -80,6 +80,12 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
         // Each draft names the rules it was written with, so the comparer below can prefer more of them.
         return `${PROSE} Draft ${++drafts}.${rules(all).length ? `\n\nWritten with: ${rules(all).join(', ')}.` : ''}`
       case 'scene-setter': {
+        // Kinds of moment: tag every numbered passage in the task's range.
+        const range = t.match(/Tag every passage, (\d+) to (\d+)/)
+        if (range) {
+          const tags = Array.from({ length: Number(range[2]) - Number(range[1]) + 1 }, (_, i) => ({ passage: Number(range[1]) + i, kinds: [i % 2 ? 'talk' : 'travel'] }))
+          return JSON.stringify({ kinds: t.includes('Kinds already named') ? [] : [{ name: 'talk', description: 'two people talk' }, { name: 'travel', description: 'someone goes somewhere' }], tags })
+        }
         const scenes = [...t.matchAll(/(near|far): (\d+)/g)].flatMap(([, v, n]) => Array.from({ length: Number(n) }, (_, i) => ({ variation: v, prompt: `A ${v} scene number ${i + 1}: two strangers wait out a storm in a ${v}-off station and argue about a lost umbrella.` })))
         return JSON.stringify({ scenes })
       }
@@ -93,7 +99,7 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
       }
       case 'planner': {
         const scene = t.match(/brief for (ch\d+\/s\d+)/)?.[1] ?? 'ch01/s01'
-        return fresh ? { name: 'write_brief', args: { content: `# Brief: ${scene}\n\n## Purpose\nStub brief.\n\n## Beats\n1. A thing happens.\n\n## POV / tense / setting\nPOV: Mara, close third, past tense.\n\n## Ends on\nThe end.\n` } } : 'Done.'
+        return fresh ? { name: 'write_brief', args: { content: `# Brief: ${scene}\n\n## Purpose\nStub brief.\n\n## Events\n1. A thing happens.\n2. Another thing happens.\n3. It ends.\n\n## Moments\ntalk\n\n## POV / tense / setting\nPOV: Mara, close third, past tense.\n\n## Ends on\nThe end.\n` } } : 'Done.'
       }
       case 'curator':
         return curatorReply(r)
