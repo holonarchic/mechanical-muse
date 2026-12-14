@@ -1,0 +1,77 @@
+Every agent uses cli:haiku for this run
+writer · round 7 · p01 · before · ~2910 of 16000 tokens · packet e2a4ce5cb913
+(node:39740) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+writer · round 7 · p02 · before · ~2897 of 16000 tokens · packet 7a2538bdcb02
+writer · round 7 · p03 · before · ~2898 of 16000 tokens · packet 8aa43f765631
+evaluator · round 7 · proposals · ~10137 of 40000 tokens · packet c00e1b5e1759
+writer · round 7 · p01 · after · ~3118 of 16000 tokens · packet 3b948cf834dc
+writer · round 7 · p02 · after · ~3105 of 16000 tokens · packet bc490e922969
+writer · round 7 · p03 · after · ~3106 of 16000 tokens · packet f978f7e9a708
+comparer · round 7 · p01 · first order · ~4252 of 30000 tokens · packet b703e628f66c
+comparer · round 7 · p01 · second order · ~4252 of 30000 tokens · packet e8710a38a413
+comparer · round 7 · p02 · first order · ~4154 of 30000 tokens · packet ad45223649c7
+comparer · round 7 · p02 · second order · ~4154 of 30000 tokens · packet 9f2e273f5c84
+comparer · round 7 · p03 · first order · ~4112 of 30000 tokens · packet 885e2b0f90f7
+comparer · round 7 · p03 · second order · ~4112 of 30000 tokens · packet 2feb0ad8002b
+Round 7: dropped (the new version won 0 of 3; needed 2)
+writer · round 8 · p04 · before · ~2982 of 16000 tokens · packet 91fc1a27ce5d
+writer · round 8 · p05 · before · ~2966 of 16000 tokens · packet 2398d04bd944
+writer · round 8 · p06 · before · ~2982 of 16000 tokens · packet 1d5109de75e5
+evaluator · round 8 · proposals · ~10373 of 40000 tokens · packet 13de793c415b
+writer · round 8 · p04 · after · ~3317 of 16000 tokens · packet f9839b73e2d2
+writer · round 8 · p05 · after · ~3301 of 16000 tokens · packet adb407c9a762
+writer · round 8 · p06 · after · ~3317 of 16000 tokens · packet 2402a7a6cc62
+comparer · round 8 · p04 · first order · ~4131 of 30000 tokens · packet 008d0856b0ed
+comparer · round 8 · p04 · second order · ~4131 of 30000 tokens · packet a513f273c91f
+comparer · round 8 · p05 · first order · ~4062 of 30000 tokens · packet ef752ed32b9e
+comparer · round 8 · p05 · second order · ~4062 of 30000 tokens · packet 86371125503b
+comparer · round 8 · p06 · first order · ~3943 of 30000 tokens · packet e211122ef6b4
+comparer · round 8 · p06 · second order · ~3943 of 30000 tokens · packet 98206dafacb5
+Round 8: kept (the new version won 2 of 3; needed 2)
+writer · round 9 · p07 · before · ~3160 of 16000 tokens · packet 506d3c8789f4
+writer · round 9 · p08 · before · ~3156 of 16000 tokens · packet 9b8cee4a895f
+writer · round 9 · p09 · before · ~3171 of 16000 tokens · packet ea15a1d9ca81
+evaluator · round 9 · proposals · ~10926 of 40000 tokens · packet 766a3e81b6d8
+writer · round 9 · p07 · after · ~3405 of 16000 tokens · packet 3fc04a3bb13a
+writer · round 9 · p08 · after · ~3401 of 16000 tokens · packet 60f1b90bfa29
+writer · round 9 · p09 · after · ~3416 of 16000 tokens · packet d8ee1267b43f
+comparer · round 9 · p07 · first order · ~4280 of 30000 tokens · packet 92883c433373
+comparer · round 9 · p07 · second order · ~4280 of 30000 tokens · packet 9e95a3e0f7b4
+comparer · round 9 · p08 · first order · ~4013 of 30000 tokens · packet 45be64ec6255
+comparer · round 9 · p08 · second order · ~4013 of 30000 tokens · packet 427ae9d16be7
+comparer · round 9 · p09 · first order · ~3947 of 30000 tokens · packet 02f04bbaf674
+comparer · round 9 · p09 · second order · ~3947 of 30000 tokens · packet 296c77dee731
+Round 9: dropped (the new version won 1 of 3; needed 2)
+writer · round 10 · p01 · before · ~3143 of 16000 tokens · packet 5c75e526f574
+writer · round 10 · p02 · before · ~3130 of 16000 tokens · packet 4ec3fb3d209f
+writer · round 10 · p03 · before · ~3131 of 16000 tokens · packet 355e8352064f
+evaluator · round 10 · proposals · ~10921 of 40000 tokens · packet ef932c1aabb5
+writer · round 10 · p01 · after · ~3439 of 16000 tokens · packet 26dc27a5573d
+writer · round 10 · p02 · after · ~3426 of 16000 tokens · packet d45c87284f7f
+writer · round 10 · p03 · after · ~3427 of 16000 tokens · packet 39c32639d8d3
+comparer · round 10 · p01 · first order · ~3948 of 30000 tokens · packet 769167080ef7
+comparer · round 10 · p01 · second order · ~3948 of 30000 tokens · packet d60e6bdc5aec
+comparer · round 10 · p02 · first order · ~3976 of 30000 tokens · packet f19914780ac2
+comparer · round 10 · p02 · second order · ~3976 of 30000 tokens · packet fd6039d37858
+comparer · round 10 · p03 · first order · ~3935 of 30000 tokens · packet 50f9299c4b81
+comparer · round 10 · p03 · second order · ~3935 of 30000 tokens · packet 606f13e5b604
+Round 10: dropped (the new version won 1 of 3; needed 2)
+writer · round 11 · p04 · before · ~3102 of 16000 tokens · packet fa4275cdc7c4
+writer · round 11 · p05 · before · ~3086 of 16000 tokens · packet 964bdefc8cbb
+writer · round 11 · p06 · before · ~3102 of 16000 tokens · packet 848a2371aed6
+Removed the examples of one-beat-a-line: the writer borrowed their wording
+evaluator · round 11 · proposals · ~10507 of 40000 tokens · packet efc81c2d3ca7
+writer · round 11 · p04 · after · ~3131 of 16000 tokens · packet c80cf6afe1ce
+writer · round 11 · p05 · after · ~3115 of 16000 tokens · packet 07c7ab8560fb
+writer · round 11 · p06 · after · ~3131 of 16000 tokens · packet c0594c397111
+comparer · round 11 · p04 · first order · ~4108 of 30000 tokens · packet 1167c2a1bcbd
+comparer · round 11 · p04 · second order · ~4108 of 30000 tokens · packet e257ae7c7210
+comparer · round 11 · p05 · first order · ~3995 of 30000 tokens · packet 2088e4a66228
+comparer · round 11 · p05 · second order · ~3995 of 30000 tokens · packet a3b4e406bf90
+comparer · round 11 · p06 · first order · ~4013 of 30000 tokens · packet 632d6aead145
+comparer · round 11 · p06 · second order · ~4013 of 30000 tokens · packet b388368eaff8
+Round 11: dropped (the new version won 0 of 3; needed 2)
+Optimize stopped: 3 rounds in a row won nothing ($0.0000 spent)
+Stopped: 3 rounds in a row won nothing; spent $0.0000
+EXIT=0 SECONDS=575

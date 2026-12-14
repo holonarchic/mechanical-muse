@@ -41,4 +41,4 @@ Order: delete first, then merge, then simplify. Run `npm test` and `npm run type
 
 - Agents: curator (stage 3), planner, writer, record keeper, scene-setter, evaluator, comparer.
 - Update README's code map and status table, `.alignment.yml`'s description, the diagrams in `docs/diagrams/`, and every `SPEC §n` reference in code comments (§ numbers changed in 1.1).
-- [GOAL.md](../GOAL.md) and [docs/PLAN-stage-1.md](PLAN-stage-1.md) were revised on 2026-12-13: no four-way test or held-back checks; Claude reads the finished chapters for discrepancies.
+- [GOAL.md](../../GOAL.md) and [docs/PLAN-stage-1.md](../PLAN-stage-1.md) were revised on 2026-12-13: no four-way test or held-back checks; Claude reads the finished chapters for discrepancies.

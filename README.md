@@ -15,7 +15,9 @@ A standalone engine for writing long fiction with language models: like SillyTav
 
 ## Status
 
-Every stage of SPEC v1.1 is built and tested against a fake DeepSeek API, which is what the tests use. The paid runs are recorded in [docs/RESULTS-2026-12-13.md](docs/RESULTS-2026-12-13.md). Paid runs draw from one overall budget the user sets.
+Every stage of SPEC v1.1 is built and tested against a fake DeepSeek API, which is what the tests use. DeepSeek Flash is the engine's model. For now, development tests run on Claude stand-ins only (`cli:haiku`, `cli:sonnet`), and paid DeepSeek runs are paused.
+
+Test records: the first six tests are in [docs/RESULTS-2026-12-13.md](docs/RESULTS-2026-12-13.md), later ones are in [docs/post-mortems/](docs/post-mortems/), and every run's output and blind reads are in [experiments/results/](experiments/results/). Paid runs draw from one overall budget the user sets.
 
 | Stage (SPEC §11) | State |
 |---|---|

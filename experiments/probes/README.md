@@ -65,6 +65,8 @@ node experiments/probes/technique-probe.ts --workspace <ws> --reference bunny-vo
 node experiments/probes/technique-probe.ts --workspace <ws> --reference bunny-vol1 --model haiku --effort low --samples 2 --arms edit,flag --drafts experiments/results/upper-bound --baseline experiments/results/upper-bound --out experiments/results/editor-probe/haiku
 ```
 
+**Status (2026-12-14):** no results from this round are committed. `experiments/results/editor-probe/` does not exist yet.
+
 Reads: one discrepancy read per new sample, as before. Comparative reads, two readers each, per model group: for Sonnet, edit2 ×2, flag ×2, technique-probe `edit` ×2 and upper-bound-sonnet ×2; for Haiku, edit ×2, flag ×2 and upper-bound ×2. Shuffled under neutral names in each group's `key.json`.
 
 What would count: an arm moves the voice if both readers put its samples above the drafts they came from, for reasons in the narrator (asides, deadpan, comic beats). For Sonnet, edit2 or flag beats `edit` only if both readers put them above `edit`'s samples.
