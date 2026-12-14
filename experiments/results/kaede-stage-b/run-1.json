@@ -1,0 +1,26 @@
+{
+  "run": 1,
+  "model": "cli:haiku",
+  "work": "kaede-stage-b-run-1",
+  "profiles": "100e94320b18",
+  "training": "none",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05",
+    "ch01/s06",
+    "ch01/s07"
+  ],
+  "words": 11329,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.044046915872078304,
+  "longestSharedRun": {
+    "words": 7,
+    "run": "the only thing he could think of"
+  },
+  "flags": 25,
+  "spent": 0,
+  "at": "2026-12-14T02:15:03.480Z"
+}
