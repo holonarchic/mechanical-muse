@@ -8,6 +8,7 @@ import { loadExperiment, makePairs, runExperiment, scorePairs } from './experime
 import { Reader } from './inference.ts'
 import { Library } from './library.ts'
 import { type Edit, parseItem, toRaw, type Item } from './profiles.ts'
+import { behaviourReport } from './behaviour.ts'
 import { listPackets, readPacket } from './run.ts'
 import { startServer } from './server.ts'
 import { Trainer, optimize } from './training.ts'
@@ -75,6 +76,7 @@ GOAL.md test
 
 Other
   packets <ref|works/name> [--training] | packet <ref> <file> [--full]
+  behaviour <works/name> [--training]     the behaviour sheet: calls, inputs, tools, retries, writer output (docs/POST-MORTEM.md)
   budget [dollars] [--warn-at=0.8] | budget prices <model> <input> <cached> <output>   ($ per million tokens)
   serve [--port=4321] [--spend]           the app, on this computer only
 `
@@ -323,6 +325,12 @@ async function main(argv: string[]) {
       }
       const done = await r.writeChapter({ scenes: flag('scenes') ? Number(flag('scenes')) : undefined, direction: flag('direction'), newChapter: flags.has('new-chapter'), acceptActs: flags.has('accept-acts') })
       return out(`Wrote ${done.join(', ') || 'nothing'}${r.world.pending().length ? `\nWaiting for you: ${r.world.pending().map((c) => c.id).join(', ')} (muse changes ${work})` : ''}`)
+    }
+
+    case 'behaviour': {
+      const ref = need(sub, 'owner')
+      const work = ref.match(/^works\/(.+)$/)?.[1]
+      return out(behaviourReport(work && !flags.has('training') ? join(lib.workDir(work), 'log') : join(lib.profileDir(ref), 'training'), `${ref}: behaviour`))
     }
 
     case 'packets':

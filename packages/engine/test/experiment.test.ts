@@ -25,6 +25,8 @@ test('the GOAL test runs unattended: frozen profiles, an empty work, training, t
   assert.ok(fake.of('writer').every((q) => !text(q).includes('rain came down on the old harbor')))
   // Scene length comes from the benchmark chapter's length.
   assert.ok(lib.loadProfile('works/harbor-run-1').settings.inference)
+  const sheet = readFileSync(join(experimentDir(lib, x.name), "run-1-behaviour.md"), "utf8")
+  assert.match(sheet, /## Calls[\s\S]*\| writer \|[\s\S]*## Writer output/)
   // The call limit grows with the chapter.
   assert.equal(lib.resolve('works/harbor-run-1').settings.limits.maxCalls, 80)
   await runExperiment(lib, factory, x, 2, () => {})

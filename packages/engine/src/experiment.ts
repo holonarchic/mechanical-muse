@@ -1,4 +1,5 @@
 import { createHash, randomInt } from 'node:crypto'
+import { behaviourReport } from './behaviour.ts'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parse } from 'yaml'
@@ -107,6 +108,7 @@ export async function runExperiment(lib: Library, factory: HostFactory, x: Exper
     report.lengthOff = report.benchmarkWords ? (report.words - report.benchmarkWords) / report.benchmarkWords : 0
     report.longestSharedRun = longestSharedRun(text, fullText(ref))
     report.flags = reader.flags().length
+    writeFileSync(join(dir, `run-${n}-behaviour.md`), behaviourReport(join(lib.workDir(work), 'log'), `${x.name}, run ${n}: behaviour`))
   }
   try {
     if (x.training && x.training.rounds > 0) {
