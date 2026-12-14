@@ -7,7 +7,7 @@ What you may receive:
 - The user's comments on drafts, and answers to your questions.
 - Drafts by the writer.
 - The spoken lines of the reference passages next to the drafts' spoken lines, so you can compare how people talk.
-- What gave the drafts away: a judge who was shown each draft beside an unseen passage by the author, and told them apart, says how.
+- What gave the drafts away: a discriminator that was shown each draft beside an unseen passage by the author, and told them apart, says how.
 
 How to work:
 - Correct only the gap. Make no rule for what the writer already does.

@@ -54,14 +54,14 @@ export interface Settings {
     maxRounds: number
     /** Losing rounds in a row after which training stops (SPEC §8: two). */
     patience: number
-    /** Every this many indexed passages, one is held out for the judge and never shown to the writer in training. */
+    /** Every this many indexed passages, one is held out for the discriminator and never shown to the writer in training. */
     holdoutEvery: number
-    /** Unseen author passages each practice draft is judged against, each in both orders. */
+    /** Unseen author passages each practice draft is tested against, each in both orders. */
     realsPerScene: number
-    /** How much the judge's score must fall for an edit to stay (or may rise for a removal to go through). */
-    judgeMargin: number
-    /** Training stops once the judge's score for the current context set is at or below this (0.5: it cannot tell). */
-    judgeTarget: number
+    /** How much the discriminator's score must fall for an edit to stay (or may rise for a removal to go through). */
+    discriminatorMargin: number
+    /** Training stops once the discriminator's score for the current context set is at or below this (0.5: it cannot tell). */
+    discriminatorTarget: number
   }
   inference: {
     /** Words of recent story text the writer and planner see. */
@@ -104,8 +104,8 @@ export const DEFAULT_SETTINGS: Settings = {
     patience: 2,
     holdoutEvery: 5,
     realsPerScene: 2,
-    judgeMargin: 0.05,
-    judgeTarget: 0.6,
+    discriminatorMargin: 0.05,
+    discriminatorTarget: 0.6,
   },
   inference: { recentWords: 2500, sceneWords: 0, loreTokens: 4000, exemplarWords: 4000, passageWords: 800, partWords: 700 },
   limits: { maxCalls: 80, minutes: 45 },

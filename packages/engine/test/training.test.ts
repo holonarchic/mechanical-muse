@@ -79,7 +79,7 @@ test('automatic training: comparison in both orders; it stops when two rounds in
   assert.deepEqual([r2.result, r3.result], ['dropped', 'dropped']) // The same rule again: no better.
   assert.equal(tr.rounds().length, 3)
   assert.equal(why, 'two rounds in a row won nothing')
-  // Judges' answer formats offer every choice, so the example does not hand them a verdict.
+  // Comparers' answer formats offer every choice, so the example does not hand them a verdict.
   assert.ok(fake.of('comparer').every((q) => text(q).includes('"closer": "A" or "B"')))
   assert.match(text(fake.of('evaluator').at(-1)!), /Round 1: tried set dialogue-tags.*→ kept/)
   assert.ok(lib.resolve('style').items.some((i) => i.name === 'dialogue-tags'))
@@ -200,7 +200,7 @@ test('the evaluator hears the reference and the drafts talk, side by side', asyn
   assert.match(e, /In the drafts:\n- Hello,/)
 })
 
-test('with enough of the author held out, training is judged against the author: prompts by kind of moment, a judge in both orders, its tells for the evaluator', async (t) => {
+test('with enough of the author held out, training is measured against the author: prompts by kind of moment, a discriminator in both orders, its tells for the evaluator', async (t) => {
   const env = await withFake(t)
   // A book long enough to hold passages back: chapter 1 is the benchmark, chapters 2-3 train.
   const para = (c: number, i: number) => (i % 2 ? `Chapter ${c}, line ${i}: the tide came in.` : `Chapter ${c} paragraph ${i}: the tide came in and somebody said something about it, as people in that town did.`)
@@ -210,18 +210,18 @@ test('with enough of the author held out, training is judged against the author:
   env.lib.updateProfile('style', { settings: { referenceForWriter: 'passages', inference: { passageWords: 60 }, training: { prompts: 4 } } }, 'setup')
   const tr = new Trainer(env.lib, 'style', env.host('style'))
   const index = await tr.moments()
-  assert.ok(index && tr.judgeMode(index))
+  assert.ok(index && tr.discriminatorMode(index))
   await tr.makePrompts()
   const prompts = tr.session().prompts
   assert.equal(prompts.length, 4)
   assert.ok(prompts.every((p) => p.kinds?.length === 1 && p.variation === 'near'))
   const r = await tr.automaticRound()
-  // The judge saw each draft beside an unseen author passage, in both orders, before and after.
-  assert.equal(r.judged!.before!.calls.length, 3 * 2 * 2)
-  assert.ok(r.judged!.before!.calls.every((c) => tr.isHeldOut(c.real)))
-  assert.ok(r.judged!.after!.score < r.judged!.before!.score)
+  // The discriminator saw each draft beside an unseen author passage, in both orders, before and after.
+  assert.equal(r.discriminated!.before!.calls.length, 3 * 2 * 2)
+  assert.ok(r.discriminated!.before!.calls.every((c) => tr.isHeldOut(c.real)))
+  assert.ok(r.discriminated!.after!.score < r.discriminated!.before!.score)
   assert.equal(r.result, 'kept')
-  assert.match(r.why!, /the judge told drafts from the author 1\.00 with the old set, 0\.80 with the edit/)
+  assert.match(r.why!, /the discriminator told drafts from the author 1\.00 with the old set, 0\.80 with the edit/)
   // The evaluator heard what gave the drafts away; the writer never saw a held-out passage.
   assert.match(text(env.fake.of('evaluator')[0]), /<tells source="what gave the drafts away[^"]*">\n- p0\d \(sure 5 of 5\): too tidy/)
   const passages = (await import('../src/moments.ts')).momentPassages(env.lib.reference('long'), 60)

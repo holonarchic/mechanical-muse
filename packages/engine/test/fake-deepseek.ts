@@ -95,7 +95,7 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
         const a = all.match(/<version-a[^>]*>([\s\S]*?)<\/version-a>/)?.[1] ?? ''
         const b = all.match(/<version-b[^>]*>([\s\S]*?)<\/version-b>/)?.[1] ?? ''
         const n = (s: string) => (s.match(/Written with: ([^.]*)/)?.[1].split(',').length ?? 0)
-        // The judge: the author's passage is the one that is not a draft; the more rules a draft was written with, the less sure.
+        // The discriminator: the author's passage is the one that is not a draft; the more rules a draft was written with, the less sure.
         if (t.includes('"author"')) {
           const draft = /Draft \d+/.test(a) ? 'A' : 'B'
           return JSON.stringify({ author: draft === 'A' ? 'B' : 'A', sure: Math.max(1, 5 - 2 * n(draft === 'A' ? a : b)), tell: 'too tidy' })

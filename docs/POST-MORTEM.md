@@ -2,6 +2,8 @@
 
 Every test gets a post-mortem before the next change is made. That covers every experiment, ablation, training run and probe. The post-mortem examines what each agent actually did. Its job is to confirm or rule out the hypotheses the test was run for, and to name the one change the next test makes.
 
+Two words are kept apart. The **judge** is the blind readers who grade a test: it exists for development only and is never part of a run. The **discriminator** is the training scorer inside the pipeline: it tells practice drafts from unseen author passages.
+
 Post-mortems live in `docs/post-mortems/<date>-<test>.md`, and they are committed. Trained profiles are not: they are disposable test output, kept in the ignored `workspace/`.
 
 ## 1. Before the test
@@ -18,7 +20,7 @@ Write down what the test is for in the post-mortem file, before any results exis
 |---|---|
 | Run report: words, length off, longest shared run, flags, stop reason | `experiments/<name>/run-N.json` |
 | **Behaviour sheet:** calls, inputs and their sizes, tools offered and used, reference lookups, retries, and the writer's output against its targets | `run-N-behaviour.md`, written with each run, or `muse behaviour works/<name>` |
-| Training log: for each round, its type, item, judge scores before and after, and whether it was kept | the optimize log, `muse packets <profile> --training` |
+| Training log: for each round, its type, item, discriminator scores before and after, and whether it was kept | the optimize log, `muse packets <profile> --training` |
 | Blind reads: 2 per chapter, by fresh readers that see only GOAL.md's verdict and pass-bar sections, the premise, chapter 1 and the chapter under a neutral name | `run-N-read-a.md`, `run-N-read-b.md` |
 | Packets read in full: at least one early and one late call for each agent | `muse packet works/<name> <file> --full` |
 
@@ -47,7 +49,7 @@ Hypotheses, the one change, the setup.
 Table: run, words, length off, shared run, flags, reads (serious/minor by kind), verdicts in one line each.
 
 ## What each agent did
-Curator · planner · writer · record keeper · scene-setter · evaluator · judge: inputs, job, surprises.
+Curator · planner · writer · record keeper · scene-setter · evaluator · discriminator: inputs, job, surprises.
 
 ## Where the faults start
 Fault → first appearance → why.

@@ -21,8 +21,8 @@ export interface ScenePrompt {
   kinds?: string[]
 }
 
-/** One judge call: an unseen author passage and a draft, unlabeled; which is the author's, and how sure. */
-export interface JudgeCall {
+/** One discriminator call: an unseen author passage and a draft, unlabeled; which is the author's, and how sure. */
+export interface DiscriminatorCall {
   scene: string
   /** Index of the held-out author passage. */
   real: number
@@ -33,10 +33,10 @@ export interface JudgeCall {
   tell: string
 }
 
-/** How well the judge tells a version's drafts from the author: 0.5 means it cannot; 1 means always, and sure. */
-export interface Judged {
+/** How well the discriminator tells a version's drafts from the author: 0.5 means it cannot; 1 means always, and sure. */
+export interface Discriminated {
   score: number
-  calls: JudgeCall[]
+  calls: DiscriminatorCall[]
 }
 
 export interface Comment {
@@ -67,8 +67,8 @@ export interface Round {
   picks: Record<string, 'A' | 'B'>
   /** The comparer's choices in both orders. */
   votes: Record<string, { first: 'A' | 'B'; second: 'A' | 'B'; winner: 'before' | 'after' | 'split' }>
-  /** Automatic rounds with enough held-out author passages: the judge's verdict on each version. */
-  judged?: { before?: Judged; after?: Judged }
+  /** Automatic rounds with enough held-out author passages: the discriminator's verdict on each version. */
+  discriminated?: { before?: Discriminated; after?: Discriminated }
   result?: 'kept' | 'dropped'
   why?: string
   at: string
@@ -214,17 +214,17 @@ export class Trainer {
     return ensureMoments(this.lib, ref, this.host, ctx.settings, this.logDir)
   }
 
-  /** Held-out passages are for the judge only; the writer never sees them in training. */
+  /** Held-out passages are for the discriminator only; the writer never sees them in training. */
   isHeldOut(n: number, ctx = this.context()): boolean {
     const every = ctx.settings.training.holdoutEvery
     return every > 0 && n % every === Math.floor(every / 2)
   }
 
   /**
-   * The judge needs the author's own passages it has not been shown: with fewer than two held
+   * The discriminator needs the author's own passages it has not been shown: with fewer than two held
    * out, or fewer than two left for the writer, automatic rounds fall back to the comparer.
    */
-  judgeMode(index: MomentIndex | undefined, ctx = this.context()): boolean {
+  discriminatorMode(index: MomentIndex | undefined, ctx = this.context()): boolean {
     if (!index) return false
     const held = index.tags.filter((_, n) => this.isHeldOut(n, ctx)).length
     return held >= 2 && index.tags.length - held >= 2
@@ -267,7 +267,7 @@ export class Trainer {
   async makePrompts(): Promise<ScenePrompt[]> {
     const want = this.context().settings.training.prompts
     const index = await this.moments()
-    if (index && this.judgeMode(index)) return this.#makeMomentPrompts(index, want)
+    if (index && this.discriminatorMode(index)) return this.#makeMomentPrompts(index, want)
     const s = this.session()
     const need = new Map<Variation, number>(VARIATIONS.map((v) => [v, 0]))
     const has = (v: Variation) => s.prompts.filter((p) => p.variation === v).length
@@ -381,7 +381,7 @@ export class Trainer {
     const show = ctx.settings.referenceForWriter === 'passages' && ref
     // With kinds of moment, the writer gets what it gets in a chapter: passages of the scene's kinds, never held-out ones.
     const passages = !show ? [] : index && prompt.kinds?.length ? pickExemplars(index, momentPassages(ref, index.words), prompt.kinds, ctx.settings.inference.exemplarWords, turn, (n) => !this.isHeldOut(n, ctx)).map((p) => p.text) : spread(referencePassages(ref), ctx.settings.training.writerPassages, turn)
-    // Drafts judged against the author's passages are as long as one.
+    // Drafts tested against the author's passages are as long as one.
     const words = index && prompt.kinds?.length ? index.words : ctx.settings.training.sceneWords
     return {
       agent: 'writer',
@@ -541,7 +541,7 @@ export class Trainer {
           ...(steered ? [{ name: 'comments', source: 'user comments', text: r.comments.map((c) => `- ${c.scene}${c.quote ? ` "${c.quote}"` : ''}: ${c.text}`).join('\n') }] : []),
           ...(r.question ? [{ name: 'answers', source: 'user answers', text: `You asked: ${r.question}\n${r.answers.map((a) => `The user answered: ${a}`).join('\n')}` }] : []),
           ...drafts.map((d) => ({ name: 'drafts', source: `draft ${d.id}`, text: `Scene prompt: ${this.prompt(d.id).text}\n\n${d.text}` })),
-          ...this.#tells(r.judged?.before),
+          ...this.#tells(r.discriminated?.before),
           ...this.#dialogue(ctx, n, drafts.map((d) => d.text)),
         ],
       },
@@ -655,14 +655,14 @@ export class Trainer {
     let r = this.round(n)
     if (r.state !== 'compare') throw new Error(`Round ${n} is not ready to compare`)
     const index = await this.moments()
-    if (this.judgeMode(index) && r.scenes.every((id) => this.prompt(id).kinds?.length)) {
-      r.judged ??= {}
-      if (!r.judged.before) {
-        r.judged.before = await this.judge(n, 'before', index!)
+    if (this.discriminatorMode(index) && r.scenes.every((id) => this.prompt(id).kinds?.length)) {
+      r.discriminated ??= {}
+      if (!r.discriminated.before) {
+        r.discriminated.before = await this.discriminate(n, 'before', index!)
         this.#saveRound(r)
       }
-      if (!r.judged.after) {
-        r.judged.after = await this.judge(n, 'after', index!)
+      if (!r.discriminated.after) {
+        r.discriminated.after = await this.discriminate(n, 'after', index!)
         this.#saveRound(r)
       }
       r = this.round(n)
@@ -670,7 +670,7 @@ export class Trainer {
     }
     for (const id of r.scenes) {
       if (r.votes[id]) continue // decided before a stop
-      r.votes[id] = await this.#judgePair(n, id, `round ${n} · ${id}`)
+      r.votes[id] = await this.#comparePair(n, id, `round ${n} · ${id}`)
       this.#saveRound(r)
     }
     const wins = (w: 'before' | 'after') => r.scenes.filter((id) => r.votes[id].winner === w).length
@@ -678,21 +678,21 @@ export class Trainer {
   }
 
   /**
-   * The judge (design 2026-12-14): for each draft, an unseen author passage of the same kind
+   * The discriminator (design 2026-12-14): for each draft, an unseen author passage of the same kind
    * of moment and the draft, unlabeled, in both orders. It says which is the author's, how
    * sure, and what gave the other away. The score is how often it is right, weighted by how
    * sure: 0.5 means it cannot tell, so lower is closer to the author.
    */
-  async judge(n: number, which: 'before' | 'after', index: MomentIndex): Promise<Judged> {
+  async discriminate(n: number, which: 'before' | 'after', index: MomentIndex): Promise<Discriminated> {
     const ctx = this.context()
     const ref = this.reference(ctx)!
     const r = this.round(n)
     const passages = momentPassages(ref, index.words)
     const held = passages.map((_, i) => i).filter((i) => this.isHeldOut(i, ctx))
     const shown = passages.map((_, i) => i).filter((i) => !this.isHeldOut(i, ctx))
-    // A few passages the judge may read as the author's: never the ones it is asked about.
+    // A few passages the discriminator may read as the author's: never the ones it is asked about.
     const standard = spread(shown, ctx.settings.training.readerPassages, n).map((i, k) => ({ name: 'reference', source: `${ref.name} passage ${k + 1}`, text: passages[i] }))
-    const calls: JudgeCall[] = []
+    const calls: DiscriminatorCall[] = []
     for (const [s, id] of r.scenes.entries()) {
       const draft = this.draft(n, id, which)
       const kinds = this.prompt(id).kinds ?? []
@@ -725,18 +725,18 @@ export class Trainer {
       }
     }
     const score = calls.length ? calls.reduce((a, c) => a + 0.5 + (c.correct ? 0.5 : -0.5) * (c.sure / 5), 0) / calls.length : 0.5
-    this.host.log(`  the judge on round ${n}, ${which}: ${score.toFixed(2)} (${calls.filter((c) => c.correct).length} of ${calls.length} right)`)
+    this.host.log(`  the discriminator on round ${n}, ${which}: ${score.toFixed(2)} (${calls.filter((c) => c.correct).length} of ${calls.length} right)`)
     return { score, calls }
   }
 
-  /** What gave the drafts away, by the judge's own account: for the evaluator. */
-  #tells(j: Judged | undefined): Input[] {
+  /** What gave the drafts away, by the discriminator's own account: for the evaluator. */
+  #tells(j: Discriminated | undefined): Input[] {
     const lines = (j?.calls ?? []).filter((c) => c.correct && c.tell.trim()).map((c) => `- ${c.scene} (sure ${c.sure} of 5): ${c.tell.trim()}`)
-    return lines.length ? [{ name: 'tells', source: 'what gave the drafts away, according to a judge who told them from the author', text: lines.join('\n') }] : []
+    return lines.length ? [{ name: 'tells', source: 'what gave the drafts away, according to a discriminator that told them from the author', text: lines.join('\n') }] : []
   }
 
   /** One before/after pair, judged in both orders. */
-  async #judgePair(n: number, id: string, label: string): Promise<Round['votes'][string]> {
+  async #comparePair(n: number, id: string, label: string): Promise<Round['votes'][string]> {
     const ctx = this.context()
     const before = this.draft(n, id, 'before')
     const after = this.draft(n, id, 'after')
@@ -789,14 +789,14 @@ export class Trainer {
   }
 
   /**
-   * With the judge: an edit stays if the judge tells its drafts from the author less often, by
-   * at least the margin. A removal goes through unless the judge tells the drafts without the
+   * With the discriminator: an edit stays if the discriminator tells its drafts from the author less often, by
+   * at least the margin. A removal goes through unless the discriminator tells the drafts without the
    * item from the author more often by more than the margin.
    */
   #decideByJudge(r: Round): Round {
-    const m = this.context().settings.training.judgeMargin
-    const before = r.judged!.before!.score
-    const after = r.judged!.after!.score
+    const m = this.context().settings.training.discriminatorMargin
+    const before = r.discriminated!.before!.score
+    const after = r.discriminated!.after!.score
     const keep = r.kind === 'prune' ? after <= before + m : after <= before - m
     if (keep) this.lib.editProfile(this.ref, r.tried, `round ${r.n}: ${r.tried.map(describeEdit).join('; ')}`)
     const own = this.lib.loadProfile(this.ref).items
@@ -806,7 +806,7 @@ export class Trainer {
     })
     if (tested.length) this.lib.editProfile(this.ref, tested.map((name) => ({ op: 'set', name, item: { ...(own[name] as Item), untested: false } }) as Edit), `tested in round ${r.n}: ${tested.join(', ')}`)
     r.result = keep ? 'kept' : 'dropped'
-    r.why = `the judge told drafts from the author ${before.toFixed(2)} with the old set, ${after.toFixed(2)} with the ${r.kind === 'prune' ? 'item removed' : 'edit'} (0.50: it cannot tell)`
+    r.why = `the discriminator told drafts from the author ${before.toFixed(2)} with the old set, ${after.toFixed(2)} with the ${r.kind === 'prune' ? 'item removed' : 'edit'} (0.50: it cannot tell)`
     r.state = 'done'
     this.#saveRound(r)
     this.host.log(`Round ${r.n}: ${r.result} (${r.why})`)
@@ -837,15 +837,15 @@ export class Trainer {
     if (r.state === 'review') {
       for (const id of r.scenes) if (!this.draft(r.n, id, 'before')) this.#saveDraft(r, id, 'before', await this.draftScene(this.context(), this.prompt(id), `round ${r.n} · ${id} · before`, r.n))
       const index = await this.moments()
-      if (this.judgeMode(index) && r.scenes.every((id) => this.prompt(id).kinds?.length) && !r.judged?.before) {
-        const before = await this.judge(r.n, 'before', index!)
-        r.judged = { before }
+      if (this.discriminatorMode(index) && r.scenes.every((id) => this.prompt(id).kinds?.length) && !r.discriminated?.before) {
+        const before = await this.discriminate(r.n, 'before', index!)
+        r.discriminated = { before }
         this.#saveRound(r)
-        // Close enough already: the judge cannot tell these drafts from the author.
-        if (before.score <= this.context().settings.training.judgeTarget) {
+        // Close enough already: the discriminator cannot tell these drafts from the author.
+        if (before.score <= this.context().settings.training.discriminatorTarget) {
           r.state = 'done'
           r.result = 'dropped'
-          r.why = `nothing to fix: the judge told the drafts from the author only ${before.score.toFixed(2)} (target ${this.context().settings.training.judgeTarget})`
+          r.why = `nothing to fix: the discriminator told the drafts from the author only ${before.score.toFixed(2)} (target ${this.context().settings.training.discriminatorTarget})`
           this.#saveRound(r)
           return r
         }
@@ -934,23 +934,23 @@ export async function optimize(t: Trainer, o: { maxRounds?: number; budget?: num
   }
   if (!t.session().prompts.length) await t.makePrompts()
   const untested = () => Object.entries(t.lib.loadProfile(t.ref).items).filter(([, e]) => (e as Item).untested).map(([n]) => n)
-  // With the judge, every kept item is re-tested for removal in turn, between edit rounds.
-  const judged = t.judgeMode(await t.moments())
+  // With the discriminator, every kept item is re-tested for removal in turn, between edit rounds.
+  const discriminating = t.discriminatorMode(await t.moments())
   let losses = 0
   let edits = 0
   for (let i = 0; i < max; i++) {
     if (t.stopRequested) return stop('stopped by the user')
     if (spent() >= cap) return stop(`its budget cap of $${cap.toFixed(2)} was reached`)
     const next = untested()[0]
-    const rotate = !next && judged && edits >= 2 ? t.nextRemoval() : undefined
+    const rotate = !next && discriminating && edits >= 2 ? t.nextRemoval() : undefined
     const r = next ? (await t.prune('automatic', [next]))[0] : rotate ? await t.compare((await t.startRound('automatic', 'prune', rotate)).n) : await t.automaticRound()
     if (!r) break
     edits = r.kind === 'edit' ? edits + 1 : 0
     report.rounds.push({ n: r.n, kind: r.kind, tried: r.tried.map(describeEdit).join('; '), result: r.result, why: r.why })
     if (r.why?.startsWith('nothing to fix')) return stop(r.why)
-    // A removal that goes through is a win too: the profile got simpler. With the judge, a removal
+    // A removal that goes through is a win too: the profile got simpler. With the discriminator, a removal
     // that fails is upkeep, not a loss.
-    if (judged && r.kind === 'prune' && r.result !== 'kept') continue
+    if (discriminating && r.kind === 'prune' && r.result !== 'kept') continue
     losses = r.result === 'kept' ? 0 : losses + 1
     if (losses >= patience) return stop(patience === 2 ? 'two rounds in a row won nothing' : `${patience} rounds in a row won nothing`)
   }
