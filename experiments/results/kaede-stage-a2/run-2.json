@@ -1,0 +1,26 @@
+{
+  "run": 2,
+  "model": "cli:haiku",
+  "work": "kaede-stage-a2-run-2",
+  "profiles": "2bcba822e923",
+  "training": "none",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05",
+    "ch01/s06",
+    "ch01/s07"
+  ],
+  "words": 10933,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.0774618175681377,
+  "longestSharedRun": {
+    "words": 6,
+    "run": "he could see the edge of"
+  },
+  "flags": 18,
+  "spent": 0,
+  "at": "2026-12-14T01:27:11.386Z"
+}
