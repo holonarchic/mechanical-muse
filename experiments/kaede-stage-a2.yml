@@ -1,0 +1,13 @@
+# The GOAL.md test. The book and this premise are the only example-specific text any agent receives.
+# Run: npm run muse -- experiment kaede-stage-a2 --runs=2 --model=cli:haiku --spend
+# Stage A, ablation: the stage A harness (plus fa430f3) with no trained rules, to see whether the rules or the model hold the voice back.
+# Before the runs: muse profile new bunny-bare --parents=bunny-style, then muse profile off bunny-bare <item> for each of its 8 writer items.
+reference: bunny-vol1          # the book, added with chapter 1 left out of training
+premise: A fanfic chapter in which the female lead has Kaede's Adolescence Syndrome instead of her own.
+benchmark: 1                   # chapter 1, about 11,800 words: generated chapters are measured against it
+profile: bunny-bare            # bunny-style with its 8 trained writer rules switched off (only the fixed minors rule); frozen at the first run
+scenes: 7                      # words default to the benchmark chapter's
+referenceWorld: true           # a fanfic: the chapter is set in the book's world
+training:
+  rounds: 0
+  budget: 0
