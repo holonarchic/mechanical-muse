@@ -101,6 +101,16 @@ export function repeatedLines(prose: string, earlier: string[]): string[] {
 export const SHORT_TAKE = 0.75
 
 /** The numbered events of a brief ("## Events", or "## Beats" in older briefs). */
+/** What a later part of a scene is told about the parts before it: which events are done, and the last lines only. */
+export function soFar(text: string, part: number, from: number, events: number, words: number): string {
+  const w = text.split(/\s+/).filter(Boolean)
+  const tail = words > 0 ? w.slice(Math.max(0, w.length - words)).join(' ') : ''
+  return [
+    events && from > 1 ? `Events 1 to ${from - 1} of the brief have happened in this scene already (${part} part${part === 1 ? '' : 's'} written).` : `${part} part${part === 1 ? '' : 's'} of this scene written already.`,
+    tail ? `It ends: …${tail}` : '',
+  ].filter(Boolean).join('\n')
+}
+
 export function briefEvents(brief: string): string[] {
   const section = brief.match(/^##\s*(?:Events|Beats)\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m)?.[1] ?? ''
   return section.split('\n').filter((l) => /^\s*\d+[.)]\s/.test(l)).map((l) => l.replace(/^\s*\d+[.)]\s*/, '').trim())
@@ -314,7 +324,7 @@ export class Reader {
           { name: 'template', source: 'brief template', text: resource('templates/brief.md').text },
         ],
       },
-      { logDir: this.logDir, tools: plannerTools(s, scene, this.facts(ctx)) },
+      { logDir: this.logDir, tools: plannerTools(s, scene, this.facts(ctx), kinds?.kinds.map((k) => k.name)) },
       (r) => {
         if (!s.readOr(briefPath(scene))) throw new AnswerError('no brief was written. Call the write_brief tool with the whole brief, then answer')
         return r
@@ -350,7 +360,8 @@ export class Reader {
       // The work as a whole, as the curator described it: the writer writes in its mood, not only to the brief.
       ...(this.story.readOr('outline/book.md').trim() ? [{ name: 'book', source: 'outline/book.md', text: this.story.read('outline/book.md') }] : []),
       ...this.lore(brief, direction),
-      { name: 'recent', source: 'recent story text', text: this.recent(scene, ctx.settings.inference.recentWords) },
+      // Only the last lines before the scene, for continuity: the writer's own earlier prose in bulk pulls its voice toward itself.
+      { name: 'recent', source: 'where the story stands: the last lines before this scene', text: this.recent(scene, ctx.settings.inference.carryWords) },
       { name: 'brief', source: `brief ${scene}`, text: brief },
     ]
   }
@@ -416,7 +427,7 @@ export class Reader {
         referenceText: source || undefined,
         inputs: [
           ...inputs,
-          ...(text ? [{ name: 'so-far', source: 'this scene so far', text }] : []),
+          ...(text ? [{ name: 'so-far', source: 'where this scene stands', text: soFar(text, i, from, events.length, ctx.settings.inference.carryWords) }] : []),
           ...(o.fix ? [{ name: 'notes', source: 'why the last take of this scene was sent back', text: o.fix.why }] : []),
         ],
       }

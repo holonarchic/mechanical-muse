@@ -66,6 +66,8 @@ export interface Settings {
   inference: {
     /** Words of recent story text the writer and planner see. */
     recentWords: number
+    /** The writer sees only the last this many words of story text before what it writes, for continuity: never its own earlier prose in bulk, which pulls its voice toward itself (post-mortem 2026-12-14-stage-b). 0: none. */
+    carryWords: number
     /** Scene length asked of the writer. 0: the writer decides. */
     sceneWords: number
     /** Lore the writer may get, in tokens. */
@@ -107,7 +109,7 @@ export const DEFAULT_SETTINGS: Settings = {
     discriminatorMargin: 0.05,
     discriminatorTarget: 0.6,
   },
-  inference: { recentWords: 2500, sceneWords: 0, loreTokens: 4000, exemplarWords: 4000, passageWords: 800, partWords: 700 },
+  inference: { recentWords: 2500, carryWords: 60, sceneWords: 0, loreTokens: 4000, exemplarWords: 4000, passageWords: 800, partWords: 700 },
   limits: { maxCalls: 80, minutes: 45 },
   agents: {
     'scene-setter': flash(30000),

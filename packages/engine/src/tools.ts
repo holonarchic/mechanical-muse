@@ -61,7 +61,17 @@ export function referenceTool(src: FactSource): Tool {
 }
 
 /** The planner's tools: read and search the story, search the reference for facts, and write the brief. */
-export function plannerTools(story: Story, scene: string, facts?: FactSource): Tool[] {
+/** Lines under "## Moments" that are not exactly a kind's name (a bullet is allowed). */
+export function momentFaults(brief: string, kinds: string[]): string[] {
+  const section = brief.match(/^##\s*Moments\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m)?.[1] ?? ''
+  const names = new Set(kinds.map((k) => k.trim().toLowerCase()))
+  return section
+    .split('\n')
+    .map((l) => l.replace(/^\s*[-*\d.]+\s*/, '').trim())
+    .filter((l) => l && !names.has(l.toLowerCase()))
+}
+
+export function plannerTools(story: Story, scene: string, facts?: FactSource, kinds?: string[]): Tool[] {
   return [
     {
       name: 'read_story_file',
@@ -106,6 +116,8 @@ export function plannerTools(story: Story, scene: string, facts?: FactSource): T
         const missing = loreList(content).filter((p) => !story.exists(p))
         if (missing.length) throw new Error(`These lore files do not exist: ${missing.join(', ')}`)
         failOnErrors(checkWrite(story, briefPath(scene), content))
+        const odd = kinds?.length ? momentFaults(content, kinds) : []
+        if (odd.length) throw new Error(`"## Moments" lists kinds of moment by name only, one a line, from the task's list, with nothing about how they should feel or sound: ${odd.map((o) => `"${o}"`).join('; ')}`)
         const copied = facts ? sharedRuns(content, facts.full, facts.maxSharedRun) : []
         if (copied.length) throw new Error(`The brief copies the reference's wording; say it in your own words: ${copied.map((c) => `"${c}"`).join('; ')}`)
         story.write(briefPath(scene), content)

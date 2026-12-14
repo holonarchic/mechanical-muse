@@ -47,7 +47,7 @@ test('with passages, the reference is indexed once by kind of moment; the scene 
   // The author's passages come after the brief, right before the task.
   assert.ok(first.indexOf('<reference') > first.indexOf('<brief'))
   assert.ok(first.indexOf('<reference') < first.indexOf('<task>'))
-  assert.match(text(writers.at(-1)!), /<so-far source="this scene so far">/)
+  assert.match(text(writers.at(-1)!), /<so-far source="where this scene stands">/)
   assert.match(text(writers.at(-1)!), /End the scene in this part\./)
   // The reference is only a source of style unless the work is set in its world: no fact search.
   assert.ok(!env.fake.of('planner').some((q) => (q.tools ?? []).some((x) => x.function.name === 'search_reference')))
@@ -72,4 +72,17 @@ test('lore named only under "Must not" is left out; tool calls are logged with t
   const log = readPacket(r.logDir, planner.file)
   assert.ok(log.tools?.includes('write_brief'))
   assert.ok(log.toolCalls?.some((c) => c.name === 'write_brief' && /Brief written/.test(c.result)))
+})
+
+test('Moments takes kind names only; a later part sees which events are done and the last lines, not the scene so far', async () => {
+  const { momentFaults } = await import('../src/tools.ts')
+  const { soFar } = await import('../src/inference.ts')
+  const brief = '# Brief: ch01/s01\n\n## Moments\n- banter\n- quiet reflection (restrained, light)\n\n## Context\n- x\n'
+  assert.deepEqual(momentFaults(brief, ['banter', 'quiet reflection']), ['quiet reflection (restrained, light)'])
+  assert.deepEqual(momentFaults(brief.replace(' (restrained, light)', ''), ['Banter', 'quiet reflection']), [])
+  const text = Array.from({ length: 300 }, (_, i) => `w${i}`).join(' ')
+  const s = soFar(text, 1, 3, 6, 60)
+  assert.match(s, /Events 1 to 2 of the brief have happened/)
+  assert.match(s, /…w240 [\s\S]*w299$/)
+  assert.ok(!s.includes('w239 '))
 })
