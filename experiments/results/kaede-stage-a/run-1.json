@@ -1,0 +1,19 @@
+{
+  "run": 1,
+  "model": "cli:haiku",
+  "work": "kaede-stage-a-run-1",
+  "profiles": "84eeb1378e85",
+  "training": "none",
+  "scenes": [],
+  "words": 0,
+  "benchmarkWords": 11851,
+  "lengthOff": 0,
+  "longestSharedRun": {
+    "words": 0,
+    "run": ""
+  },
+  "flags": 0,
+  "spent": 0,
+  "at": "2026-12-14T00:12:53.729Z",
+  "stopped": "scene-setter gave no usable answer: that makes more than 10 kinds; use the kinds already named"
+}

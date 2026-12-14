@@ -1,0 +1,26 @@
+{
+  "run": 3,
+  "model": "cli:haiku",
+  "work": "kaede-stage-a-run-3",
+  "profiles": "84eeb1378e85",
+  "training": "none",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05",
+    "ch01/s06",
+    "ch01/s07"
+  ],
+  "words": 10098,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.1479200067504852,
+  "longestSharedRun": {
+    "words": 6,
+    "run": "kept her eyes on the tracks"
+  },
+  "flags": 23,
+  "spent": 0,
+  "at": "2026-12-14T00:40:53.211Z"
+}
