@@ -1,0 +1,13 @@
+# The GOAL.md test. The book and this premise are the only example-specific text any agent receives.
+# Run: npm run muse -- experiment kaede-stage-c --runs=2 --model=cli:haiku --spend
+# Stage C (post-mortem 2026-12-14-stage-b): the writer no longer reads its own prose in bulk (only the last
+# inference.carryWords words before what it writes, and which events are done), and Moments in a brief take kind names only.
+reference: bunny-vol1          # the book, added with chapter 1 left out of training
+premise: A fanfic chapter in which the female lead has Kaede's Adolescence Syndrome instead of her own.
+benchmark: 1                   # chapter 1, about 11,800 words: generated chapters are measured against it
+profile: bunny-bare            # no trained rules; profiles are disposable test output in workspace/
+scenes: 7                      # words default to the benchmark chapter's
+referenceWorld: true           # a fanfic: the chapter is set in the book's world
+training:
+  rounds: 0
+  budget: 0

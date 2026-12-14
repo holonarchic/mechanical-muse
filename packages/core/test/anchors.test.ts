@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { extractAnchors, findQuote, validateAnchors, quoteWindow } from '../src/anchors.ts'
+import { extractAnchors, findQuote, validateAnchors } from '../src/anchors.ts'
 import { lintProject } from '../src/lint.ts'
 import { fixture, fixtureCopy } from './helpers.ts'
 
@@ -33,7 +33,7 @@ test('quote matching ignores typography and trailing punctuation', () => {
 test('fixture records validate, including an alias anchor', () => {
   const p = fixture()
   assert.equal(p.resolveScene('ch02/s09'), 'ch02/s02')
-  assert.deepEqual(validateAnchors(p, p.read('state/index.md')), [])
+  assert.deepEqual(validateAnchors(p, p.read('state/key-facts.md')), [])
   assert.deepEqual(validateAnchors(p, p.read('work/brief.md')), [])
 })
 
@@ -57,11 +57,6 @@ test('lint is clean on the fixture and catches a stale quote after a prose edit'
   p.write('manuscript/ch01/s02.md', scene)
   const errors = lintProject(p).filter((i) => i.severity === 'error')
   assert.equal(errors.length, 1)
-  assert.equal(errors[0].file, 'state/index.md')
+  assert.equal(errors[0].file, 'state/key-facts.md')
   assert.match(errors[0].message, /switched the knife/)
-})
-
-test('quote window returns surrounding words', () => {
-  const w = quoteWindow('one two three four five six seven', 'four', 2)!
-  assert.equal(w, '…two three four five six…')
 })

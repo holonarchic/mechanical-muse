@@ -1,0 +1,26 @@
+{
+  "run": 1,
+  "model": "cli:haiku",
+  "work": "kaede-voice-3-run-1",
+  "profiles": "84eeb1378e85",
+  "training": "none",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05",
+    "ch01/s06",
+    "ch01/s07"
+  ],
+  "words": 7872,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.3357522571934858,
+  "longestSharedRun": {
+    "words": 6,
+    "run": "for a long time then she"
+  },
+  "flags": 25,
+  "spent": 0,
+  "at": "2026-12-13T23:31:01.929Z"
+}

@@ -1,21 +1,21 @@
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { parse, stringify } from 'yaml'
-import { DEFAULT_STORY_CONFIG, Story, TEMPLATE_DIR, checkName, parseBook, sharedRuns, splitPassages, findQuote } from '../../core/src/index.ts'
+import { Story, TEMPLATE_DIR, checkName, parseBook, sharedRuns, splitPassages } from '../../core/src/index.ts'
 import { type ContextSet, type Edit, type Profile, applyEdits, parseProfile, resolveProfile, stringifyProfile } from './profiles.ts'
 
 /** A reference text, or a written guideline, in the style being learned (SPEC §3). */
 export interface Reference {
   name: string
   kind: 'text' | 'guideline'
-  /** Left out of training: a benchmark, for example. Story setup may still read them. */
+  /** Left out of training: a benchmark, for example. The curator may still read them when it starts a work. */
   exclude: number[]
   chapters: { number: number; text: string }[]
 }
 
 /** Text of the chapters training may use. */
 export const trainingText = (r: Reference) => r.chapters.filter((c) => !r.exclude.includes(c.number)).map((c) => c.text).join('\n\n')
-/** Every chapter, for copy checks and story setup. */
+/** Every chapter, for copy checks and for the curator starting a work. */
 export const fullText = (r: Reference) => r.chapters.map((c) => c.text).join('\n\n')
 
 /** Passages from across the training chapters, about `words` long each. A guideline is one passage. */
@@ -146,6 +146,17 @@ export class Library {
     this.saveProfile(ref, { ...this.loadProfile(ref), ...change }, what)
   }
 
+  /** The profile file as it stands, for a change log. */
+  profileText(ref: string): string {
+    const file = this.#profileFile(ref)
+    return existsSync(file) ? readFileSync(file, 'utf8') : ''
+  }
+
+  /** Put back an earlier version of a profile file (an undo from a work's change log). */
+  restoreProfile(ref: string, text: string, what: string): void {
+    this.saveProfile(ref, parseProfile(ref, text), what)
+  }
+
   history(ref: string): HistoryEntry[] {
     const file = join(this.profileDir(ref), 'history.jsonl')
     if (!existsSync(file)) return []
@@ -177,8 +188,7 @@ export class Library {
 
   /**
    * SPEC §4: when the writer sees no reference, no item it keeps may share a run of
-   * more than `maxSharedRun` words with it. Excerpts are exempt: they are shown only
-   * when the writer may see excerpts, and must be word for word.
+   * more than `maxSharedRun` words with it.
    */
   checkCopying(ctx: ContextSet): void {
     if (!ctx.reference || !this.hasReference(ctx.reference)) return
@@ -186,7 +196,6 @@ export class Library {
     const source = fullText(ref)
     for (const item of ctx.items) {
       if (item.fixed) continue
-      if (item.excerpt && findQuote(source, item.excerpt).match === 'missing') throw new Error(`Item "${item.name}": its excerpt is not word for word in the reference ${ref.name}`)
       if (ctx.settings.referenceForWriter !== 'none') continue
       const copied = sharedRuns([item.text, ...item.examples.flatMap((e) => [e.before, e.after])].join('\n'), source, ctx.settings.maxSharedRun)
       if (copied.length) throw new Error(`Item "${item.name}" copies the reference's wording (more than ${ctx.settings.maxSharedRun} words in a row): ${copied.map((c) => `"${c}"`).join('; ')}`)
@@ -243,7 +252,6 @@ export class Library {
     if (existsSync(dir)) throw new Error(`Work "${name}" already exists`)
     for (const p of o.parents ?? ['base']) this.loadProfile(p)
     cpSync(TEMPLATE_DIR, dir, { recursive: true })
-    cpSync(join(dir, 'state'), join(dir, 'history', 'start', 'state'), { recursive: true })
     this.saveProfile(`works/${name}`, { description: o.description ?? '', parents: o.parents ?? ['base'], settings: {}, items: {} }, 'created')
     return this.story(name)
   }
@@ -251,7 +259,7 @@ export class Library {
   story(name: string): Story {
     const dir = this.workDir(name)
     if (!existsSync(dir)) throw new Error(`There is no work "${name}" (known: ${this.works().join(', ') || 'none'})`)
-    return new Story(dir, DEFAULT_STORY_CONFIG)
+    return new Story(dir)
   }
 
   /** Move a profile, reference or work to archive/. Refused while anything inherits from the profile. */

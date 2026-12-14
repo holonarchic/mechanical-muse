@@ -1,8 +1,8 @@
-# alignment: {"id":"data-model","status":"current","drawn_at":"0c5a3794a6b1438ccc8bf8c735fc6573ff8e370d","covers":["packages/engine/src/library.ts","packages/engine/src/profiles.ts","packages/engine/src/training.ts","packages/engine/src/inference.ts","packages/engine/src/budget.ts","packages/engine/src/run.ts","packages/core/src/story.ts","templates/**"],"depicts":[]}
+# alignment: {"id":"data-model","status":"current","drawn_at":"630a0867747b9a4a16b7e16209cbbaaa6f0e969d","covers":["packages/engine/src/library.ts","packages/engine/src/profiles.ts","packages/engine/src/training.ts","packages/engine/src/inference.ts","packages/engine/src/budget.ts","packages/engine/src/run.ts","packages/core/src/story.ts","templates/**"],"depicts":[]}
 ...@_style
 direction: down
 
-title: "Data model (workspace files) — mechanical-muse\ndrawn at 0c5a379 · 2026-12-12" {class: title}
+title: "Data model (workspace files) — mechanical-muse\ndrawn at 630a086 · 2026-12-13" {class: title}
 
 reference: {
   class: entity
@@ -26,7 +26,7 @@ item: {
   label: "Item · inside profile.yml"
   text: "text, with {{placeholders}}"
   place: near-task · priority
-  examples: examples · excerpt
+  examples: before/after examples
   off: "off: switch inherited off"
 }
 budget: {
@@ -42,14 +42,13 @@ work: {
   profile: profile/ (own profile)
   story: outline/ · manuscript/
   state: "state/ characters, world, threads, timeline"
-  log: log/ flags · hand-edits
+  log: log/ flags · changes · change log
 }
 session: {
   class: entity
   label: "Training session · <profile>/training/"
-  prompts: "prompts: practice, held-back"
+  prompts: "prompts: mostly far, one near"
   rounds: rounds (count)
-  glossary: glossary
 }
 round: {
   class: entity
@@ -68,13 +67,6 @@ take: {
   text: take N text
   kept: "kept → manuscript/<scene>.md"
 }
-heldback: {
-  class: entity
-  label: "Held-back run · training/heldback/NN/"
-  after: after round N
-  each: "per prompt: pass, why"
-  passed: passed (all)
-}
 packet: {
   class: entity
   label: "Packet log · …/packets/*.json"
@@ -90,7 +82,6 @@ profile -> item: 1..* {class: sync}
 work -> profile: own profile {class: sync}
 profile -> session: training {class: sync}
 session -> round: 1..* {class: sync}
-session -> heldback: held-back runs {class: sync}
 work -> take: takes {class: sync}
 round -> packet: packets {class: sync}
 take -> packet: packets (reader) {class: sync}

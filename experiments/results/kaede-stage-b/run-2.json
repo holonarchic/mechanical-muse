@@ -1,0 +1,26 @@
+{
+  "run": 2,
+  "model": "cli:haiku",
+  "work": "kaede-stage-b-run-2",
+  "profiles": "100e94320b18",
+  "training": "none",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05",
+    "ch01/s06",
+    "ch01/s07"
+  ],
+  "words": 12586,
+  "benchmarkWords": 11851,
+  "lengthOff": 0.06202008269344359,
+  "longestSharedRun": {
+    "words": 6,
+    "run": "the last day of golden week"
+  },
+  "flags": 25,
+  "spent": 0,
+  "at": "2026-12-14T02:32:31.967Z"
+}

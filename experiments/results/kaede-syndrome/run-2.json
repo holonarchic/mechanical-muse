@@ -1,0 +1,18 @@
+{
+  "run": 2,
+  "work": "kaede-syndrome-run-2",
+  "profiles": "eb3ee11d9e8d",
+  "training": "none",
+  "scenes": [],
+  "words": 0,
+  "benchmarkWords": 11851,
+  "lengthOff": 0,
+  "longestSharedRun": {
+    "words": 0,
+    "run": ""
+  },
+  "flags": 0,
+  "spent": 0.03351921599999996,
+  "at": "2026-12-13T09:54:33.513Z",
+  "stopped": "DeepSeek answered 402: {\"error\":{\"message\":\"Insufficient Balance (request_id: f1d1f839-ca71-4f5d-873a-4ef2f7246e67)\",\"type\":\"insufficient_balance_error\",\"param\":null,\"code\":\"insufficient_balance_error\"}}"
+}

@@ -1,0 +1,33 @@
+writer · round 1 · p01 · before · ~443 of 16000 tokens · packet 602e7914faae
+writer · round 1 · p02 · before · ~430 of 16000 tokens · packet c807cdf6c065
+writer · round 1 · p03 · before · ~431 of 16000 tokens · packet 003590249693
+evaluator · round 1 · proposals · ~5995 of 40000 tokens · packet 5ad551543c4a
+  evaluator's answer was rejected: an example's "before" must be copied word for word from the writer's drafts: "He said it plainly, the way he said most things, which was probably why people gave him their lab reports to check."
+evaluator · round 1 · proposals · ~7190 of 40000 tokens · packet 4b931bee199e
+writer · round 1 · p01 · after · ~1092 of 16000 tokens · packet daf070b707bf
+writer · round 1 · p02 · after · ~1079 of 16000 tokens · packet fe613a198319
+writer · round 1 · p03 · after · ~1080 of 16000 tokens · packet 0fb0f3adbd4f
+comparer · round 1 · p01 · first order · ~3984 of 30000 tokens · packet 78d41a043888
+comparer · round 1 · p01 · second order · ~3984 of 30000 tokens · packet 5b55267b854e
+comparer · round 1 · p02 · first order · ~4333 of 30000 tokens · packet c2c1bbe50b60
+comparer · round 1 · p02 · second order · ~4333 of 30000 tokens · packet ee1987341fe8
+comparer · round 1 · p03 · first order · ~4394 of 30000 tokens · packet e342bd058262
+comparer · round 1 · p03 · second order · ~4394 of 30000 tokens · packet 5b940e853732
+Round 1: dropped (the new version won 1 of 3; needed 2)
+writer · round 2 · p04 · before · ~437 of 16000 tokens · packet c82d55e24e94
+writer · round 2 · p05 · before · ~421 of 16000 tokens · packet 3e60536f17e4
+writer · round 2 · p06 · before · ~437 of 16000 tokens · packet e99710ded913
+evaluator · round 2 · proposals · ~6266 of 40000 tokens · packet 5ec3f046a6ee
+writer · round 2 · p04 · after · ~1097 of 16000 tokens · packet 56721bc54b83
+writer · round 2 · p05 · after · ~1081 of 16000 tokens · packet db75b328d514
+writer · round 2 · p06 · after · ~1097 of 16000 tokens · packet 174d63e22755
+comparer · round 2 · p04 · first order · ~4234 of 30000 tokens · packet 8d7f267ea1a6
+comparer · round 2 · p04 · second order · ~4234 of 30000 tokens · packet 508d234aa071
+comparer · round 2 · p05 · first order · ~3901 of 30000 tokens · packet 3a7941321beb
+comparer · round 2 · p05 · second order · ~3901 of 30000 tokens · packet 233d2ccb7143
+comparer · round 2 · p06 · first order · ~3987 of 30000 tokens · packet 34fa83a97f4e
+comparer · round 2 · p06 · second order · ~3987 of 30000 tokens · packet 8c420ac5679e
+Round 2: dropped (the new version won 1 of 3; needed 2)
+Optimize stopped: two rounds in a row won nothing ($0.0478 spent)
+Stopped: two rounds in a row won nothing; spent $0.0478
+EXIT=0

@@ -1,0 +1,26 @@
+{
+  "run": 2,
+  "model": "cli:haiku",
+  "work": "kaede-stage-a-run-2",
+  "profiles": "84eeb1378e85",
+  "training": "none",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05",
+    "ch01/s06",
+    "ch01/s07"
+  ],
+  "words": 9397,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.20707113323770146,
+  "longestSharedRun": {
+    "words": 8,
+    "run": "room was at the end of the hall"
+  },
+  "flags": 32,
+  "spent": 0,
+  "at": "2026-12-14T00:18:23.310Z"
+}

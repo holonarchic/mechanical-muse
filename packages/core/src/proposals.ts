@@ -1,9 +1,9 @@
 import type { Story } from './story.ts'
 
 /**
- * The updater stages its changes under work/proposed/: whole files mirror
- * state/ paths, and `<file>.append` holds lines to append. Gate C shows the
- * author this diff; applying it is the only way the state changes.
+ * The record keeper stages its changes under work/proposed/: whole files mirror
+ * state/ paths, and `<file>.append` holds lines to append. Applying them is the
+ * only way the state changes. Stage 3 builds the curator's diff on this.
  */
 export interface Proposal {
   target: string
@@ -19,17 +19,6 @@ export function listProposals(story: Story): Proposal[] {
     const target = append ? rel.slice(0, -'.append'.length) : rel
     return { target, kind: append ? 'append' : 'replace', content: story.read(f), previous: story.readOr(target) }
   })
-}
-
-export function renderProposals(ps: Proposal[]): string {
-  if (!ps.length) return 'No record changes proposed.'
-  return ps
-    .map((p) =>
-      p.kind === 'append'
-        ? `### ${p.target} (append)\n${p.content.trim()}`
-        : `### ${p.target} (${p.previous ? 'rewrite' : 'new'})\n${p.content.trim()}`,
-    )
-    .join('\n\n')
 }
 
 export function applyProposals(story: Story): string[] {

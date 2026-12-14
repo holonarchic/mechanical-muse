@@ -1,0 +1,80 @@
+Every agent uses cli:haiku for this run
+writer · round 18 · p07 · before · ~3030 of 16000 tokens · packet 9bead3122617
+(node:54024) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+writer · round 18 · p08 · before · ~3026 of 16000 tokens · packet f3ef05fba166
+writer · round 18 · p09 · before · ~3041 of 16000 tokens · packet e72ab2b3c8cd
+evaluator · round 18 · proposals · ~10511 of 40000 tokens · packet 4cd2a56061c3
+writer · round 18 · p07 · after · ~3179 of 16000 tokens · packet 7a27d24f9c57
+writer · round 18 · p08 · after · ~3175 of 16000 tokens · packet 2223e20f640e
+writer · round 18 · p09 · after · ~3190 of 16000 tokens · packet 92fecadb9335
+comparer · round 18 · p07 · first order · ~3984 of 30000 tokens · packet eb0c305745e9
+comparer · round 18 · p07 · second order · ~3984 of 30000 tokens · packet 546180817a06
+comparer · round 18 · p08 · first order · ~3995 of 30000 tokens · packet 506aa3b1de22
+comparer · round 18 · p08 · second order · ~3995 of 30000 tokens · packet 1dcd6385247a
+comparer · round 18 · p09 · first order · ~3993 of 30000 tokens · packet 7ecc03427105
+comparer · round 18 · p09 · second order · ~3993 of 30000 tokens · packet af81d0f1c571
+Round 18: dropped (the new version won 1 of 3; needed 2)
+writer · round 19 · p01 · before · ~3168 of 16000 tokens · packet 748359e2e5bb
+writer · round 19 · p02 · before · ~3155 of 16000 tokens · packet 48eb1a85bfb6
+writer · round 19 · p03 · before · ~3156 of 16000 tokens · packet a03b843da2cc
+evaluator · round 19 · proposals · ~10298 of 40000 tokens · packet f73b5eb6abf2
+writer · round 19 · p01 · after · ~3200 of 16000 tokens · packet b123e1411bf2
+writer · round 19 · p02 · after · ~3187 of 16000 tokens · packet 0138f9b7fa21
+writer · round 19 · p03 · after · ~3188 of 16000 tokens · packet 510764d23191
+comparer · round 19 · p01 · first order · ~4122 of 30000 tokens · packet 970671d53db2
+comparer · round 19 · p01 · second order · ~4122 of 30000 tokens · packet e9b69583a347
+comparer · round 19 · p02 · first order · ~3940 of 30000 tokens · packet 2610e2f4e97f
+comparer · round 19 · p02 · second order · ~3940 of 30000 tokens · packet 704362cce552
+comparer · round 19 · p03 · first order · ~3673 of 30000 tokens · packet 67e9e94bad1a
+comparer · round 19 · p03 · second order · ~3673 of 30000 tokens · packet 7b2abed73b9c
+Round 19: kept (the new version won 2 of 3; needed 2)
+writer · round 20 · p04 · before · ~3072 of 16000 tokens · packet dff2f242677f
+writer · round 20 · p05 · before · ~3056 of 16000 tokens · packet c6ef3e9d6cb3
+writer · round 20 · p06 · before · ~3072 of 16000 tokens · packet b8fac40a62af
+evaluator · round 20 · proposals · ~10651 of 40000 tokens · packet 04b9443a041d
+writer · round 20 · p04 · after · ~3188 of 16000 tokens · packet 1b0a2c6df527
+writer · round 20 · p05 · after · ~3172 of 16000 tokens · packet ad8b4e7a2a55
+writer · round 20 · p06 · after · ~3188 of 16000 tokens · packet bb01d859cbc4
+comparer · round 20 · p04 · first order · ~3944 of 30000 tokens · packet 5f11902e33cc
+comparer · round 20 · p04 · second order · ~3944 of 30000 tokens · packet 4b853dd92442
+comparer · round 20 · p05 · first order · ~4070 of 30000 tokens · packet d1f3331bbf68
+comparer · round 20 · p05 · second order · ~4070 of 30000 tokens · packet 6fae48fdfc27
+comparer · round 20 · p06 · first order · ~4066 of 30000 tokens · packet 6ddf548683ff
+comparer · round 20 · p06 · second order · ~4066 of 30000 tokens · packet 39d7c3bb3189
+Round 20: dropped (the new version won 0 of 3; needed 2)
+writer · round 21 · p07 · before · ~3094 of 16000 tokens · packet fbcb2c4ebd06
+writer · round 21 · p08 · before · ~3090 of 16000 tokens · packet 7f0f9d7c220d
+writer · round 21 · p09 · before · ~3105 of 16000 tokens · packet bab12ca9528e
+evaluator · round 21 · proposals · ~10501 of 40000 tokens · packet 698d402ee67d
+writer · round 21 · p07 · after · ~3258 of 16000 tokens · packet bf9e6a224907
+writer · round 21 · p08 · after · ~3254 of 16000 tokens · packet 7f73718ff734
+writer · round 21 · p09 · after · ~3269 of 16000 tokens · packet bca52e377476
+comparer · round 21 · p07 · first order · ~4106 of 30000 tokens · packet c2ebeb4279bc
+comparer · round 21 · p07 · second order · ~4106 of 30000 tokens · packet 2fde359c3435
+comparer · round 21 · p08 · first order · ~4179 of 30000 tokens · packet 7cfdca074b1e
+comparer · round 21 · p08 · second order · ~4179 of 30000 tokens · packet 97c21d75e842
+comparer · round 21 · p09 · first order · ~4010 of 30000 tokens · packet 0967b0f3d71a
+comparer · round 21 · p09 · second order · ~4010 of 30000 tokens · packet 293a1ba196dc
+Round 21: dropped (the new version won 0 of 3; needed 2)
+writer · round 22 · p01 · before · ~3077 of 16000 tokens · packet 3ed549de9bdd
+writer · round 22 · p02 · before · ~3064 of 16000 tokens · packet 15fea0f4d3ea
+writer · round 22 · p03 · before · ~3065 of 16000 tokens · packet 8589bce25df0
+evaluator · round 22 · proposals · ~10918 of 40000 tokens · packet 44e81f110bd7
+  evaluator's answer was rejected: an example's "before" must be copied word for word from the writer's drafts: "The freezer beeped again. The wind hit the window again."
+evaluator · round 22 · proposals · ~11509 of 40000 tokens · packet eee84c966358
+  evaluator's answer was rejected: an example's "before" must be copied word for word from the writer's drafts: "The freezer beeped again. The wind hit the window again."
+evaluator · round 22 · proposals · ~11403 of 40000 tokens · packet d279d47e1907
+writer · round 22 · p01 · after · ~3256 of 16000 tokens · packet fbb773a33556
+writer · round 22 · p02 · after · ~3243 of 16000 tokens · packet 4a41a5f5487a
+writer · round 22 · p03 · after · ~3244 of 16000 tokens · packet 1c1b5849f3e4
+comparer · round 22 · p01 · first order · ~3882 of 30000 tokens · packet 47759a549d70
+comparer · round 22 · p01 · second order · ~3882 of 30000 tokens · packet e4d8a4204c0a
+comparer · round 22 · p02 · first order · ~3962 of 30000 tokens · packet b34c206be3ee
+comparer · round 22 · p02 · second order · ~3962 of 30000 tokens · packet a56759d999f0
+comparer · round 22 · p03 · first order · ~3961 of 30000 tokens · packet ea525add1486
+comparer · round 22 · p03 · second order · ~3961 of 30000 tokens · packet 1e09a4a8a782
+Round 22: dropped (the new version won 0 of 3; needed 2)
+Optimize stopped: 3 rounds in a row won nothing ($0.0000 spent)
+Stopped: 3 rounds in a row won nothing; spent $0.0000
+EXIT=0 SECONDS=626

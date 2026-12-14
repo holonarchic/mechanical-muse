@@ -4,9 +4,9 @@ A standalone engine for writing long fiction with language models: like SillyTav
 
 | Read | For |
 |---|---|
-| [SPEC.md](SPEC.md) | What it is and why it is built this way (v1.0) |
+| [SPEC.md](SPEC.md) | What it is and why it is built this way (v1.1, minimal) |
 | [GOAL.md](GOAL.md) | The test it must pass |
-| [requirements.xlsx](requirements.xlsx) | Past test results (they describe v0.2) |
+| [docs/archive/requirements.xlsx](docs/archive/requirements.xlsx) | Past test results (they describe v0.2) |
 
 ## Project alignment
 
@@ -15,14 +15,16 @@ A standalone engine for writing long fiction with language models: like SillyTav
 
 ## Status
 
-The engine follows SPEC v1.0. Everything below works against a fake DeepSeek API, which is what the tests use. None of it has yet run on the real API. Every paid run needs the user's approval first.
+Every stage of SPEC v1.1 is built and tested against a fake DeepSeek API, which is what the tests use. The paid runs are recorded in [docs/RESULTS-2026-12-13.md](docs/RESULTS-2026-12-13.md). Paid runs draw from one overall budget the user sets.
 
 | Stage (SPEC §11) | State |
 |---|---|
-| 1. Steered training | Built: profiles, training page, packet viewer, every draft kept, four-way test |
-| 2. Automatic training | Built: evaluator alone, term check and glossary, held-back check, pruning |
-| 3. Reader | Built: Continue, Retry, Keep, Revise, Edit, story state, forks, write a chapter. Not built: read ahead, drift check |
-| 4. Library | Mostly built: profiles, references and works can be created, edited, copied and archived from the page |
+| 1. The cut | Done |
+| 2. Proof on DeepSeek | Done: tool calls work with thinking on (2026-12-13) |
+| 3. World & style | Built: the curator and its tools, diffs accepted per file, `[user]` facts, the change log and undo, starting a work from notes or a reference |
+| 4. Optimize on demand | Built: on a profile or a work, *untested* items first, the budget cap and stop rule, reading goes on |
+| 5. Long story | Built: chapters break where the outline says, the next act through the curator, a 100-scene run on the fake API |
+| GOAL.md test | Built: the unattended runner, blind pairs and scoring (`muse experiment`, `pairs`, `score`) |
 
 ## Quick start
 
@@ -38,6 +40,11 @@ npm run muse -- help           # every command
 
 Paid commands need `--spend` and draw from one overall budget, which starts at $0. Set it with `muse budget <dollars>` or on the Budget page. Set real prices too (`muse budget prices <model> <input> <cached> <output>`): the defaults are stand-ins, set high on purpose.
 
+The engine's model is DeepSeek Flash (`DEEPSEEK_API_KEY` in `.env`). For development and plumbing checks, Claude Haiku can stand in for every agent, two ways:
+
+- `--model=cli:haiku` (or `MUSE_MODEL=cli:haiku` in `.env`): each call runs `claude -p --model haiku` on this computer, on your Claude plan. No API key, and the budget is charged nothing. Claude Code's own tools, settings and MCP servers are left out, and the engine's tools are emulated with a `<tool_calls>` block. It is slower, one process per call. Sign in to `claude` once first. If `claude` is not on the PATH, set `MUSE_CLAUDE_BIN`.
+- `--model=claude-haiku-5-5`: the Anthropic API, with `ANTHROPIC_API_KEY` in `.env`. Haiku's prices are built in, and packet logs and experiment reports name the model that answered. Quality readings meant for the real writer still need a Flash run.
+
 ## A first session
 
 ```sh
@@ -45,8 +52,12 @@ M="npm run muse --"
 $M reference add bunny test_texts/book.txt --exclude=1   # chapter 1 is the benchmark: never used in training
 $M profile new light-novel
 $M profile new bunny-style --parents=light-novel --reference=bunny
-$M train prompts bunny-style --spend                     # the scene-setter writes practice and held-back prompts
+$M train prompts bunny-style --spend                     # the scene-setter writes practice prompts
 $M serve --spend                                         # then train on the Training page
+$M work new kaede --parents=bunny-style
+$M start kaede --note="<premise>" --from-reference --spend   # the curator proposes the outline and starting state
+$M accept kaede c0001                                    # nothing changes until you accept
+$M chapter kaede --spend                                 # the outline's first chapter, unattended
 ```
 
 On the Training page: start a round, highlight text in the drafts, and comment. The evaluator turns your comments into one to three edits. You approve them, the writer redoes the scenes, and you pick the better version of each without knowing which is new. The edits stay only if you prefer the new versions.
@@ -59,14 +70,13 @@ workspace/                         yours; not in git
   profiles/<name>/
     profile.yml                    parents, reference, settings, items (only what differs from the parents)
     history.jsonl                  every edit, for undo
-    training/                      prompts, rounds and every draft, held-back runs, glossary, four-way runs, packets/
+    training/                      prompts, rounds and every draft, packets/
   references/<name>/               meta.yml, chapters/NN.md
   works/<name>/
     profile/                       the work's own profile (ref: works/<name>)
     outline/ manuscript/ state/    the story
     takes/<scene>/                 every take, and the scene's brief
-    history/<scene>/state/         the state as it stood after each scene
-    log/                           packets/, flags.json, hand-edits.json
+    log/                           packets/, flags.json, changes/ (proposed), changes.jsonl (accepted, for undo)
   archive/
 ```
 
@@ -76,7 +86,7 @@ A profile file:
 parents: [light-novel, slow-burn]    # later parents override earlier ones
 reference: bunny
 settings:
-  referenceForWriter: none           # none | excerpts | passages
+  referenceForWriter: none           # none | passages
   placeholders: { char: Mai }
 items:
   dialogue-rhythm:
@@ -92,15 +102,18 @@ items:
 packages/core/src/       a work's story files and state, quote checks, search, copy checks; no network
 packages/engine/src/
   settings.ts            every setting and its default; agents
-  profiles.ts            items, inheritance (C3), edits, placeholders, the fixed item
+  profiles.ts            items, inheritance, edits, placeholders, the fixed item
   library.ts             workspace: profiles with history, references, works, the copy check
   packet.ts              recipes: what each agent may see; exact packets, or a refusal
   run.ts                 run an order, log the packet and reply, retry unusable answers
   client.ts agent.ts     DeepSeek calls (streaming too), the tool loop
+  anthropic.ts           the Claude stand-in through the API (Anthropic SDK)
+  claude-code.ts         the Claude stand-in through Claude Code (cli:<model>); app.ts routes by model name
   limits.ts budget.ts    per-run hard limits; the one overall budget
-  training.ts            rounds (steered, automatic, prune), term check, held-back check
-  fourway.ts             the four-way test
-  inference.ts tools.ts  the reader: Continue, Keep, Revise, state, forks, chapters; story setup
+  training.ts            rounds (steered, automatic, removal), the stop rule
+  inference.ts tools.ts  the reader: Continue, Keep, Revise, state, chapters from the outline; the record keeper's flags
+  world.ts               World & style: the curator and its tools, proposed changes, [user] facts, the change log
+  experiment.ts          the GOAL.md test: unattended runs, blind pairs, scoring
   server.ts ui/          the app, on this computer only
   app.ts cli.ts          hosts for paid runs; the muse command
 prompts/                 each agent's job, for any book; templates/

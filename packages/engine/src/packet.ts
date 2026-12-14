@@ -24,16 +24,14 @@ const U = (name: string, need: Entry['need'] = 'kept'): Entry => ({ name, where:
  * other entry is an input the coordinator names. An input not listed is refused.
  */
 export const RECIPES: Record<AgentName, Entry[]> = {
-  'scene-setter': [S('prompt'), S('reference', 'required'), U('avoid', 'droppable'), U('task')],
-  writer: [S('prompt'), S('items'), S('reference', 'droppable'), U('lore', 'droppable'), U('recent', 'droppable'), U('brief'), U('scene'), U('draft'), U('selection'), U('notes'), U('instruction'), U('items-near-task'), U('task')],
-  evaluator: [S('prompt'), S('reference', 'droppable'), S('glossary', 'droppable'), U('context-set', 'required'), U('history', 'droppable'), U('comments'), U('answers'), U('rule'), U('description'), U('drafts'), U('task')],
-  describer: [S('prompt'), U('set-a', 'required'), U('set-b', 'required'), U('task')],
-  comparer: [S('prompt'), S('reference', 'droppable'), U('version-a', 'required'), U('version-b', 'required'), U('task')],
-  checker: [S('prompt'), S('reference', 'required'), U('scene'), U('draft', 'required'), U('task')],
-  planner: [S('prompt'), U('outline'), U('state', 'droppable'), U('dossier', 'droppable'), U('recent', 'droppable'), U('direction'), U('template'), U('task')],
-  continuity: [S('prompt'), U('state', 'droppable'), U('quoted', 'droppable'), U('brief'), U('draft', 'required'), U('task')],
+  'scene-setter': [S('prompt'), S('reference'), S('standard'), U('world', 'droppable'), U('avoid', 'droppable'), U('task')],
+  // The author's passages sit next to the task: the last thing the writer reads before writing is the manner.
+  writer: [S('prompt'), S('items'), U('book', 'droppable'), U('lore', 'droppable'), U('recent', 'droppable'), U('brief'), U('scene'), U('so-far'), U('draft'), U('selection'), U('notes'), U('instruction'), U('reference'), U('items-near-task'), U('task')],
+  evaluator: [S('prompt'), S('reference', 'droppable'), U('context-set', 'required'), U('history', 'droppable'), U('comments'), U('answers'), U('drafts'), U('tells'), U('dialogue', 'droppable'), U('task')],
+  comparer: [S('prompt'), S('reference', 'droppable'), S('standard'), U('version-a', 'required'), U('version-b', 'required'), U('task')],
+  planner: [S('prompt'), U('outline'), U('state', 'droppable'), U('recent', 'droppable'), U('direction'), U('template'), U('task')],
   'record-keeper': [S('prompt'), S('formats'), U('state', 'droppable'), U('brief'), U('scene', 'required'), U('task')],
-  'story-setup': [S('prompt'), U('book', 'required'), U('formats'), U('limits'), U('task')],
+  curator: [S('prompt'), S('formats'), U('own-profile'), U('listing'), U('outline', 'droppable'), U('reference'), U('selection'), U('note', 'required'), U('task')],
 }
 
 /** Agents whose recipe takes profile items. Fixed items reach every agent they name. */
@@ -106,7 +104,6 @@ export function buildPacket(order: Order): Packet | Refusal {
 
 function renderItem(item: ResolvedItem, s: Settings): { text: string; unfilled: string[] } {
   const parts = [item.text]
-  if (item.excerpt && s.referenceForWriter === 'excerpts') parts.push(`<excerpt>\n${item.excerpt}\n</excerpt>`)
   for (const e of item.examples) parts.push(`<example>\n<before>\n${e.before}\n</before>\n<after>\n${e.after}\n</after>\n</example>`)
   const { text, unfilled } = fill(parts.join('\n'), s.placeholders)
   return { text: `<rule name="${item.name}">\n${text}\n</rule>`, unfilled }

@@ -1,0 +1,126 @@
+{
+  "packet": "2026-12-14T02-24-48-594Z-0017-writer-d9b68d6ee8a0.json",
+  "label": "ch01/s04 · take 1 · part 2/2",
+  "model": "haiku",
+  "effort": "low",
+  "blocksInOrder": [
+    "book",
+    "lore",
+    "lore",
+    "lore",
+    "lore",
+    "lore",
+    "lore",
+    "lore",
+    "recent",
+    "brief",
+    "so-far",
+    "reference",
+    "reference",
+    "reference",
+    "reference",
+    "reference",
+    "reference",
+    "task"
+  ],
+  "rebuiltMatchesLogged": true,
+  "v6": "skipped: the reference passages already sit right before the task",
+  "variants": {
+    "V1": {
+      "inputWords": 5428,
+      "userWords": 5058,
+      "blocks": [
+        "bunny-vol1 passage 11 (confrontation and emotional breakthrough)",
+        "bunny-vol1 passage 18 (quiet interior reflection)",
+        "bunny-vol1 passage 19 (quiet interior reflection)",
+        "bunny-vol1 passage 20 (travel and transit passage)",
+        "bunny-vol1 passage 21 (quiet interior reflection)",
+        "bunny-vol1 passage 40 (travel and transit passage)",
+        "task"
+      ]
+    },
+    "V2": {
+      "inputWords": 6097,
+      "userWords": 5727,
+      "blocks": [
+        "brief ch01/s04",
+        "bunny-vol1 passage 11 (confrontation and emotional breakthrough)",
+        "bunny-vol1 passage 18 (quiet interior reflection)",
+        "bunny-vol1 passage 19 (quiet interior reflection)",
+        "bunny-vol1 passage 20 (travel and transit passage)",
+        "bunny-vol1 passage 21 (quiet interior reflection)",
+        "bunny-vol1 passage 40 (travel and transit passage)",
+        "task"
+      ]
+    },
+    "V3": {
+      "inputWords": 11233,
+      "userWords": 10863,
+      "blocks": [
+        "outline/book.md",
+        "state/key-facts.md (key facts)",
+        "state/characters/mai-sakurajima.md (chosen by the planner)",
+        "state/characters/kaede-azusagawa.md (chosen by the planner)",
+        "state/characters/sakuta-azusagawa.md (chosen by the planner)",
+        "state/world/shichirigahama-station.md (chosen by the planner)",
+        "state/world/azusagawa-apartment.md (named in the brief)",
+        "state/world/sakurajima-apartment.md (named in the brief)",
+        "recent story text",
+        "brief ch01/s04",
+        "this scene so far",
+        "bunny-vol1 passage 11 (confrontation and emotional breakthrough)",
+        "bunny-vol1 passage 18 (quiet interior reflection)",
+        "bunny-vol1 passage 19 (quiet interior reflection)",
+        "bunny-vol1 passage 20 (travel and transit passage)",
+        "bunny-vol1 passage 21 (quiet interior reflection)",
+        "bunny-vol1 passage 40 (travel and transit passage)",
+        "task"
+      ]
+    },
+    "V4": {
+      "inputWords": 8725,
+      "userWords": 8355,
+      "blocks": [
+        "outline/book.md",
+        "state/key-facts.md (key facts)",
+        "state/characters/mai-sakurajima.md (chosen by the planner)",
+        "state/characters/kaede-azusagawa.md (chosen by the planner)",
+        "state/characters/sakuta-azusagawa.md (chosen by the planner)",
+        "state/world/shichirigahama-station.md (chosen by the planner)",
+        "state/world/azusagawa-apartment.md (named in the brief)",
+        "state/world/sakurajima-apartment.md (named in the brief)",
+        "brief ch01/s04",
+        "this scene so far",
+        "bunny-vol1 passage 11 (confrontation and emotional breakthrough)",
+        "bunny-vol1 passage 18 (quiet interior reflection)",
+        "bunny-vol1 passage 19 (quiet interior reflection)",
+        "bunny-vol1 passage 20 (travel and transit passage)",
+        "bunny-vol1 passage 21 (quiet interior reflection)",
+        "bunny-vol1 passage 40 (travel and transit passage)",
+        "task"
+      ]
+    },
+    "V5": {
+      "inputWords": 7931,
+      "userWords": 7561,
+      "blocks": [
+        "outline/book.md",
+        "state/key-facts.md (key facts)",
+        "state/characters/mai-sakurajima.md (chosen by the planner)",
+        "state/characters/kaede-azusagawa.md (chosen by the planner)",
+        "state/characters/sakuta-azusagawa.md (chosen by the planner)",
+        "state/world/shichirigahama-station.md (chosen by the planner)",
+        "state/world/azusagawa-apartment.md (named in the brief)",
+        "state/world/sakurajima-apartment.md (named in the brief)",
+        "brief ch01/s04",
+        "bunny-vol1 passage 11 (confrontation and emotional breakthrough)",
+        "bunny-vol1 passage 18 (quiet interior reflection)",
+        "bunny-vol1 passage 19 (quiet interior reflection)",
+        "bunny-vol1 passage 20 (travel and transit passage)",
+        "bunny-vol1 passage 21 (quiet interior reflection)",
+        "bunny-vol1 passage 40 (travel and transit passage)",
+        "task"
+      ]
+    }
+  }
+}

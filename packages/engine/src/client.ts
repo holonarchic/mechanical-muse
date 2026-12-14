@@ -12,7 +12,7 @@ export interface ToolCall {
 
 export type ChatMessage =
   | { role: 'system' | 'user'; content: string }
-  | { role: 'assistant'; content: string | null; reasoning_content?: string; tool_calls?: ToolCall[] }
+  | { role: 'assistant'; content: string | null; reasoning_content?: string; tool_calls?: ToolCall[]; blocks?: unknown[] }
   | { role: 'tool'; tool_call_id: string; content: string }
 
 export interface ToolSpec {
@@ -35,6 +35,8 @@ export interface ChatReply {
   finishReason: string
   /** `calls` includes failed attempts. */
   usage: Usage
+  /** The final answer, given with the last tool calls: once they all succeed, the agent is done. */
+  final?: string
 }
 
 export interface ClientOptions {
@@ -50,13 +52,19 @@ export interface ClientOptions {
   log?: (line: string) => void
 }
 
+/** What the engine needs of a model provider: one request at a time, within the run's limits. */
+export interface ModelClient {
+  readonly limiter: Limiter
+  chat(req: ChatRequest, onText?: (piece: string) => void): Promise<ChatReply>
+}
+
 const RETRYABLE = new Set([429, 500, 503])
 
 /** A problem that trying again will not fix. */
 class FinalError extends Error {}
 
 /** The only way the engine reaches a model: DeepSeek's own API, within the run's limits. */
-export class DeepSeekClient {
+export class DeepSeekClient implements ModelClient {
   readonly limiter: Limiter
   readonly #key: string
   readonly #url: string

@@ -1,6 +1,8 @@
 import type { Story } from './story.ts'
 import type { Issue } from './anchors.ts'
 import { SCENE_ID, SCENE_ID_G } from './story.ts'
+import { TIMELINE_WINDOW } from './config.ts'
+import { unmark } from './ownership.ts'
 
 export const THREAD_STATES = ['planted', 'building', 'paid', 'dropped'] as const
 export type ThreadState = (typeof THREAD_STATES)[number]
@@ -26,7 +28,7 @@ export function parseThreads(text: string): ParsedThreads {
     const m = head.match(/^## (T-\d+)\s*(.*)$/)!
     const fields = new Map<string, string>()
     for (const line of body) {
-      const f = line.match(/^([a-z][a-z ]*?):\s*(.*)$/i)
+      const f = unmark(line).match(/^([a-z][a-z ]*?):\s*(.*)$/i)
       if (f) fields.set(f[1].trim().toLowerCase(), f[2].trim())
     }
     return { id: m[1], title: m[2].trim(), fields, raw: raw.trimEnd() + '\n' }
@@ -77,11 +79,11 @@ export function archiveThreads(story: Story): { moved: string[] } {
  * Entries anchored before the window (last N scenes in reading order) move to
  * timeline-archive.md, so timeline.md stays under its cap as the book grows.
  */
-export function archiveTimeline(story: Story): { moved: number } {
+export function archiveTimeline(story: Story, windowScenes = TIMELINE_WINDOW): { moved: number } {
   const text = story.readOr('state/timeline.md')
   if (!text) return { moved: 0 }
   const order = story.order().filter((s) => story.resolveScene(s))
-  const cutoff = order.length - story.config.timeline.windowScenes
+  const cutoff = order.length - windowScenes
   if (cutoff <= 0) return { moved: 0 }
   const keep: string[] = []
   const move: string[] = []

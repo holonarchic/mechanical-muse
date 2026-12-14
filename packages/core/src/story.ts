@@ -1,6 +1,6 @@
 import { readFileSync, existsSync, readdirSync, writeFileSync, mkdirSync, statSync, rmSync } from 'node:fs'
 import { join, dirname, relative, sep } from 'node:path'
-import { DEFAULT_STORY_CONFIG, type StoryConfig } from './config.ts'
+import { TOKEN_MARGIN } from './config.ts'
 import { estimateTokens } from './tokens.ts'
 
 export const SCENE_ID = /ch\d{2,}\/s\d{2,}[a-z]?/
@@ -11,13 +11,11 @@ const ALIAS_LINE = /^alias:\s*(ch\d{2,}\/s\d{2,}[a-z]?)\s*$/
 /** One work's story files: outline, manuscript, state. All paths are posix, relative to root. */
 export class Story {
   readonly root: string
-  readonly config: StoryConfig
   private _order: string[] | undefined
   private _aliases: Map<string, string> | undefined
 
-  constructor(root: string, config: StoryConfig = DEFAULT_STORY_CONFIG) {
+  constructor(root: string) {
     this.root = root
-    this.config = config
   }
 
   abs(rel: string): string {
@@ -56,7 +54,7 @@ export class Story {
   }
 
   tokens(text: string): number {
-    return estimateTokens(text, this.config.tokenMargin)
+    return estimateTokens(text, TOKEN_MARGIN)
   }
 
   /** Files under a folder (recursive), posix-relative, sorted. */
@@ -137,28 +135,6 @@ export class Story {
     const pos = order.indexOf(id)
     const prior = pos === -1 ? order : order.slice(0, pos)
     return prior.filter((s) => this.resolveScene(s))
-  }
-
-  previousScene(id: string): string | undefined {
-    const prior = this.scenesBefore(id)
-    return prior[prior.length - 1]
-  }
-
-  /** Last `words` words of the scene before `id` in reading order. */
-  tail(id: string, words: number): { scene?: string; text: string } {
-    const prev = this.previousScene(id)
-    if (!prev) return { text: '' }
-    const body = this.sceneText(prev).replace(/^#.*\n+/, '')
-    const tokens = body.split(/(\s+)/)
-    // tokens alternates word/space; walk from the end collecting `words` words
-    let count = 0
-    let i = tokens.length
-    while (i > 0 && count < words) {
-      i--
-      if (tokens[i].trim() !== '') count++
-    }
-    const text = tokens.slice(i).join('').trim()
-    return { scene: prev, text: i > 0 ? '…' + text : text }
   }
 }
 

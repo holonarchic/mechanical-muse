@@ -6,10 +6,10 @@ import { checkSnapshot, type SnapshotCheckOptions } from './snapshot.ts'
 import { checkThreads } from './threads.ts'
 import { matchGlob } from './glob.ts'
 
-const ANCHORED = ['state/**', 'work/brief.md']
+const ANCHORED = ['state/**', 'takes/*/brief.md']
 
 /**
- * Validate one write before it lands (G2 caps, G3 snapshot schema, G4 anchors,
+ * Validate one write before it lands (size limits, snapshot fields, anchors,
  * thread format). This is what the agents' write tools call; errors go back to
  * the model as "rewrite to fit" messages.
  */
@@ -25,11 +25,7 @@ export function checkWrite(story: Story, relPath: string, content: string, opts:
 /** Whole-story lint: re-validates every anchor, so prose edits can't silently break the story state. */
 export function lintProject(story: Story): Issue[] {
   const issues: Issue[] = []
-  const files = [
-    ...story.list('state'),
-    ...story.list('outline'),
-    ...(story.exists('work/brief.md') ? ['work/brief.md'] : []),
-  ]
+  const files = [...story.list('state'), ...story.list('outline')]
   for (const f of files) {
     const content = story.read(f)
     issues.push(...checkCap(story, f, content))

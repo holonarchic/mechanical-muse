@@ -19,8 +19,8 @@ const ok = (p: ReturnType<typeof buildPacket>): Packet => {
 test('a packet holds only what the recipe allows; anything else is refused', () => {
   const p = buildPacket(order({ inputs: [{ name: 'glossary', source: 'glossary', text: 'secret wordings' }] }))
   assert.ok(!p.ok && /may not be given "glossary"/.test(p.reason))
-  const c = buildPacket(order({ agent: 'checker', inputs: [{ name: 'draft', source: 'd', text: 'x' }] }))
-  assert.ok(!c.ok && /needs "reference"/.test(c.reason))
+  const c = buildPacket(order({ agent: 'curator', inputs: [{ name: 'listing', source: 'd', text: 'x' }] }))
+  assert.ok(!c.ok && /needs "note"/.test(c.reason))
   // The writer's recipe has no scores, no context-set and no reference by name other than its own slot.
   for (const name of ['context-set', 'history', 'comments', 'version-a']) assert.equal(buildPacket(order({ inputs: [{ name, source: name, text: 'x' }] })).ok, false, name)
 })
@@ -40,7 +40,7 @@ test('fixed items reach every agent they name, even those without profile items;
   const p = ok(buildPacket(order({ agent: 'planner', inputs: [], items: [...FIXED_ITEMS, rule('pace', 'Keep it brisk.', { for: ['writer', 'planner'] })] })))
   assert.match(p.messages[0].content, /name="minors"/)
   assert.doesNotMatch(p.messages[0].content, /name="pace"/)
-  const c = ok(buildPacket(order({ agent: 'continuity', inputs: [{ name: 'draft', source: 'd', text: 'x' }] })))
+  const c = ok(buildPacket(order({ agent: 'record-keeper', inputs: [{ name: 'scene', source: 'd', text: 'x' }] })))
   assert.doesNotMatch(c.messages.map((m) => m.content).join(), /<rule/)
 })
 
@@ -58,14 +58,12 @@ test('over the limit: optional items go first, lowest priority first; then dropp
   assert.ok(!refused.ok && /over its limit of 200/.test(refused.reason))
 })
 
-test('excerpts show only when the writer may see them; copied items are left out, with the reason logged', () => {
+test('items that copy the reference are left out when the writer may not see it, with the reason logged', () => {
   const ref = 'the lighthouse keeper brought bread and bad news and set both on the table'
-  const items = [...FIXED_ITEMS, rule('x', 'Pair kindness with bad news.', { excerpt: 'brought bread and bad news' }), rule('copy', `Do this: ${ref}.`)]
+  const items = [...FIXED_ITEMS, rule('x', 'Pair kindness with bad news.'), rule('copy', `Do this: ${ref}.`)]
   const none = ok(buildPacket(order({ items, referenceText: ref })))
-  assert.doesNotMatch(none.messages[0].content, /<excerpt>/)
+  assert.match(none.messages[0].content, /name="x"/)
   assert.ok(none.omitted.some((o) => o.source === 'item copy' && /copies the reference/.test(o.why)))
-  const ex = ok(buildPacket(order({ items, referenceText: ref, settings: settings((s) => (s.referenceForWriter = 'excerpts')) })))
-  assert.match(ex.messages[0].content, /<excerpt>\nbrought bread and bad news\n<\/excerpt>/)
 })
 
 test('placeholders are filled from settings; an unfilled one is noted', () => {

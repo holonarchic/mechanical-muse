@@ -1,4 +1,4 @@
-import { type Issue, type Story, checkWrite, extractAnchors, renderIssues, validateAnchors } from '../../core/src/index.ts'
+import { type Issue, type Story, checkWrite, extractAnchors, findQuote, renderIssues, sharedRuns, splitParagraphs, validateAnchors } from '../../core/src/index.ts'
 import type { Tool } from './agent.ts'
 
 /** Resolve a model-supplied story path, refusing anything outside the allowed folders. */
@@ -23,8 +23,55 @@ function str(args: Record<string, unknown>, key: string): string {
 const object = (properties: Record<string, unknown>, required: string[]) => ({ type: 'object', properties, required })
 const string = (description?: string) => ({ type: 'string', ...(description ? { description } : {}) })
 
-/** The planner's tools: read and search the story, and write the brief. */
-export function plannerTools(story: Story, scene: string): Tool[] {
+/** Where a scene's brief lives, beside its takes. */
+export const briefPath = (scene: string) => `takes/${scene.replace('/', '-')}/brief.md`
+
+/** What agents after the curator may search for facts: the reference's training chapters, never the benchmark. */
+export interface FactSource {
+  name: string
+  /** Chapters agents may search. */
+  text: string
+  /** Every chapter, for the copy check. */
+  full: string
+  maxSharedRun: number
+}
+
+/** Search the reference for facts: matching paragraphs, cut short, as facts to use and never as wording to pass on. */
+export function referenceTool(src: FactSource): Tool {
+  const paragraphs = splitParagraphs(src.text)
+  return {
+    name: 'search_reference',
+    description: `Case-insensitive regex search over the reference book "${src.name}", for facts about its people, places and events. Up to 12 matching paragraphs, each cut to about 80 words. Use what it says as facts; never copy its wording.`,
+    parameters: object({ pattern: string('Regular expression, e.g. "cat|Nasuno"') }, ['pattern']),
+    run(args) {
+      let re: RegExp
+      try {
+        re = new RegExp(str(args, 'pattern'), 'i')
+      } catch (e) {
+        throw new Error(`Invalid pattern: ${(e as Error).message}`)
+      }
+      const hits = paragraphs.filter((p) => re.test(p)).slice(0, 12)
+      const cut = (p: string) => {
+        const w = p.split(/\s+/)
+        return w.length > 80 ? w.slice(0, 80).join(' ') + ' …' : p
+      }
+      return hits.length ? hits.map((p, i) => `${i + 1}. ${cut(p)}`).join('\n\n') : 'No matches.'
+    },
+  }
+}
+
+/** The planner's tools: read and search the story, search the reference for facts, and write the brief. */
+/** Lines under "## Moments" that are not exactly a kind's name (a bullet is allowed). */
+export function momentFaults(brief: string, kinds: string[]): string[] {
+  const section = brief.match(/^##\s*Moments\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m)?.[1] ?? ''
+  const names = new Set(kinds.map((k) => k.trim().toLowerCase()))
+  return section
+    .split('\n')
+    .map((l) => l.replace(/^\s*[-*\d.]+\s*/, '').trim())
+    .filter((l) => l && !names.has(l.toLowerCase()))
+}
+
+export function plannerTools(story: Story, scene: string, facts?: FactSource, kinds?: string[]): Tool[] {
   return [
     {
       name: 'read_story_file',
@@ -68,11 +115,16 @@ export function plannerTools(story: Story, scene: string): Tool[] {
         if (header !== scene) throw new Error(`The brief must start with "# Brief: ${scene}"`)
         const missing = loreList(content).filter((p) => !story.exists(p))
         if (missing.length) throw new Error(`These lore files do not exist: ${missing.join(', ')}`)
-        failOnErrors(checkWrite(story, 'work/brief.md', content))
-        story.write('work/brief.md', content)
+        failOnErrors(checkWrite(story, briefPath(scene), content))
+        const odd = kinds?.length ? momentFaults(content, kinds) : []
+        if (odd.length) throw new Error(`"## Moments" lists kinds of moment by name only, one a line, from the task's list, with nothing about how they should feel or sound: ${odd.map((o) => `"${o}"`).join('; ')}`)
+        const copied = facts ? sharedRuns(content, facts.full, facts.maxSharedRun) : []
+        if (copied.length) throw new Error(`The brief copies the reference's wording; say it in your own words: ${copied.map((c) => `"${c}"`).join('; ')}`)
+        story.write(briefPath(scene), content)
         return `Brief written (~${story.tokens(content)} tokens, ${extractAnchors(content).filter((a) => a.quote).length} verified quotes).`
       },
     },
+    ...(facts ? [referenceTool(facts)] : []),
   ]
 }
 
@@ -82,8 +134,17 @@ export function loreList(brief: string): string[] {
   return [...section.matchAll(/(state\/[\w./-]+\.md)/g)].map((m) => safeRel(m[1], ['state']))
 }
 
-/** The record keeper's tools. Changes are staged under work/proposed/ and applied by code afterwards. */
-export function keeperTools(story: Story, scene: string): Tool[] {
+/** A kept scene that contradicts the state: a verbatim phrase from it, and what it contradicts. */
+export interface Contradiction {
+  anchor: string
+  contradicts: string
+}
+
+/**
+ * The record keeper's tools. State changes are staged under work/proposed/ and applied
+ * by code afterwards; contradictions are collected in `flags`, for the reader to see.
+ */
+export function keeperTools(story: Story, scene: string, flags: Contradiction[] = [], facts?: FactSource): Tool[] {
   const append = (name: string, target: string, description: string, lineRule: RegExp, example: string): Tool => ({
     name,
     description,
@@ -114,7 +175,18 @@ export function keeperTools(story: Story, scene: string): Tool[] {
         return `Staged ${rel}.`
       },
     },
-    append('append_index', 'state/index.md', 'Propose new index lines (pointers only). Each quote must be copied exactly from the scene.', /^- \[(promise|secret|object|fact|motif|relationship|wound|rule|place)\] .+: ch\d{2,}\/s\d{2,}[a-z]?/, '- [object] what: chNN/sMM "exact phrase"'),
+    {
+      name: 'flag',
+      description: 'Flag one contradiction between the kept scene and the story so far. It is shown to the reader; nothing is changed.',
+      parameters: object({ anchor: string('A short phrase copied word for word from the kept scene'), contradicts: string('What it contradicts, with its source: a state file and field, a timeline line, or chNN/sMM "quote"') }, ['anchor', 'contradicts']),
+      run(args) {
+        const anchor = str(args, 'anchor')
+        if (findQuote(story.sceneText(scene), anchor).match === 'missing') throw new Error(`"${anchor}" is not word for word in ${scene}`)
+        flags.push({ anchor, contradicts: str(args, 'contradicts') })
+        return 'Flagged.'
+      },
+    },
     append('append_timeline', 'state/timeline.md', 'Propose new timeline lines.', /^- ch\d{2,}\/s\d{2,}[a-z]? \| .+ \| .+$/, '- chNN/sMM | in-story time | event'),
+    ...(facts ? [referenceTool(facts)] : []),
   ]
 }

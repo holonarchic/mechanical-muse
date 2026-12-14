@@ -1,8 +1,5 @@
 State formats (code validates these; a write that breaks them is rejected).
 
-state/index.md: pointers only, one line each:
-- [promise|secret|object|fact|motif|relationship|wound|rule|place] what: chNN/sMM "exact short phrase"
-
 state/threads.md: open threads only:
 ## T-014 The house promise
 state: planted | building | paid | dropped   (one value)
@@ -14,7 +11,7 @@ notes: one or two lines on pressure and what's next
 
 state/characters/<name>.md: snapshot, ≤800 tokens, one value per field, allowed fields only:
 # Full Name
-as of: chNN/sMM
+as of: chNN/sMM   (or `start` for the starting state, before any scene is written)
 where: …
 wants (now): …
 knows: …
@@ -22,10 +19,10 @@ does not know: …
 believes (wrongly): …
 physical: …
 voice in dialogue: …
-relationships: …
+relationships: … (for each person: who they are to them, and what they call them)
 open threads: T-NNN, T-NNN
 
-state/world/<topic>.md: ≤800 tokens, `# Topic`, `as of: chNN/sMM`, then current facts only.
+state/world/<topic>.md: ≤800 tokens, `# Topic`, `as of: chNN/sMM` (or `as of: start`), then current facts only.
 
 state/key-facts.md: facts every scene must respect, one line each. Short.
 

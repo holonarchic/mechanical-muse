@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Reader, setUpStory } from '../src/inference.ts'
-import { agentOf, type FakeRequest, PROSE } from './fake-deepseek.ts'
+import { Reader, notesToSelf, personMismatch, repeatedLines, repeatedSentences } from '../src/inference.ts'
+import { PROSE, agentOf, type FakeRequest } from './fake-deepseek.ts'
 import { BOOK, withFake } from './helpers.ts'
 
 const text = (r: FakeRequest) => r.messages.map((m) => m.content ?? '').join('\n')
@@ -29,6 +29,7 @@ test('Continue: the planner writes a brief, the writer streams the scene; every 
   assert.doesNotMatch(planner, /name="tags"/)
   const writer = text(fake.of('writer')[0])
   assert.match(writer, /<brief[^>]*>\n# Brief: ch01\/s01/)
+  assert.match(writer, /<task>[\s\S]*Point of view and tense, as the brief says: POV: Mara, close third, past tense\.[\s\S]*<\/task>/)
   assert.match(writer, /state\/key-facts.md \(key facts\)/)
   assert.match(writer, /state\/characters\/mara-velez.md \(named in the brief\)/) // "Mara" in the direction
   const again = await r.retry(scene)
@@ -36,35 +37,44 @@ test('Continue: the planner writes a brief, the writer streams the scene; every 
   assert.notEqual(again.text, take.text)
 })
 
-test('Keep: the scene joins the manuscript; continuity and the state update run behind it; hand edits win', async (t) => {
+test("Keep: the scene joins the manuscript; the record keeper updates the state and flags contradictions behind it; the user's facts wait for the user", async (t) => {
   const keeper = (q: FakeRequest) => {
     if (agentOf(q) !== 'record keeper') return undefined
     const turns = q.messages.filter((m) => m.role === 'tool').length
     if (turns === 0) return { name: 'write_state', args: { path: 'state/characters/mara-velez.md', content: MARA.replace('as of: start', 'as of: ch01/s01').replace('the quay', 'the kitchen') } }
     if (turns === 1) return { name: 'append_timeline', args: { lines: ['- ch01/s01 | Day 1 | A thing happened.'] } }
+    if (turns === 2) return { name: 'flag', args: { anchor: 'not in the scene', contradicts: 'x' } }
+    if (turns === 3) return { name: 'flag', args: { anchor: 'Haruki sneezed', contradicts: 'state/characters/mara-velez.md where: the quay' } }
     return 'Done.'
   }
-  const { r, fake } = await reader(t, { fatalRounds: 1, reply: keeper })
+  const { r, fake } = await reader(t, { reply: keeper })
   await r.continue()
   r.editState('state/characters/mara-velez.md', MARA.replace('the quay', 'the lighthouse'))
+  assert.match(r.story.read('state/characters/mara-velez.md'), /^where: the lighthouse \[user\]$/m) // the line the user changed is theirs
+  assert.match(r.story.read('state/characters/mara-velez.md'), /^wants \(now\): to count the boats right$/m)
   assert.throws(() => r.editState('state/characters/mara-velez.md', MARA + 'mood: grim\n'), /Unknown field/)
   r.keep('ch01/s01', 1)
   assert.match(r.story.read('manuscript/ch01/s01.md'), /Haruki sneezed/)
   await r.background
-  assert.equal(fake.of('continuity checker').length, 1)
+  assert.equal(fake.of('record keeper').length, 5)
+  assert.match(fake.of('record keeper')[3].messages.at(-1)!.content ?? '', /not word for word/)
   assert.match(r.story.read('state/timeline.md'), /ch01\/s01 \| Day 1/)
-  assert.ok(r.flags().some((f) => /contradiction/.test(f.what)))
-  assert.ok(r.story.exists('history/ch01-s01/state/timeline.md'))
-  assert.match(r.story.read('state/characters/mara-velez.md'), /the lighthouse/)
-  assert.ok(r.flags().some((f) => /edited by hand/.test(f.what)))
-  r.releaseHandEdit('state/characters/mara-velez.md')
-  assert.deepEqual(r.handEdits(), {})
+  assert.deepEqual(r.flags().filter((f) => /contradiction/.test(f.what)).map((f) => f.what), ['contradiction: "Haruki sneezed" vs state/characters/mara-velez.md where: the quay'])
+  // The record keeper may not move the user's fact on its own: its change waits for the user.
+  assert.match(r.story.read('state/characters/mara-velez.md'), /the lighthouse \[user\]/)
+  assert.ok(r.flags().some((f) => /wants to change your facts in state\/characters\/mara-velez.md/.test(f.what)))
+  const [waiting] = r.world.pending()
+  assert.equal(waiting.by, 'record-keeper')
+  r.accept(waiting.id)
+  assert.match(r.story.read('state/characters/mara-velez.md'), /^where: the kitchen \[user\]$/m)
+  r.world.undo()
+  assert.match(r.story.read('state/characters/mara-velez.md'), /the lighthouse \[user\]/)
   assert.deepEqual(r.chapters().map((c) => c.scenes.map((s) => s.id)), [['ch01/s01']])
   assert.equal(r.nextScene(), 'ch01/s02')
   assert.equal(r.nextScene(true), 'ch02/s01')
 })
 
-test('Revise and Edit: a new version of the selection; later scenes are flagged, not rewritten; forks keep the state as it stood', async (t) => {
+test('Revise and Edit: a new version of the selection; later scenes are flagged, not rewritten', async (t) => {
   const { r } = await reader(t, { reply: (q) => (agentOf(q) === 'writer' && text(q).includes('<selection') ? 'Bless you, said nobody.' : undefined) })
   for (let i = 0; i < 2; i++) {
     const { scene, take } = await r.continue()
@@ -77,49 +87,93 @@ test('Revise and Edit: a new version of the selection; later scenes are flagged,
   r.replace('ch01/s01', '"Bless you," said Rin', replacement)
   assert.match(r.story.sceneText('ch01/s01'), /said nobody/)
   assert.ok(r.flags().some((f) => f.scene === 'ch01/s02' && /may now conflict/.test(f.what)))
-  const fork = r.fork('ch01/s01', 'tale-b')
-  assert.deepEqual(fork.scenes(), ['ch01/s01'])
-  assert.doesNotMatch(fork.story.read('state/timeline.md'), /ch01\/s02/)
-  assert.deepEqual(fork.flags(), [])
 })
 
-test('write a chapter: unattended scenes with the evaluator\'s revision loop', async (t) => {
-  let accept = false
-  const { r, fake } = await reader(t, { reply: (q) => (agentOf(q) === 'evaluator' ? ((accept = !accept), accept ? '{"accept": false, "notes": "Cut the tags."}' : '{"accept": true}') : undefined) })
+test('write a chapter: Continue and Keep, several scenes in a row, with no evaluator', async (t) => {
+  const { r, fake } = await reader(t)
   const done = await r.writeChapter({ scenes: 2 })
   assert.deepEqual(done, ['ch01/s01', 'ch01/s02'])
-  // Scene 1: notes, a rewrite, and a split comparison, so the first take stays. Scene 2: accepted at once.
-  assert.equal(fake.of('comparer').length, 2)
+  assert.equal(fake.of('evaluator').length + fake.of('comparer').length, 0)
   assert.equal(r.story.sceneText('ch01/s01'), r.takes('ch01/s01')[0].text)
   assert.equal(r.takes('ch01/s02').length, 1)
-  assert.ok(fake.of('writer').some((q) => /<notes[^>]*>\nCut the tags/.test(text(q))))
   assert.equal(fake.of('record keeper').filter((q) => !q.messages.some((m) => m.role === 'tool')).length, 2) // one call per scene; each makes two requests
 })
 
-test('story setup reads the whole book; facts may come from it, prose may not', async (t) => {
-  const files = (copy: boolean) => [
-    '=== FILE outline/book.md',
-    'A harbor story.',
-    '=== FILE outline/acts/act-1.md',
-    '## ch01 The count',
-    '### s01 Boats  @Mara-Velez ~quay',
-    `- ${copy ? 'The lighthouse keeper brought bread and bad news, and set both on the table' : 'Mara counts boats'}.`,
-    '=== FILE state/characters/mara-velez.md',
-    MARA,
-    '=== FILE state/world/quay.md',
-    '# Quay\nas of: start\nWet stone.',
-  ].join('\n')
+
+test("the brief's point of view is checked: one retry, then a flag", async (t) => {
+  const first = 'I walked to the station. I could not stop thinking about my sister, and the rain soaked me through.'
   let n = 0
-  const { lib, host, fake } = await withFake(t, { reply: (q) => (agentOf(q) === 'story-setup' ? files(n++ === 0) : undefined) })
-  lib.addReference('book', BOOK, { kind: 'text', exclude: [1] })
-  lib.createProfile('style', { reference: 'book' })
-  lib.createWork('fan', { parents: ['style'] })
-  await setUpStory(lib, 'fan', host('works/fan'), { premise: 'Mara loses count.', scenes: 1, words: 800 })
-  assert.equal(n, 2)
-  assert.match(text(fake.of('story-setup')[1]), /copies the book's prose/)
-  assert.match(text(fake.of('story-setup')[0]), /rain came down on the old harbor/) // chapter 1 too
-  const s = lib.story('fan')
-  assert.match(s.read('outline/acts/act-1.md'), /Mara counts boats/)
-  assert.ok(s.exists('history/start/state/world/quay.md'))
-  assert.equal(PROSE.length > 0, true)
+  const { r, fake } = await reader(t, { reply: (q) => (agentOf(q) === 'writer' ? (n++ === 0 ? first : 'Mara walked to the station. "I hate rain," she said.') : undefined) })
+  const { take } = await r.continue()
+  assert.equal(fake.of('writer').length, 2)
+  assert.match(text(fake.of('writer')[1]), /the brief asks for third person/)
+  assert.match(take.text, /Mara walked/)
+  assert.ok(!r.flags().some((f) => /point of view/.test(f.what))) // fixed on the retry; dialogue "I" doesn't count
+  assert.equal(personMismatch('POV: Mara, close third, past tense.', first), 'third person, and the narration is in the first person')
+  assert.equal(personMismatch('POV: Mara, close third.', '"I am here," she said. "I said I am."'), undefined)
+})
+
+test('notes the writer leaves to itself and repeated sentences are caught by code', () => {
+  assert.deepEqual(notesToSelf('She left.\nThat\'s a repeat. Fix.\n[check the date]\nHe was in a fix after all, which nobody minded much at the time.'), ["That's a repeat. Fix.", '[check the date]'])
+  const line = 'The station clock had stopped at a quarter past nine that morning.'
+  assert.deepEqual(repeatedSentences(`${line} She waited.`, [`Earlier. ${line}`]), [line])
+  assert.deepEqual(repeatedSentences('Short line. Short line.', []), [])
+})
+
+test('a take well short of the scene length goes back once; shorter repeated sentences are caught too', async (t) => {
+  let n = 0
+  const long = Array.from({ length: 80 }, (_, i) => `Mara counted boat ${i}.`).join(' ')
+  const { r, fake, lib } = await reader(t, { reply: (q) => (agentOf(q) === 'writer' ? (n++ === 0 ? 'Mara walked to the quay.' : long) : undefined) })
+  lib.updateProfile('works/tale', { settings: { inference: { sceneWords: 300 } } }, 'scene length')
+  const { take } = await r.continue()
+  assert.equal(fake.of('writer').length, 2)
+  assert.match(text(fake.of('writer')[1]), /it is 5 words; this scene should be about 300/)
+  assert.equal(take.text, long)
+  assert.deepEqual(repeatedSentences('She kept it there the whole time. She kept it there the whole time.', []), ['She kept it there the whole time.'])
+})
+
+test('a planner reply with no write_brief call is sent back, and the retry writes the brief', async (t) => {
+  let tries = 0
+  const { r, fake } = await reader(t, { reply: (q) => (agentOf(q) === 'planner' && !q.messages.some((m) => m.role === 'tool') && ++tries === 1 ? '_brief_call_placeholder\n\n_brief_call_placeholder' : undefined) })
+  await r.continue()
+  assert.equal(tries, 2, 'one reply without a call, then the retry')
+  assert.match(text(fake.of('planner').at(-1)!), /no brief was written\. Call the write_brief tool/)
+})
+
+test('without a direction, the planner cannot raise the lasting-lore flag', async (t) => {
+  const { r } = await reader(t, { reply: (q) => (agentOf(q) === 'planner' && q.messages.some((m) => m.role === 'tool') ? 'Done.\nLasting: the harbor floods' : undefined) })
+  await r.continue()
+  assert.ok(!r.flags().some((f) => /lasting lore/.test(f.what)))
+})
+
+test('unattended, a take that contradicts the story so far goes back once, and its state changes wait', async (t) => {
+  let keeper = 0
+  let writes = 0
+  const { r, fake } = await reader(t, {
+    reply: (q) => {
+      const fresh = !q.messages.some((m) => m.role === 'tool')
+      if (agentOf(q) === 'writer') return writes++ === 0 ? PROSE : 'Mara sneezed. Nobody said anything at all.'
+      if (agentOf(q) === 'record keeper' && fresh && keeper++ === 0) return { name: 'flag', args: { anchor: 'Haruki sneezed', contradicts: 'state/characters/haruki.md: Haruki left town' } }
+      return undefined
+    },
+  })
+  const done = await r.writeChapter({ scenes: 1 })
+  assert.deepEqual(done, ['ch01/s01'])
+  assert.equal(r.takes('ch01/s01').length, 2)
+  assert.match(r.story.sceneText('ch01/s01'), /Mara sneezed/)
+  assert.match(text(fake.of('writer')[1]), /"Haruki sneezed" contradicts state\/characters\/haruki\.md/)
+  // The first take's contradiction was fixed, not flagged; its state changes were never applied.
+  assert.ok(!r.flags().some((f) => /contradiction/.test(f.what)))
+})
+
+test('spoken lines repeated across scenes are caught', () => {
+  assert.deepEqual(repeatedLines('"Hold it. Don\'t open it," she said. "Fine."', ['"Hold it. Don\'t open it."']), ["Hold it. Don't open it,"])
+  assert.deepEqual(repeatedLines('"Fine." "Fine."', []), [])
+})
+
+test('the writer sees the work as a whole, as the curator described it', async (t) => {
+  const { r, fake } = await reader(t)
+  r.story.write('outline/book.md', '# A harbor story\n\nWry and quick, with a cold edge.\n')
+  await r.continue()
+  assert.match(text(fake.of('writer')[0]), /Wry and quick, with a cold edge/)
 })

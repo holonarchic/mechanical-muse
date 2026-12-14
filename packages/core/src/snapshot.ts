@@ -1,9 +1,10 @@
 import type { Story } from './story.ts'
 import type { Issue } from './anchors.ts'
 import { SCENE_ID } from './story.ts'
+import { unmark } from './ownership.ts'
 
 /**
- * G3 (revised): snapshots describe the present. Instead of guessing whether a
+ * Snapshots describe the present. Instead of guessing whether a
  * write "only appends", we require a fixed field schema (one value per key) and
  * an `as of:` anchor that never moves backward in reading order.
  */
@@ -32,7 +33,8 @@ export function parseSnapshot(text: string): Snapshot {
   const duplicates: string[] = []
   const stray: { line: number; text: string }[] = []
   let heading: string | undefined
-  text.split('\n').forEach((line, i) => {
+  text.split('\n').forEach((raw, i) => {
+    const line = unmark(raw)
     if (!line.trim()) return
     const h = line.match(/^#\s+(.+)$/)
     if (h && heading === undefined) {
@@ -76,7 +78,7 @@ export function checkSnapshot(story: Story, relPath: string, content: string, op
     if (opts.currentScene) err(`as of: must be updated to ${opts.currentScene}`)
   } else if (!asOfId) err('Missing `as of: chNN/sMM` (or `as of: start` for the initial state)')
   else {
-    if (!story.resolveScene(asOfId)) err(`as of: ${asOfId} does not resolve to a scene file`)
+    if (!story.resolveScene(asOfId)) err(`as of: ${asOfId} does not resolve to a scene file${story.order().length ? '' : '. No scene is written yet: starting state takes `as of: start`'}`)
     if (opts.currentScene && asOfId !== opts.currentScene) err(`as of: must be updated to ${opts.currentScene}`)
     const prevId = opts.previous ? parseSnapshot(opts.previous).fields.get('as of')?.match(SCENE_ID)?.[0] : undefined
     if (prevId && story.position(prevId) > story.position(asOfId)) err(`as of: moved backward (${prevId} → ${asOfId})`)

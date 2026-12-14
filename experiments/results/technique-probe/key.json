@@ -1,0 +1,24 @@
+{
+  "discrepancyReads": {
+    "scene-m.md": "technique-probe/rewrite-sample-2.md",
+    "scene-n.md": "technique-probe/labeled-sample-1.md",
+    "scene-p.md": "technique-probe/labeled-sample-2.md",
+    "scene-q.md": "technique-probe/continue-sample-1.md",
+    "scene-r.md": "technique-probe/rewrite-sample-1.md",
+    "scene-s.md": "technique-probe/continue-sample-2.md",
+    "scene-u.md": "technique-probe/edit-sample-2.md",
+    "scene-v.md": "technique-probe/edit-sample-1.md"
+  },
+  "comparativeReads": {
+    "text-01.md": "upper-bound-sonnet/sample-2.md",
+    "text-02.md": "technique-probe/labeled-sample-1.md",
+    "text-03.md": "technique-probe/edit-sample-1.md",
+    "text-04.md": "technique-probe/continue-sample-1.md",
+    "text-05.md": "technique-probe/edit-sample-2.md",
+    "text-06.md": "technique-probe/labeled-sample-2.md",
+    "text-07.md": "technique-probe/continue-sample-2.md",
+    "text-08.md": "upper-bound-sonnet/sample-1.md",
+    "text-09.md": "technique-probe/rewrite-sample-1.md",
+    "text-10.md": "technique-probe/rewrite-sample-2.md"
+  }
+}

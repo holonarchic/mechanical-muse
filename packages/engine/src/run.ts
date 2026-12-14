@@ -1,12 +1,14 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type AgentResult, type Tool, runAgent } from './agent.ts'
-import type { DeepSeekClient } from './client.ts'
+import type { ModelClient } from './client.ts'
 import type { Usage } from './limits.ts'
 import { type Order, type Packet, buildPacket, renderPacket } from './packet.ts'
 
 export interface Host {
-  client: DeepSeekClient
+  client: ModelClient
+  /** A model that stands in for every agent's own (development and plumbing checks). */
+  model?: string
   log(line: string): void
 }
 
@@ -43,6 +45,10 @@ export interface PacketLog {
   result?: string
   usage?: Usage
   durationMs?: number
+  /** The agent's tool calls, for the packet viewer and audits. */
+  toolCalls?: AgentResult['toolCalls']
+  /** The tools it was offered. */
+  tools?: string[]
 }
 
 export function extractJson(text: string): unknown {
@@ -66,7 +72,9 @@ export async function run(host: Host, order: Order, o: RunOptions): Promise<RunR
   const packet = buildPacket(order)
   if (!packet.ok) throw new Error(`Order refused: ${packet.reason}`)
   host.log(renderPacket(packet))
-  const { model, effort, maxOutput } = order.settings.agents[order.agent]
+  const own = order.settings.agents[order.agent]
+  const { effort, maxOutput } = own
+  const model = host.model ?? own.model
   const dir = join(o.logDir, 'packets')
   mkdirSync(dir, { recursive: true })
   const at = new Date().toISOString()
@@ -85,6 +93,7 @@ export async function run(host: Host, order: Order, o: RunOptions): Promise<RunR
     messages: packet.messages,
     model,
     effort,
+    tools: (o.tools ?? []).map((t) => t.name),
   }
   const save = () => writeFileSync(join(dir, name), JSON.stringify(entry, null, 2) + '\n')
   save()
@@ -98,7 +107,7 @@ export async function run(host: Host, order: Order, o: RunOptions): Promise<RunR
     appendFileSync(join(dir, 'index.jsonl'), JSON.stringify(summary(entry)) + '\n')
     throw e
   }
-  Object.assign(entry, { reply: res.text, result: res.stopReason, usage: res.usage, durationMs: res.durationMs })
+  Object.assign(entry, { reply: res.text, result: res.stopReason, usage: res.usage, durationMs: res.durationMs, toolCalls: res.toolCalls })
   save()
   appendFileSync(join(dir, 'index.jsonl'), JSON.stringify(summary(entry)) + '\n')
   host.log(`  → ${order.agent}: ${res.stopReason}, ${res.text.length} chars, ${usageText(res.usage)}, ${(res.durationMs / 1000).toFixed(1)}s`)

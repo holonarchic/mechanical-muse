@@ -1,0 +1,25 @@
+{
+  "run": 2,
+  "work": "kaede-passages-run-2",
+  "profiles": "407eed60c203",
+  "training": "none",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05",
+    "ch01/s06"
+  ],
+  "words": 8506,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.2822546620538351,
+  "longestSharedRun": {
+    "words": 7,
+    "run": "the prince gave me a poisoned apple"
+  },
+  "flags": 16,
+  "spent": 0.27577358399999996,
+  "at": "2026-12-13T10:26:00.250Z",
+  "stopped": "already made 80 model calls"
+}

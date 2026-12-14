@@ -3,40 +3,44 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parse } from 'yaml'
 import { REPO_ROOT, renderIssues, lintProject } from '../../core/src/index.ts'
-import { type HostFactory, apiKey, budgetFor, hostFactory } from './app.ts'
-import { FourWayTest, VERSION_MEANING } from './fourway.ts'
-import { Reader, setUpStory } from './inference.ts'
+import { type HostFactory, apiKeys, budgetFor, hostFactory, modelOverride } from './app.ts'
+import { loadExperiment, makePairs, runExperiment, scorePairs } from './experiment.ts'
+import { Reader } from './inference.ts'
 import { Library } from './library.ts'
 import { type Edit, parseItem, toRaw, type Item } from './profiles.ts'
+import { behaviourReport } from './behaviour.ts'
 import { listPackets, readPacket } from './run.ts'
 import { startServer } from './server.ts'
-import { Trainer } from './training.ts'
+import { Trainer, optimize } from './training.ts'
+import { World, renderChange } from './world.ts'
 
-const HELP = `muse: Mechanical Muse (SPEC.md v1.0)
+const HELP = `muse: Mechanical Muse (SPEC.md v1.1)
 
 Usage: muse [--workspace <dir>] <command> [args]      (default workspace: workspace/ in the repo)
 PAID commands call DeepSeek and need --spend; they draw from the one overall budget.
+--model=claude-haiku-5-5 (or MUSE_MODEL in .env) runs every agent on that model instead: a cheap
+stand-in for development and plumbing checks. Claude models need ANTHROPIC_API_KEY in .env.
 
 Library
   profiles | references | works            list them
   profile <ref>                            the resolved profile: chain, settings, items and where each comes from
   profile new <name> [--parents=a,b] [--reference=r]
   profile copy <from> <to>
-  profile set <ref> <item> --text="..." [--near-task] [--priority=n] [--for=writer,planner] [--excerpt="..."]
+  profile set <ref> <item> --text="..." [--near-task] [--priority=n] [--for=writer,planner]
   profile off|remove <ref> <item>          switch an inherited item off | delete this profile's own entry
   profile parents <ref> <a,b>              later parents override earlier ones
   profile reference <ref> <name>
-  profile setting <ref> <path> <value>     e.g. training.scenes 3, referenceForWriter excerpts
+  profile setting <ref> <path> <value>     e.g. training.scenes 3, referenceForWriter passages
   profile undo|history <ref>
   reference add <name> <file> [--guideline] [--exclude=1,2]
   work new <name> [--parents=a,b]
   archive profiles|references|works <name>
   (a work's own profile is the ref works/<name>)
 
-Training (SPEC §5)
+Training (SPEC §8)
   train show <ref> [round]
-  train prompt <ref> "<text>" [--held-back]        write a scene prompt by hand
-  train prompts <ref>                     PAID: the scene-setter makes practice and held-back prompts
+  train prompt <ref> "<text>"             write a scene prompt by hand
+  train prompts <ref>                     PAID: the scene-setter makes practice prompts
   train round <ref> [--auto]              PAID: start a round (steered), or run a whole automatic round
   train comment <ref> <round> <scene> "<highlighted text>" "<comment>"
   train propose <ref> <round>             PAID: the evaluator turns comments into edits
@@ -45,22 +49,34 @@ Training (SPEC §5)
   train pick <ref> <round> <scene> A|B    your blind choice
   train compare <ref> <round>             PAID: the comparer decides (automatic)
   train discard <ref> <round>
-  train check <ref>                       PAID: the held-back check
-  train auto <ref> [--rounds=5]           PAID: automatic training until the held-back scenes pass
+  train auto <ref> [--rounds=5]           PAID: automatic training until two rounds in a row win nothing
   train prune <ref> [--auto]              PAID: test each own item by taking it out
-  fourway start <ref> | show <ref> [n] | pick <ref> <n> <scene> <letter>     PAID to start
+  optimize <ref> [--rounds=6] [--budget=0.5] [--patience=2]   PAID: Optimize on demand (SPEC §8): untested items first, then edit rounds
 
-Inference (SPEC §6)
+World & style (SPEC §6)
+  start <work> --note="..." [--from-reference]          PAID: the curator proposes the outline, first act and starting state
+  world <work> "<note>" [--scene=chNN/sMM --selection="..."]   PAID: the curator proposes changes
+  changes <work> [id]                     pending changes, as diffs
+  accept <work> <id> [--parts=1,2] [--spend]   accept; with --spend, scenes that mention what changed are checked again
+  reject <work> <id> [--parts=1,2]
+  undo <work>                             undo the last accepted change (curator, record keeper or yours)
+
+Story (SPEC §5)
   read <work>                             print the story
-  setup <work> --premise="..." --scenes=6 --words=6000    PAID: outline and state from the reference
   continue <work> [--direction="..."] [--new-chapter]     PAID: write the next scene (streams)
   retry <work> <scene>                    PAID: another take
-  keep <work> <scene> <take>              PAID: keep a take; continuity check and state update follow
-  chapter <work> --scenes=n [--direction="..."]           PAID: several scenes unattended
+  keep <work> <scene> <take>              PAID: keep a take; the record keeper updates the state and flags contradictions
+  chapter <work> [--scenes=n] [--direction="..."] [--accept-acts]   PAID: the outline's next chapter (or n scenes), unattended
   lint <work>
+
+GOAL.md test
+  experiment <name> [--runs=1] [--from=1] PAID: unattended runs of experiments/<name>.yml
+  pairs <name> [--count=10]               blind pairs from the finished runs, and their key
+  score <name> <answers-file>             score the blind pairs against the pass bar
 
 Other
   packets <ref|works/name> [--training] | packet <ref> <file> [--full]
+  behaviour <works/name> [--training]     the behaviour sheet: calls, inputs, tools, retries, writer output (docs/POST-MORTEM.md)
   budget [dollars] [--warn-at=0.8] | budget prices <model> <input> <cached> <output>   ($ per million tokens)
   serve [--port=4321] [--spend]           the app, on this computer only
 `
@@ -92,10 +108,14 @@ async function main(argv: string[]) {
   const lib = new Library(workspace)
   lib.ensure()
   const need = (v: string | undefined, what: string) => v ?? fail(`Missing ${what}. See: muse help`)
+  const host = (): HostFactory => {
+    const keys = apiKeys()
+    return hostFactory(workspace, { apiKey: keys.deepseek, anthropicKey: keys.anthropic, model: flag('model') ?? modelOverride() })
+  }
   const paid = (): HostFactory => {
-    if (flags.get('spend') !== true) fail('This calls DeepSeek and costs credits. Add --spend to confirm.')
+    if (flags.get('spend') !== true) fail('This calls a paid model and costs credits. Add --spend to confirm.')
     budgetFor(workspace).check()
-    return hostFactory(workspace, { apiKey: apiKey() })
+    return host()
   }
   const trainer = (ref: string) => {
     const make = paid()
@@ -124,7 +144,7 @@ async function main(argv: string[]) {
       const ref = need(sub === undefined ? undefined : ['set', 'off', 'remove', 'parents', 'reference', 'setting', 'undo', 'history'].includes(sub) ? rest[0] : sub, 'profile')
       if (sub === 'set') {
         const name = need(rest[1], 'item name')
-        const item: Partial<Item> = { text: need(flag('text'), '--text'), nearTask: flags.get('near-task') === true, priority: Number(flag('priority') ?? 0), ...(flag('for') ? { for: flag('for')!.split(',') as Item['for'] } : {}), ...(flag('excerpt') ? { excerpt: flag('excerpt') } : {}) }
+        const item: Partial<Item> = { text: need(flag('text'), '--text'), nearTask: flags.get('near-task') === true, priority: Number(flag('priority') ?? 0), ...(flag('for') ? { for: flag('for')!.split(',') as Item['for'] } : {}) }
         lib.editProfile(ref, [{ op: 'set', name, item: parseItem(name, toRaw(item)) as Item }], `set ${name}`)
         return out(`Set ${name} in ${ref}`)
       }
@@ -192,12 +212,11 @@ async function main(argv: string[]) {
           return
         }
         const s = t.session()
-        out(`Prompts:\n${s.prompts.map((p) => `  ${p.id} [${p.variation}${p.heldBack ? ', held back' : ''}] ${p.text}`).join('\n') || '  none'}`)
+        out(`Prompts:\n${s.prompts.map((p) => `  ${p.id} [${p.variation}] ${p.text}`).join('\n') || '  none'}`)
         out(`Rounds:\n${t.rounds().map((r) => `  ${r.n} ${r.mode} ${r.kind}: ${r.state}${r.result ? ` → ${r.result} (${r.why})` : ''}`).join('\n') || '  none'}`)
-        out(`Held-back checks: ${s.heldBack.map((h) => (h.passed ? 'pass' : 'fail')).join(', ') || 'none'}${t.finished() ? ' — training can end' : ''}`)
         return
       }
-      if (sub === 'prompt') return out(JSON.stringify(freeTrainer(ref).addPrompt(need(rest[1], 'prompt text'), { heldBack: flags.has('held-back') })))
+      if (sub === 'prompt') return out(JSON.stringify(freeTrainer(ref).addPrompt(need(rest[1], 'prompt text'))))
       if (sub === 'comment') return out(JSON.stringify(freeTrainer(ref).comment(n, { scene: need(rest[2], 'scene'), quote: rest[3] ?? '', text: need(rest[4], 'comment') }).comments))
       if (sub === 'pick') return out(JSON.stringify(freeTrainer(ref).pick(n, need(rest[2], 'scene'), need(rest[3], 'A or B') as 'A' | 'B')))
       if (sub === 'discard') return out(JSON.stringify(freeTrainer(ref).discard(n)))
@@ -212,26 +231,9 @@ async function main(argv: string[]) {
         return out(JSON.stringify(await t.approve(n, only ? r.proposals.filter((e) => only.includes(e.name)) : undefined), null, 2))
       }
       if (sub === 'compare') return out(JSON.stringify(await t.compare(n), null, 2))
-      if (sub === 'check') return out(JSON.stringify(await t.heldBackCheck(), null, 2))
       if (sub === 'auto') return out(await t.train(Number(flag('rounds') ?? 5)))
       if (sub === 'prune') return out(JSON.stringify(await t.prune(flags.has('auto') ? 'automatic' : 'steered'), null, 2))
       return fail(`Unknown: train ${sub}`)
-    }
-
-    case 'fourway': {
-      const ref = need(rest[0], 'profile')
-      if (sub === 'start') return out(JSON.stringify((await new FourWayTest(trainer(ref)).start()).prompts, null, 2))
-      const f = new FourWayTest(freeTrainer(ref))
-      const n = Number(rest[1] ?? f.runs().length)
-      if (sub === 'pick') return out(JSON.stringify(f.pick(n, need(rest[2], 'scene'), need(rest[3], 'letter')).picks))
-      const r = f.run(n)
-      for (const p of r.prompts) {
-        out(`\n##### ${p.id}: ${p.text}${r.picks[p.id] ? ` (you picked ${r.picks[p.id]})` : ''}`)
-        if (flags.has('full')) for (const letter of Object.keys(r.key[p.id] ?? {}).sort()) out(`\n===== ${letter} =====\n${f.draft(n, p.id, letter)}`)
-      }
-      const res = f.results(n)
-      out(res.done ? `\nResults:\n${Object.entries(res.tally!).map(([v, c]) => `  ${c}  ${VERSION_MEANING[v as keyof typeof VERSION_MEANING]}`).join('\n')}` : '\nPick a favorite for every scene to see which version each was (--full shows the drafts).')
-      return
     }
 
     case 'read': {
@@ -246,18 +248,67 @@ async function main(argv: string[]) {
       if (issues.some((i) => i.severity === 'error')) process.exitCode = 1
       return
     }
-    case 'setup':
+    case 'changes':
+    case 'reject':
+    case 'undo': {
+      const w = new World(lib, need(sub, 'work'))
+      if (cmd === 'undo') return out(`Undid ${w.undo()}`)
+      if (cmd === 'reject') {
+        w.reject(need(rest[0], 'change id'), flag('parts')?.split(',').map(Number))
+        return out(`Rejected ${rest[0]}`)
+      }
+      if (rest[0]) return out(renderChange(w.change(rest[0])))
+      return out(w.pending().map(renderChange).join('\n\n---\n\n') || 'Nothing is waiting.')
+    }
+    case 'accept': {
+      const work = need(sub, 'work')
+      const host = flags.get('spend') === true ? paid()(lib.resolve(`works/${work}`).settings, log) : { client: undefined as never, log }
+      const r = new Reader(lib, work, host)
+      const files = r.accept(need(rest[0], 'change id'), flag('parts')?.split(',').map(Number))
+      await r.background
+      return out(`Accepted ${rest[0]}${files.length ? `: ${files.join(', ')}` : ''}${r.flags().length ? `\n${r.flags().map((f) => `FLAG ${f.scene}: ${f.what}`).join('\n')}` : ''}`)
+    }
+    case 'optimize': {
+      const ref = need(sub, 'profile or works/<name>')
+      const t = trainer(ref)
+      const r = await optimize(t, { maxRounds: flag('rounds') ? Number(flag('rounds')) : undefined, budget: flag('budget') ? Number(flag('budget')) : undefined, patience: flag('patience') ? Number(flag('patience')) : undefined })
+      return out(`${r.rounds.map((q) => `round ${q.n} (${q.kind}): ${q.tried} → ${q.result} (${q.why})`).join('\n')}\nStopped: ${r.stopped}; spent $${r.spent.toFixed(4)}`)
+    }
+    case 'experiment':
+    case 'pairs':
+    case 'score': {
+      const name = need(sub, 'experiment name')
+      const x = loadExperiment(join(REPO_ROOT, 'experiments', `${name}.yml`))
+      if (cmd === 'pairs') {
+        const p = makePairs(lib, x, Number(flag('count') ?? 10))
+        return out(`Pairs: ${p.pairs}\nKey (do not open before scoring): ${p.key}`)
+      }
+      if (cmd === 'score') return out(scorePairs(lib, x, need(rest[0], 'answers file')))
+      const make = paid()
+      const from = Number(flag('from') ?? 1)
+      for (let n = from; n < from + Number(flag('runs') ?? 1); n++) {
+        budgetFor(workspace).check()
+        const r = await runExperiment(lib, make, x, n, log)
+        out(`Run ${n}: ${r.scenes.length} scenes, ${r.words} words (${(r.lengthOff * 100).toFixed(0)}% off ${r.benchmarkWords}), longest shared run ${r.longestSharedRun.words} words, ${r.flags} flag(s), $${r.spent.toFixed(4)}`)
+      }
+      return
+    }
+    case 'start':
+    case 'world':
     case 'continue':
     case 'retry':
     case 'keep':
     case 'chapter': {
       const work = need(sub, 'work')
       const host = paid()(lib.resolve(`works/${work}`).settings, log)
-      if (cmd === 'setup') {
-        await setUpStory(lib, work, host, { premise: need(flag('premise'), '--premise'), scenes: Number(flag('scenes') ?? 6), words: Number(flag('words') ?? 6000) })
-        return out(`Set up ${work}: see works/${work}/outline and state`)
-      }
       const r = new Reader(lib, work, host)
+      if (cmd === 'start' || cmd === 'world') {
+        const change =
+          cmd === 'start'
+            ? await r.ask({ note: need(flag('note'), '--note'), start: true, wholeReference: flags.has('from-reference') })
+            : await r.ask({ note: need(rest[0], 'note'), ...(flag('selection') ? { selection: { scene: need(flag('scene'), '--scene'), text: flag('selection')! } } : {}) })
+        return out(`${renderChange(change)}\n\nAccept with: muse accept ${work} ${change.id} [--parts=1,2]`)
+      }
       const stream = (piece: string) => void process.stdout.write(piece)
       if (cmd === 'continue') {
         const { scene, take } = await r.continue({ direction: flag('direction'), newChapter: flags.has('new-chapter'), onText: stream })
@@ -272,7 +323,14 @@ async function main(argv: string[]) {
         await r.background
         return out(`Kept. ${r.flags().filter((f) => f.scene === rest[0]).map((f) => `FLAG: ${f.what}`).join('\n')}`)
       }
-      return out(`Wrote ${(await r.writeChapter({ scenes: Number(flag('scenes') ?? 3), direction: flag('direction'), newChapter: flags.has('new-chapter') })).join(', ')}`)
+      const done = await r.writeChapter({ scenes: flag('scenes') ? Number(flag('scenes')) : undefined, direction: flag('direction'), newChapter: flags.has('new-chapter'), acceptActs: flags.has('accept-acts') })
+      return out(`Wrote ${done.join(', ') || 'nothing'}${r.world.pending().length ? `\nWaiting for you: ${r.world.pending().map((c) => c.id).join(', ')} (muse changes ${work})` : ''}`)
+    }
+
+    case 'behaviour': {
+      const ref = need(sub, 'owner')
+      const work = ref.match(/^works\/(.+)$/)?.[1]
+      return out(behaviourReport(work && !flags.has('training') ? join(lib.workDir(work), 'log') : join(lib.profileDir(ref), 'training'), `${ref}: behaviour`))
     }
 
     case 'packets':
@@ -298,7 +356,7 @@ async function main(argv: string[]) {
     }
 
     case 'serve': {
-      const factory = flags.get('spend') === true ? hostFactory(workspace, { apiKey: apiKey() }) : undefined
+      const factory = flags.get('spend') === true ? host() : undefined
       const s = await startServer(lib, { port: Number(flag('port') ?? 4321), hostFactory: factory, log })
       out(`Mechanical Muse is at ${s.url}${factory ? '' : '  (paid actions are off; restart with --spend to allow them)'}`)
       return

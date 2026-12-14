@@ -17,8 +17,6 @@ export interface FakeOptions {
   mode?: 'ok' | 'hang' | 'cutoff' | 'errors' | 'broken-stream'
   /** Answer 503 this many times first. */
   failures?: number
-  /** The continuity checker finds a fatal issue this many times. */
-  fatalRounds?: number
   /** Override the canned reply. */
   reply?: (r: FakeRequest) => Reply | undefined
 }
@@ -28,17 +26,47 @@ export const PROSE = 'The prints smelled of dust. Haruki sneezed.\n\n"Bless you,
 /** Which agent a request is for, from its prompt's first line. */
 export function agentOf(r: FakeRequest): string {
   const system = r.messages[0].content ?? ''
-  const names = ['writer', 'evaluator', 'comparer', 'describer', 'checker', 'scene-setter', 'planner', 'continuity checker', 'record keeper']
-  return names.find((n) => system.startsWith(`You are the ${n}`)) ?? (system.startsWith('You set up a new story') ? 'story-setup' : 'unknown')
+  const names = ['writer', 'evaluator', 'comparer', 'scene-setter', 'planner', 'record keeper', 'curator']
+  return names.find((n) => system.startsWith(`You are the ${n}`)) ?? 'unknown'
 }
 const textOf = (r: FakeRequest) => r.messages.map((m) => m.content ?? '').join('\n')
 const task = (r: FakeRequest) => textOf(r).match(/<task>\n([\s\S]*?)\n<\/task>/)?.[1] ?? ''
 const rules = (text: string) => [...text.matchAll(/<rule name="([\w-]+)">/g)].map((m) => m[1]).filter((n) => n !== 'minors')
 
+export const CHARACTER = (name: string) => `# ${name}\nas of: start\nwhere: the quay\nwants (now): to count the boats right\n`
+
+/**
+ * The curator stages one file or rule per turn, then answers with a summary. Starting a
+ * work: an outline, one act of `scenes` scenes, a character, a place and key facts. The
+ * next act: one new chapter of three scenes, after the last written one.
+ */
+export function curatorReply(r: FakeRequest, scenes = 2): Reply {
+  const t = task(r)
+  const turn = r.messages.filter((m) => m.role === 'tool').length
+  const p2 = (n: number) => String(n).padStart(2, '0')
+  const tags = '@Mara-Velez ~quay'
+  let steps: Reply[]
+  if (/Start this work/.test(t)) {
+    const act = ['## ch01 The count', ...Array.from({ length: scenes }, (_, i) => `### s${p2(i + 1)} Scene ${i + 1}  ${tags}\n- Mara counts the boats again.`)].join('\n')
+    steps = [
+      { name: 'write_outline', args: { path: 'outline/book.md', content: '# A harbor story\n\nMara cannot count the boats the same way twice.' } },
+      { name: 'write_outline', args: { path: 'outline/acts/act-1.md', content: act } },
+      { name: 'write_state', args: { path: 'state/characters/mara-velez.md', content: CHARACTER('Mara Velez') } },
+      { name: 'write_state', args: { path: 'state/world/quay.md', content: '# Quay\nas of: start\nWet stone.' } },
+      { name: 'write_state', args: { path: 'state/key-facts.md', content: '- The harbor floods every spring.' } },
+    ]
+  } else if (/Write the next act/.test(t)) {
+    const n = Number(t.match(/outline\/acts\/act-(\d+)\.md/)?.[1] ?? 2)
+    const ch = Number(t.match(/after ch(\d+)\//)?.[1] ?? 1) + 1
+    const act = [`## ch${p2(ch)} Chapter ${ch}`, ...[1, 2, 3].map((i) => `### s${p2(i)} Scene ${i}  ${tags}\n- The count goes on.`)].join('\n')
+    steps = [{ name: 'write_outline', args: { path: `outline/acts/act-${n}.md`, content: act } }]
+  } else steps = [{ name: 'propose_item', args: { op: 'set', name: 'quiet-endings', text: 'End scenes on a quiet image.' } }]
+  return steps[turn] ?? 'Summary: done.'
+}
+
 export async function fakeDeepSeek(o: FakeOptions = {}) {
   const requests: FakeRequest[] = []
   let failures = o.failures ?? 0
-  let fatal = o.fatalRounds ?? 0
   let drafts = 0
 
   const answer = (r: FakeRequest): Reply => {
@@ -52,33 +80,38 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
         // Each draft names the rules it was written with, so the comparer below can prefer more of them.
         return `${PROSE} Draft ${++drafts}.${rules(all).length ? `\n\nWritten with: ${rules(all).join(', ')}.` : ''}`
       case 'scene-setter': {
-        const scenes = [...t.matchAll(/(near|medium|far): (\d+)/g)].flatMap(([, v, n]) => Array.from({ length: Number(n) }, (_, i) => ({ variation: v, prompt: `A ${v} scene number ${i + 1}: two strangers wait out a storm in a ${v}-off station and argue about a lost umbrella.` })))
+        // Kinds of moment: name them, then tag every numbered passage in the task's range.
+        if (t.includes('Name the kinds of moment')) return JSON.stringify({ kinds: [{ name: 'talk', description: 'two people talk about something that matters' }, { name: 'travel', description: 'someone goes somewhere and notices the way' }, { name: 'quiet', description: 'nothing happens and the narration looks around' }] })
+        const range = t.match(/Tag every passage, (\d+) to (\d+)/)
+        if (range) return JSON.stringify({ tags: Array.from({ length: Number(range[2]) - Number(range[1]) + 1 }, (_, i) => ({ passage: Number(range[1]) + i, kinds: [i % 2 ? 'talk' : 'travel'] })) })
+        const list = t.match(/The list:\n([\s\S]*?)(?:\n\n|$)/)?.[1]
+        if (list) return JSON.stringify({ scenes: list.split('\n').map((l, i) => ({ kind: l.replace(/^\d+\.\s*/, ''), prompt: `Practice scene ${i + 1}: two people on the quay argue about the tide, told by one of them.` })) })
+        const scenes = [...t.matchAll(/(near|far): (\d+)/g)].flatMap(([, v, n]) => Array.from({ length: Number(n) }, (_, i) => ({ variation: v, prompt: `A ${v} scene number ${i + 1}: two strangers wait out a storm in a ${v}-off station and argue about a lost umbrella.` })))
         return JSON.stringify({ scenes })
       }
       case 'evaluator':
-        if (t.includes('"matches"')) return '{"matches": true, "reworded": null}'
-        if (t.includes('"accept"')) return '{"accept": true, "notes": ""}'
         return JSON.stringify({ question: null, faults: [{ what: 'Every line of dialogue gets a tag', scenes: ['p01'], quote: 'said Rin' }], edits: [{ op: 'set', name: 'dialogue-tags', text: 'Let most lines of dialogue stand without a tag when the speaker is clear.', why: 'tags everywhere', note: 'Cut the tags.' }] })
-      case 'describer':
-        return '{"differences": "Set B tags fewer lines of dialogue."}'
       case 'comparer': {
         const a = all.match(/<version-a[^>]*>([\s\S]*?)<\/version-a>/)?.[1] ?? ''
         const b = all.match(/<version-b[^>]*>([\s\S]*?)<\/version-b>/)?.[1] ?? ''
         const n = (s: string) => (s.match(/Written with: ([^.]*)/)?.[1].split(',').length ?? 0)
+        // The discriminator: the author's passage is the one that is not a draft; the more rules a draft was written with, the less sure.
+        if (t.includes('"author"')) {
+          const draft = /Draft \d+/.test(a) ? 'A' : 'B'
+          return JSON.stringify({ author: draft === 'A' ? 'B' : 'A', sure: Math.max(1, 5 - 2 * n(draft === 'A' ? a : b)), tell: 'too tidy' })
+        }
         return JSON.stringify({ closer: n(b) > n(a) ? 'B' : 'A' })
       }
-      case 'checker':
-        return '{"mannerisms": true, "borrowed": false, "why": "fine"}'
       case 'planner': {
         const scene = t.match(/brief for (ch\d+\/s\d+)/)?.[1] ?? 'ch01/s01'
-        return fresh ? { name: 'write_brief', args: { content: `# Brief: ${scene}\n\n## Purpose\nStub brief.\n\n## Beats\n1. A thing happens.\n\n## Ends on\nThe end.\n` } } : 'Done.'
+        return fresh ? { name: 'write_brief', args: { content: `# Brief: ${scene}\n\n## Purpose\nStub brief.\n\n## Events\n1. A thing happens.\n2. Another thing happens.\n3. It ends.\n\n## Moments\ntalk\n\n## POV / tense / setting\nPOV: Mara, close third, past tense.\n\n## Ends on\nThe end.\n` } } : 'Done.'
       }
+      case 'curator':
+        return curatorReply(r)
       case 'record keeper': {
         const scene = t.match(/updates for (ch\d+\/s\d+)/)?.[1] ?? 'ch01/s01'
         return fresh ? { name: 'append_timeline', args: { lines: [`- ${scene} | Day 1 | A thing happened.`] } } : 'Done.'
       }
-      case 'continuity checker':
-        return fatal-- > 0 ? '{"issues": [{"anchor": "x", "contradicts": "y", "severity": "fatal", "fix": "z"}]}' : '{"issues": []}'
       default:
         return PROSE
     }

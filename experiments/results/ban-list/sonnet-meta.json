@@ -1,0 +1,5 @@
+{
+  "model": "sonnet (claude CLI, default effort)",
+  "inputWords": 6340,
+  "system": "You are a fiction writer."
+}

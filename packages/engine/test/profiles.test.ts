@@ -56,24 +56,23 @@ test('settings inherit and are checked; placeholders keep names out of shared it
   lib.createProfile('conn')
   lib.updateProfile('conn', { settings: { agents: { writer: { effort: 'high' } } } }, 'effort')
   lib.createProfile('w', { parents: ['conn'] })
-  lib.updateProfile('w', { settings: { placeholders: { char: 'Mai' }, referenceForWriter: 'excerpts' } }, 'names')
+  lib.updateProfile('w', { settings: { placeholders: { char: 'Mai' }, referenceForWriter: 'passages' } }, 'names')
   const s = lib.resolve('w').settings
-  assert.deepEqual([s.agents.writer.effort, s.agents.writer.model, s.referenceForWriter, s.placeholders.char], ['high', 'deepseek-flash', 'excerpts', 'Mai'])
-  assert.throws(() => lib.updateProfile('w', { settings: { referenceForWriter: 'all' } }, 'bad'), /none, excerpts, passages/)
+  assert.deepEqual([s.agents.writer.effort, s.agents.writer.model, s.referenceForWriter, s.placeholders.char], ['high', 'deepseek-flash', 'passages', 'Mai'])
+  assert.throws(() => lib.updateProfile('w', { settings: { referenceForWriter: 'all' } }, 'bad'), /none, passages/)
   assert.throws(() => lib.updateProfile('w', { settings: { nope: 1 } }, 'bad'), /no setting "nope"/)
   assert.deepEqual(fill('{{char}} looks at {{user}}.', { char: 'Mai' }), { text: 'Mai looks at {{user}}.', unfilled: ['user'] })
 })
 
-test('when the writer sees no reference, no item may copy more than 8 words of it; excerpts must be word for word', () => {
+test('when the writer sees no reference, no item may copy more than 8 words of it', () => {
   const lib = tempLibrary()
   lib.addReference('book', BOOK, { kind: 'text', exclude: [1] })
   lib.createProfile('s', { reference: 'book' })
   const copied = 'the lighthouse keeper brought bread and bad news, and set both'
   assert.throws(() => lib.editProfile('s', [{ op: 'set', name: 'x', item: item(`Like this: ${copied}.`) }], 'x'), /copies the reference/)
-  lib.editProfile('s', [{ op: 'set', name: 'x', item: item('Pair a small kindness with bad news.', { excerpt: 'brought bread and bad news' }) }], 'ok')
-  assert.throws(() => lib.editProfile('s', [{ op: 'set', name: 'y', item: item('Y.', { excerpt: 'brought cake and good news' }) }], 'y'), /not word for word/)
+  lib.editProfile('s', [{ op: 'set', name: 'x', item: item('Pair a small kindness with bread and bad news.') }], 'ok')
   // Short runs are fine, and the file stores only what differs.
-  assert.match(readFileSync(join(lib.profileDir('s'), 'profile.yml'), 'utf8'), /excerpt: brought bread and bad news/)
+  assert.match(readFileSync(join(lib.profileDir('s'), 'profile.yml'), 'utf8'), /text: Pair a small kindness with bread and bad news\./)
   const ref = lib.reference('book')
   assert.deepEqual([ref.chapters.length, ref.exclude], [2, [1]])
 })
@@ -82,7 +81,7 @@ test('works have their own profile, inherit from library profiles, and cannot be
   const lib = tempLibrary()
   lib.createProfile('style')
   const story = lib.createWork('tale', { parents: ['style'] })
-  assert.ok(story.exists('state/index.md') && story.exists('history/start/state/index.md'))
+  assert.ok(story.exists('state/threads.md') && !story.exists('history'))
   assert.deepEqual(lib.resolve('works/tale').chain, ['works/tale', 'style', 'base'])
   assert.throws(() => lib.updateProfile('style', { parents: ['works/tale'] }, 'x'), /cannot be a parent|no profile/)
 })
