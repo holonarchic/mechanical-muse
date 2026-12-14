@@ -38,7 +38,7 @@ test('with passages, the reference is indexed once by kind of moment; the scene 
   const ref = env.lib.reference('book')
   assert.ok(readMoments(env.lib, ref, 30), 'the index is kept with the reference')
   const planner = text(env.fake.of('planner')[0])
-  assert.match(planner, /Kinds of moment, for "## Moments"[\s\S]*- talk: two people talk/)
+  assert.match(planner, /Kinds of moment, for "## Moments"[\s\S]*- talk: two people talk about something that matters/)
   const writers = env.fake.of('writer')
   assert.ok(writers.length >= 3, 'three parts')
   const first = text(writers[0])

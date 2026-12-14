@@ -161,7 +161,7 @@ test('Optimize on demand: a work, untested items first, then edit rounds, until 
   assert.equal(report.rounds[1].kind, 'edit')
   assert.equal(report.stopped, 'two rounds in a row won nothing')
   // The near practice prompt is set in the work's own world; edits go to the work's own profile.
-  assert.match(text(env.fake.of('scene-setter')[0]), /<world source="works\/tale outline\/book.md">/)
+  assert.match(text(env.fake.of('scene-setter').find((q) => /Write \d+ new scene prompts/.test(text(q)))!), /<world source="works\/tale outline\/book.md">/)
   assert.ok(env.lib.resolve('works/tale').items.some((i) => i.name === 'dialogue-tags' && i.from === 'works/tale'))
   assert.ok(!env.lib.resolve('style').items.some((i) => i.name === 'dialogue-tags'))
 
@@ -198,4 +198,33 @@ test('the evaluator hears the reference and the drafts talk, side by side', asyn
   const e = text(fake.of('evaluator')[0])
   assert.match(e, /In the reference:\n- Is this seat taken\?/)
   assert.match(e, /In the drafts:\n- Hello,/)
+})
+
+test('with enough of the author held out, training is judged against the author: prompts by kind of moment, a judge in both orders, its tells for the evaluator', async (t) => {
+  const env = await withFake(t)
+  // A book long enough to hold passages back: chapter 1 is the benchmark, chapters 2-3 train.
+  const para = (c: number, i: number) => (i % 2 ? `Chapter ${c}, line ${i}: the tide came in.` : `Chapter ${c} paragraph ${i}: the tide came in and somebody said something about it, as people in that town did.`)
+  const book = [1, 2, 3].map((c) => `1\n\n${Array.from({ length: 30 }, (_, i) => para(c, i)).join('\n\n')}`).join('\n\n')
+  env.lib.addReference('long', book, { kind: 'text', exclude: [1] })
+  env.lib.createProfile('style', { reference: 'long' })
+  env.lib.updateProfile('style', { settings: { referenceForWriter: 'passages', inference: { passageWords: 60 }, training: { prompts: 4 } } }, 'setup')
+  const tr = new Trainer(env.lib, 'style', env.host('style'))
+  const index = await tr.moments()
+  assert.ok(index && tr.judgeMode(index))
+  await tr.makePrompts()
+  const prompts = tr.session().prompts
+  assert.equal(prompts.length, 4)
+  assert.ok(prompts.every((p) => p.kinds?.length === 1 && p.variation === 'near'))
+  const r = await tr.automaticRound()
+  // The judge saw each draft beside an unseen author passage, in both orders, before and after.
+  assert.equal(r.judged!.before!.calls.length, 3 * 2 * 2)
+  assert.ok(r.judged!.before!.calls.every((c) => tr.isHeldOut(c.real)))
+  assert.ok(r.judged!.after!.score < r.judged!.before!.score)
+  assert.equal(r.result, 'kept')
+  assert.match(r.why!, /the judge told drafts from the author 1\.00 with the old set, 0\.80 with the edit/)
+  // The evaluator heard what gave the drafts away; the writer never saw a held-out passage.
+  assert.match(text(env.fake.of('evaluator')[0]), /<tells source="what gave the drafts away[^"]*">\n- p0\d \(sure 5 of 5\): too tidy/)
+  const passages = (await import('../src/moments.ts')).momentPassages(env.lib.reference('long'), 60)
+  const held = passages.filter((_, i) => tr.isHeldOut(i))
+  assert.ok(env.fake.of('writer').every((q) => held.every((h) => !text(q).includes(h))))
 })

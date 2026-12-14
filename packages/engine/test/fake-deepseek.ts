@@ -80,12 +80,12 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
         // Each draft names the rules it was written with, so the comparer below can prefer more of them.
         return `${PROSE} Draft ${++drafts}.${rules(all).length ? `\n\nWritten with: ${rules(all).join(', ')}.` : ''}`
       case 'scene-setter': {
-        // Kinds of moment: tag every numbered passage in the task's range.
+        // Kinds of moment: name them, then tag every numbered passage in the task's range.
+        if (t.includes('Name the kinds of moment')) return JSON.stringify({ kinds: [{ name: 'talk', description: 'two people talk about something that matters' }, { name: 'travel', description: 'someone goes somewhere and notices the way' }, { name: 'quiet', description: 'nothing happens and the narration looks around' }] })
         const range = t.match(/Tag every passage, (\d+) to (\d+)/)
-        if (range) {
-          const tags = Array.from({ length: Number(range[2]) - Number(range[1]) + 1 }, (_, i) => ({ passage: Number(range[1]) + i, kinds: [i % 2 ? 'talk' : 'travel'] }))
-          return JSON.stringify({ kinds: t.includes('Kinds already named') ? [] : [{ name: 'talk', description: 'two people talk' }, { name: 'travel', description: 'someone goes somewhere' }], tags })
-        }
+        if (range) return JSON.stringify({ tags: Array.from({ length: Number(range[2]) - Number(range[1]) + 1 }, (_, i) => ({ passage: Number(range[1]) + i, kinds: [i % 2 ? 'talk' : 'travel'] })) })
+        const list = t.match(/The list:\n([\s\S]*?)(?:\n\n|$)/)?.[1]
+        if (list) return JSON.stringify({ scenes: list.split('\n').map((l, i) => ({ kind: l.replace(/^\d+\.\s*/, ''), prompt: `Practice scene ${i + 1}: two people on the quay argue about the tide, told by one of them.` })) })
         const scenes = [...t.matchAll(/(near|far): (\d+)/g)].flatMap(([, v, n]) => Array.from({ length: Number(n) }, (_, i) => ({ variation: v, prompt: `A ${v} scene number ${i + 1}: two strangers wait out a storm in a ${v}-off station and argue about a lost umbrella.` })))
         return JSON.stringify({ scenes })
       }
@@ -95,6 +95,11 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
         const a = all.match(/<version-a[^>]*>([\s\S]*?)<\/version-a>/)?.[1] ?? ''
         const b = all.match(/<version-b[^>]*>([\s\S]*?)<\/version-b>/)?.[1] ?? ''
         const n = (s: string) => (s.match(/Written with: ([^.]*)/)?.[1].split(',').length ?? 0)
+        // The judge: the author's passage is the one that is not a draft; the more rules a draft was written with, the less sure.
+        if (t.includes('"author"')) {
+          const draft = /Draft \d+/.test(a) ? 'A' : 'B'
+          return JSON.stringify({ author: draft === 'A' ? 'B' : 'A', sure: Math.max(1, 5 - 2 * n(draft === 'A' ? a : b)), tell: 'too tidy' })
+        }
         return JSON.stringify({ closer: n(b) > n(a) ? 'B' : 'A' })
       }
       case 'planner': {

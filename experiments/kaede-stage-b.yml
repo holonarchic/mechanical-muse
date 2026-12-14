@@ -1,0 +1,14 @@
+# The GOAL.md test. The book and this premise are the only example-specific text any agent receives.
+# Run: npm run muse -- experiment kaede-stage-b --runs=2 --model=cli:haiku --spend
+# Stage B of the 2026-12-14 design: the stage A harness, on bunny-judge: a child of bunny-style trained with
+# practice by kind of moment, a judge against unseen author passages, and every kept rule re-tested for removal.
+# Before the runs: muse profile new bunny-judge --parents=bunny-style; muse optimize bunny-judge --rounds=10 --patience=3 --model=cli:haiku --spend
+reference: bunny-vol1          # the book, added with chapter 1 left out of training
+premise: A fanfic chapter in which the female lead has Kaede's Adolescence Syndrome instead of her own.
+benchmark: 1                   # chapter 1, about 11,800 words: generated chapters are measured against it
+profile: bunny-judge           # bunny-style, retrained by the judge (stage B); frozen at the first run
+scenes: 7                      # words default to the benchmark chapter's
+referenceWorld: true           # a fanfic: the chapter is set in the book's world
+training:
+  rounds: 0
+  budget: 0

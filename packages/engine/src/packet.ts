@@ -27,7 +27,7 @@ export const RECIPES: Record<AgentName, Entry[]> = {
   'scene-setter': [S('prompt'), S('reference'), S('standard'), U('world', 'droppable'), U('avoid', 'droppable'), U('task')],
   // The author's passages sit next to the task: the last thing the writer reads before writing is the manner.
   writer: [S('prompt'), S('items'), U('book', 'droppable'), U('lore', 'droppable'), U('recent', 'droppable'), U('brief'), U('scene'), U('so-far'), U('draft'), U('selection'), U('notes'), U('instruction'), U('reference'), U('items-near-task'), U('task')],
-  evaluator: [S('prompt'), S('reference', 'droppable'), U('context-set', 'required'), U('history', 'droppable'), U('comments'), U('answers'), U('drafts'), U('dialogue', 'droppable'), U('task')],
+  evaluator: [S('prompt'), S('reference', 'droppable'), U('context-set', 'required'), U('history', 'droppable'), U('comments'), U('answers'), U('drafts'), U('tells'), U('dialogue', 'droppable'), U('task')],
   comparer: [S('prompt'), S('reference', 'droppable'), S('standard'), U('version-a', 'required'), U('version-b', 'required'), U('task')],
   planner: [S('prompt'), U('outline'), U('state', 'droppable'), U('recent', 'droppable'), U('direction'), U('template'), U('task')],
   'record-keeper': [S('prompt'), S('formats'), U('state', 'droppable'), U('brief'), U('scene', 'required'), U('task')],

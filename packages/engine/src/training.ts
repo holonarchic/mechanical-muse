@@ -7,6 +7,7 @@ import type { Input, Order } from './packet.ts'
 import { type ContextSet, type Edit, ITEM_NAME, type Item, describeEdit, fill, parseItem, toRaw } from './profiles.ts'
 import { AnswerError, type Host, ask, extractJson, nonEmpty } from './run.ts'
 import { budgetFor } from './app.ts'
+import { type MomentIndex, ensureMoments, momentPassages, pickExemplars } from './moments.ts'
 
 /** How far a practice prompt strays from the reference: mostly far, one near (SPEC §8). */
 export const VARIATIONS = ['far', 'near'] as const
@@ -16,6 +17,26 @@ export interface ScenePrompt {
   id: string
   variation: Variation
   text: string
+  /** Kinds of moment the scene holds, from the reference's index (design 2026-12-14). */
+  kinds?: string[]
+}
+
+/** One judge call: an unseen author passage and a draft, unlabeled; which is the author's, and how sure. */
+export interface JudgeCall {
+  scene: string
+  /** Index of the held-out author passage. */
+  real: number
+  /** Whether the draft was shown as A. */
+  draftFirst: boolean
+  correct: boolean
+  sure: number
+  tell: string
+}
+
+/** How well the judge tells a version's drafts from the author: 0.5 means it cannot; 1 means always, and sure. */
+export interface Judged {
+  score: number
+  calls: JudgeCall[]
 }
 
 export interface Comment {
@@ -46,6 +67,8 @@ export interface Round {
   picks: Record<string, 'A' | 'B'>
   /** The comparer's choices in both orders. */
   votes: Record<string, { first: 'A' | 'B'; second: 'A' | 'B'; winner: 'before' | 'after' | 'split' }>
+  /** Automatic rounds with enough held-out author passages: the judge's verdict on each version. */
+  judged?: { before?: Judged; after?: Judged }
   result?: 'kept' | 'dropped'
   why?: string
   at: string
@@ -54,6 +77,8 @@ export interface Round {
 export interface Session {
   prompts: ScenePrompt[]
   rounds: number
+  /** Where the rotation of removal tests stands. */
+  pruneAt?: number
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -182,6 +207,29 @@ export class Trainer {
     return [{ name: 'dialogue', source: 'spoken lines, side by side', text: `In the reference:\n${list(book)}\n\nIn the drafts:\n${list(ours)}` }]
   }
 
+  /** The reference's kinds of moment, when it is a text (indexed once, shared with the reader). */
+  async moments(ctx = this.context()): Promise<MomentIndex | undefined> {
+    const ref = this.reference(ctx)
+    if (!ref || ref.kind === 'guideline') return undefined
+    return ensureMoments(this.lib, ref, this.host, ctx.settings, this.logDir)
+  }
+
+  /** Held-out passages are for the judge only; the writer never sees them in training. */
+  isHeldOut(n: number, ctx = this.context()): boolean {
+    const every = ctx.settings.training.holdoutEvery
+    return every > 0 && n % every === Math.floor(every / 2)
+  }
+
+  /**
+   * The judge needs the author's own passages it has not been shown: with fewer than two held
+   * out, or fewer than two left for the writer, automatic rounds fall back to the comparer.
+   */
+  judgeMode(index: MomentIndex | undefined, ctx = this.context()): boolean {
+    if (!index) return false
+    const held = index.tags.filter((_, n) => this.isHeldOut(n, ctx)).length
+    return held >= 2 && index.tags.length - held >= 2
+  }
+
   /** Automatic rounds need something to measure against. */
   canRunAutomatic(ctx = this.context()): boolean {
     return Boolean(this.reference(ctx)) || this.#standard(ctx).length > 0
@@ -218,6 +266,8 @@ export class Trainer {
    */
   async makePrompts(): Promise<ScenePrompt[]> {
     const want = this.context().settings.training.prompts
+    const index = await this.moments()
+    if (index && this.judgeMode(index)) return this.#makeMomentPrompts(index, want)
     const s = this.session()
     const need = new Map<Variation, number>(VARIATIONS.map((v) => [v, 0]))
     const has = (v: Variation) => s.prompts.filter((p) => p.variation === v).length
@@ -236,6 +286,61 @@ export class Trainer {
     return added
   }
 
+  /**
+   * Practice that runs the real path (design 2026-12-14): every prompt is a new scene in the
+   * work's world (or the reference's), with its cast and kind of narration, holding kinds of
+   * moment in the proportions the reference has them. Prompts made before kinds existed are
+   * set aside, not deleted.
+   */
+  async #makeMomentPrompts(index: MomentIndex, want: number): Promise<ScenePrompt[]> {
+    const s = this.session()
+    const have = s.prompts.filter((p) => p.kinds?.length)
+    if (have.length >= want) return []
+    const ctx = this.context()
+    const counts = index.kinds.map((k) => ({ k: k.name, n: index.tags.filter((t) => t.includes(k.name)).length })).filter((x) => x.n > 0)
+    const total = counts.reduce((a, b) => a + b.n, 0)
+    // Largest remainder: each kind gets its share of the prompts still needed.
+    const need = want - have.length
+    const share = counts.map((c) => ({ ...c, q: (c.n / total) * need }))
+    const slots = share.map((c) => ({ k: c.k, n: Math.floor(c.q), r: c.q - Math.floor(c.q) }))
+    for (const c of [...slots].sort((a, b) => b.r - a.r).slice(0, need - slots.reduce((a, b) => a + b.n, 0))) c.n++
+    const plan = slots.flatMap((c) => Array.from({ length: c.n }, () => c.k))
+    const world = this.#world()
+    const answer = await ask(
+      this.host,
+      {
+        agent: 'scene-setter',
+        label: 'scene prompts by kind of moment',
+        task: [
+          `Write ${plan.length} new scene prompts for practice, one per line of the list below, each holding the kind of moment named.`,
+          world.length ? 'Set them in the world of the story in <world>, with its people and its kind of narration, as new scenes that story could hold.' : "Set them in the reference's world, with its people and its kind of narration, as new scenes with new events, never ones it already has.",
+          `Each prompt is two to four sentences: who is there, what happens, and whose point of view tells it, as the reference does.`,
+          `Kinds of moment:\n${index.kinds.map((k) => `- ${k.name}: ${k.description}`).join('\n')}`,
+          `The list:\n${plan.map((k, i) => `${i + 1}. ${k}`).join('\n')}`,
+          'Return only JSON: {"scenes": [{"kind": "...", "prompt": "..."}]}',
+        ].join('\n\n'),
+        settings: ctx.settings,
+        items: ctx.items,
+        inputs: [...this.#readerInputs(ctx, 0, ctx.settings.training.readerPassages * 2), ...world, ...(have.length ? [{ name: 'avoid', source: 'prompts so far', text: have.map((p) => `- ${p.text}`).join('\n') }] : [])],
+      },
+      { logDir: this.logDir },
+      (res) => {
+        const v = extractJson(res.text) as { scenes?: { kind?: unknown; prompt?: unknown }[] } | undefined
+        if (!Array.isArray(v?.scenes)) throw new AnswerError('the answer must be the JSON object with a "scenes" list')
+        const got = v.scenes.filter((x) => typeof x?.prompt === 'string' && x.prompt.trim()).map((x) => ({ kind: String(x.kind ?? ''), prompt: String(x.prompt).trim() }))
+        if (got.length < plan.length) throw new AnswerError(`write all ${plan.length} prompts`)
+        const ref = this.reference(ctx)
+        const copied = ref ? got.flatMap((x) => sharedRuns(x.prompt, fullText(ref), ctx.settings.maxSharedRun)) : []
+        if (copied.length) throw new AnswerError(`the prompts copy the reference's wording; say these another way: ${copied.map((c) => `"${c}"`).join('; ')}`)
+        return got.slice(0, plan.length)
+      },
+    )
+    const added = answer.map((x, i) => ({ id: `p${pad(s.prompts.length + i + 1)}`, variation: 'near' as Variation, text: x.prompt, kinds: [plan[i]] }))
+    s.prompts.push(...added)
+    this.#saveSession(s)
+    return added
+  }
+
   /** Ask the scene-setter for new prompts: `counts` per variation level. Code checks their number and that nothing is copied. */
   async askScenePrompts(counts: Map<Variation, number>, avoid: string[], label: string): Promise<{ variation: Variation; prompt: string }[]> {
     const ctx = this.context()
@@ -248,7 +353,7 @@ export class Trainer {
       {
         agent: 'scene-setter',
         label,
-        task: `Write ${total} new scene prompts. How many at each variation level: ${VARIATIONS.map((v) => `${v}: ${counts.get(v) ?? 0}`).join(', ')}.${world.length ? ' A "near" prompt is set in the world of the story in <world>, as a new scene that story could hold; "far" prompts stay far from it.' : ''}\nReturn only JSON: {"scenes": [{"variation": "far", "prompt": "..."}]}`,
+        task: `Write ${total} new scene prompts. How many at each variation level: ${VARIATIONS.map((v) => `${v}: ${counts.get(v) ?? 0}`).join(', ')}. Near: the same world, genre, tone and kind of interaction as the reference, with new events. Far: only the broad background, tone and kind of interaction stay; the situation and imagery are new.${world.length ? ' A "near" prompt is set in the world of the story in <world>, as a new scene that story could hold; "far" prompts stay far from it.' : ''}\nReturn only JSON: {"scenes": [{"variation": "far", "prompt": "..."}]}`,
         settings: ctx.settings,
         items: ctx.items,
         inputs: [...this.#readerInputs(ctx, 0, ctx.settings.training.readerPassages * 2), ...this.#standard(ctx), ...world, ...(avoid.length ? [{ name: 'avoid', source: 'prompts so far', text: avoid.map((p) => `- ${p}`).join('\n') }] : [])],
@@ -271,13 +376,17 @@ export class Trainer {
 
   // ---- writing ----------------------------------------------------------------------
 
-  #writerOrder(ctx: ContextSet, prompt: ScenePrompt, label: string, turn: number, notes?: string): Order {
+  #writerOrder(ctx: ContextSet, prompt: ScenePrompt, label: string, turn: number, notes?: string, index?: MomentIndex): Order {
     const ref = this.reference(ctx)
-    const passages = ctx.settings.referenceForWriter === 'passages' && ref ? spread(referencePassages(ref), ctx.settings.training.writerPassages, turn) : []
+    const show = ctx.settings.referenceForWriter === 'passages' && ref
+    // With kinds of moment, the writer gets what it gets in a chapter: passages of the scene's kinds, never held-out ones.
+    const passages = !show ? [] : index && prompt.kinds?.length ? pickExemplars(index, momentPassages(ref, index.words), prompt.kinds, ctx.settings.inference.exemplarWords, turn, (n) => !this.isHeldOut(n, ctx)).map((p) => p.text) : spread(referencePassages(ref), ctx.settings.training.writerPassages, turn)
+    // Drafts judged against the author's passages are as long as one.
+    const words = index && prompt.kinds?.length ? index.words : ctx.settings.training.sceneWords
     return {
       agent: 'writer',
       label,
-      task: `Write this scene, about ${ctx.settings.training.sceneWords} words. Output only the scene's prose.`,
+      task: `Write this scene, about ${words} words. Output only the scene's prose.`,
       settings: ctx.settings,
       items: ctx.items,
       referenceText: ref ? fullText(ref) : undefined,
@@ -291,7 +400,8 @@ export class Trainer {
 
   /** One draft of one scene prompt with the given context set. */
   async draftScene(ctx: ContextSet, prompt: ScenePrompt, label: string, turn: number, notes?: string): Promise<string> {
-    return ask(this.host, this.#writerOrder(ctx, prompt, label, turn, notes), { logDir: this.logDir }, (r) => nonEmpty(r.text))
+    const index = prompt.kinds?.length ? await this.moments(ctx) : undefined
+    return ask(this.host, this.#writerOrder(ctx, prompt, label, turn, notes, index), { logDir: this.logDir }, (r) => nonEmpty(r.text))
   }
 
   /** Before/after pairs the writer borrowed from (SPEC §8): the names of items whose examples it copied. */
@@ -305,7 +415,8 @@ export class Trainer {
   /** Practice prompts for round n: they rotate, so every prompt gets used. */
   #scenesFor(n: number): string[] {
     const ctx = this.context()
-    const practice = this.session().prompts
+    const all = this.session().prompts
+    const practice = all.some((p) => p.kinds?.length) ? all.filter((p) => p.kinds?.length) : all
     const k = Math.min(ctx.settings.training.scenes, practice.length)
     if (!k) throw new Error('There are no practice prompts yet')
     return Array.from({ length: k }, (_, i) => practice[((n - 1) * k + i) % practice.length].id)
@@ -402,6 +513,7 @@ export class Trainer {
     const max = ctx.settings.training.maxEdits
     const drafts = r.scenes.map((id) => ({ id, text: this.draft(n, id, 'before') }))
     const steered = r.mode === 'steered'
+    const shownPassages = this.#readerInputs(ctx, n, ctx.settings.training.evaluatorPassages, ctx.settings.training.evaluatorPassageWords)
     const task = [
       steered
         ? `The user commented on these drafts. Turn the comments into edits to the context set. If a comment is unclear, ask one question instead.`
@@ -409,8 +521,11 @@ export class Trainer {
           ? `Find what separates these drafts from the author. Faults that recur across scenes matter most; ignore what the writer already does well.`
           : `There is no reference: the context set is the standard. Find where these drafts fail to follow it. Faults that recur across scenes matter most; ignore what the writer already does well.`,
       `Propose 1 to ${max} edits, each to a single item. "set" adds or replaces an item (an inherited item is replaced in this profile only); "off" switches an inherited item off; "remove" deletes this profile's own entry.`,
-      `Return only JSON: {"question": null, "faults": [{"what": "...", "scenes": ["${drafts[0]?.id ?? 'p01'}"], "quote": "exact words from a draft"}], "edits": [{"op": "set", "name": "lower-case-name", "text": "...", "near_task": false, "priority": 0, "examples": [], "why": "...", "note": "..."}]}`,
-    ].join('\n\n')
+      steered ? '' : 'A fault may be something the drafts lack: then quote the author\'s passage where it shows, instead of a draft.',
+      `Return only JSON: {"question": null, "faults": [{"what": "...", "scenes": ["${drafts[0]?.id ?? 'p01'}"], "quote": "exact words from a draft, or from the author's passage for something the drafts lack"}], "edits": [{"op": "set", "name": "lower-case-name", "text": "...", "near_task": false, "priority": 0, "examples": [], "why": "...", "note": "..."}]}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n')
     const res = await ask(
       this.host,
       {
@@ -420,17 +535,18 @@ export class Trainer {
         settings: ctx.settings,
         inputs: [
           // Whole scenes, not excerpts: what a voice is shows over a scene, as the drafts are.
-          ...this.#readerInputs(ctx, n, ctx.settings.training.evaluatorPassages, ctx.settings.training.evaluatorPassageWords),
+          ...shownPassages,
           { name: 'context-set', source: `context set of ${this.ref}`, text: this.#renderContextSet(ctx) },
           { name: 'history', source: 'earlier rounds', text: this.#history() },
           ...(steered ? [{ name: 'comments', source: 'user comments', text: r.comments.map((c) => `- ${c.scene}${c.quote ? ` "${c.quote}"` : ''}: ${c.text}`).join('\n') }] : []),
           ...(r.question ? [{ name: 'answers', source: 'user answers', text: `You asked: ${r.question}\n${r.answers.map((a) => `The user answered: ${a}`).join('\n')}` }] : []),
           ...drafts.map((d) => ({ name: 'drafts', source: `draft ${d.id}`, text: `Scene prompt: ${this.prompt(d.id).text}\n\n${d.text}` })),
+          ...this.#tells(r.judged?.before),
           ...this.#dialogue(ctx, n, drafts.map((d) => d.text)),
         ],
       },
       { logDir: this.logDir },
-      (res) => this.#parseProposals(res.text, ctx, drafts.map((d) => d.text), steered, max),
+      (res) => this.#parseProposals(res.text, ctx, drafts.map((d) => d.text), steered, max, shownPassages.map((p) => p.text)),
     )
     if ('question' in res) {
       r.state = 'question'
@@ -445,14 +561,14 @@ export class Trainer {
     return r
   }
 
-  #parseProposals(text: string, ctx: ContextSet, drafts: string[], steered: boolean, max: number): { question: string } | { faults: Round['faults']; edits: Edit[] } {
+  #parseProposals(text: string, ctx: ContextSet, drafts: string[], steered: boolean, max: number, passages: string[] = []): { question: string } | { faults: Round['faults']; edits: Edit[] } {
     const v = extractJson(text) as { question?: unknown; faults?: unknown; edits?: unknown } | undefined
     if (!v || typeof v !== 'object') throw new AnswerError('the answer must be the JSON object')
     if (steered && typeof v.question === 'string' && v.question.trim()) return { question: v.question.trim() }
     const faults = (Array.isArray(v.faults) ? v.faults : [])
       .filter((f) => typeof f?.what === 'string')
       .map((f) => ({ what: String(f.what), scenes: Array.isArray(f.scenes) ? f.scenes.map(String) : [], ...(typeof f.quote === 'string' && f.quote ? { quote: f.quote } : {}) }))
-      .filter((f) => !f.quote || drafts.some((d) => findQuote(d, f.quote!).match !== 'missing'))
+      .filter((f) => !f.quote || [...drafts, ...passages].some((d) => findQuote(d, f.quote!).match !== 'missing'))
     if (!Array.isArray(v.edits) || !v.edits.length) throw new AnswerError('"edits" must list at least one edit')
     if (v.edits.length > max) throw new AnswerError(`propose at most ${max} edits`)
     const edits: Edit[] = v.edits.map((e: Record<string, unknown>) => {
@@ -536,8 +652,22 @@ export class Trainer {
 
   /** Automatic step 5: the comparer, unlabeled, in both orders. */
   async compare(n: number): Promise<Round> {
-    const r = this.round(n)
+    let r = this.round(n)
     if (r.state !== 'compare') throw new Error(`Round ${n} is not ready to compare`)
+    const index = await this.moments()
+    if (this.judgeMode(index) && r.scenes.every((id) => this.prompt(id).kinds?.length)) {
+      r.judged ??= {}
+      if (!r.judged.before) {
+        r.judged.before = await this.judge(n, 'before', index!)
+        this.#saveRound(r)
+      }
+      if (!r.judged.after) {
+        r.judged.after = await this.judge(n, 'after', index!)
+        this.#saveRound(r)
+      }
+      r = this.round(n)
+      return this.#decideByJudge(r)
+    }
     for (const id of r.scenes) {
       if (r.votes[id]) continue // decided before a stop
       r.votes[id] = await this.#judgePair(n, id, `round ${n} · ${id}`)
@@ -545,6 +675,64 @@ export class Trainer {
     }
     const wins = (w: 'before' | 'after') => r.scenes.filter((id) => r.votes[id].winner === w).length
     return this.#decide(r, wins('after'), wins('before'))
+  }
+
+  /**
+   * The judge (design 2026-12-14): for each draft, an unseen author passage of the same kind
+   * of moment and the draft, unlabeled, in both orders. It says which is the author's, how
+   * sure, and what gave the other away. The score is how often it is right, weighted by how
+   * sure: 0.5 means it cannot tell, so lower is closer to the author.
+   */
+  async judge(n: number, which: 'before' | 'after', index: MomentIndex): Promise<Judged> {
+    const ctx = this.context()
+    const ref = this.reference(ctx)!
+    const r = this.round(n)
+    const passages = momentPassages(ref, index.words)
+    const held = passages.map((_, i) => i).filter((i) => this.isHeldOut(i, ctx))
+    const shown = passages.map((_, i) => i).filter((i) => !this.isHeldOut(i, ctx))
+    // A few passages the judge may read as the author's: never the ones it is asked about.
+    const standard = spread(shown, ctx.settings.training.readerPassages, n).map((i, k) => ({ name: 'reference', source: `${ref.name} passage ${k + 1}`, text: passages[i] }))
+    const calls: JudgeCall[] = []
+    for (const [s, id] of r.scenes.entries()) {
+      const draft = this.draft(n, id, which)
+      const kinds = this.prompt(id).kinds ?? []
+      const same = held.filter((i) => index.tags[i].some((k) => kinds.includes(k)))
+      const pool = same.length >= ctx.settings.training.realsPerScene ? same : held
+      // The same real passages for both versions of a scene, so before and after face the same test.
+      const reals = Array.from({ length: Math.min(ctx.settings.training.realsPerScene, pool.length) }, (_, k) => pool[(n + s + k) % pool.length])
+      for (const real of reals) {
+        for (const draftFirst of [true, false]) {
+          const call = await ask(
+            this.host,
+            {
+              agent: 'comparer',
+              label: `round ${n} · ${id} · ${which} · real ${real + 1} · ${draftFirst ? 'draft first' : 'real first'}`,
+              task: 'One of A and B is another passage by the author of the reference passages. The other was written by someone imitating that author. Their events differ; judge only how each is written. Which is by the author? Return only JSON: {"author": "A" or "B", "sure": 1 to 5, "tell": "what gave the other one away, with a short quote from it"}',
+              settings: ctx.settings,
+              inputs: [...standard, { name: 'version-a', source: 'version A', text: draftFirst ? draft : passages[real] }, { name: 'version-b', source: 'version B', text: draftFirst ? passages[real] : draft }],
+            },
+            { logDir: this.logDir },
+            (res) => {
+              const v = extractJson(res.text) as { author?: unknown; sure?: unknown; tell?: unknown } | undefined
+              if (v?.author !== 'A' && v?.author !== 'B') throw new AnswerError('the answer must be the JSON object with "author" set to "A" or "B"')
+              const sure = Math.min(5, Math.max(1, Math.round(Number(v.sure) || 1)))
+              return { author: v.author, sure, tell: typeof v.tell === 'string' ? v.tell : '' }
+            },
+          )
+          const correct = call.author === (draftFirst ? 'B' : 'A')
+          calls.push({ scene: id, real, draftFirst, correct, sure: call.sure, tell: correct ? call.tell : '' })
+        }
+      }
+    }
+    const score = calls.length ? calls.reduce((a, c) => a + 0.5 + (c.correct ? 0.5 : -0.5) * (c.sure / 5), 0) / calls.length : 0.5
+    this.host.log(`  the judge on round ${n}, ${which}: ${score.toFixed(2)} (${calls.filter((c) => c.correct).length} of ${calls.length} right)`)
+    return { score, calls }
+  }
+
+  /** What gave the drafts away, by the judge's own account: for the evaluator. */
+  #tells(j: Judged | undefined): Input[] {
+    const lines = (j?.calls ?? []).filter((c) => c.correct && c.tell.trim()).map((c) => `- ${c.scene} (sure ${c.sure} of 5): ${c.tell.trim()}`)
+    return lines.length ? [{ name: 'tells', source: 'what gave the drafts away, according to a judge who told them from the author', text: lines.join('\n') }] : []
   }
 
   /** One before/after pair, judged in both orders. */
@@ -600,6 +788,31 @@ export class Trainer {
     return r
   }
 
+  /**
+   * With the judge: an edit stays if the judge tells its drafts from the author less often, by
+   * at least the margin. A removal goes through unless the judge tells the drafts without the
+   * item from the author more often by more than the margin.
+   */
+  #decideByJudge(r: Round): Round {
+    const m = this.context().settings.training.judgeMargin
+    const before = r.judged!.before!.score
+    const after = r.judged!.after!.score
+    const keep = r.kind === 'prune' ? after <= before + m : after <= before - m
+    if (keep) this.lib.editProfile(this.ref, r.tried, `round ${r.n}: ${r.tried.map(describeEdit).join('; ')}`)
+    const own = this.lib.loadProfile(this.ref).items
+    const tested = r.tried.map((e) => e.name).filter((name) => {
+      const e = own[name]
+      return e && !('off' in e) && e.untested
+    })
+    if (tested.length) this.lib.editProfile(this.ref, tested.map((name) => ({ op: 'set', name, item: { ...(own[name] as Item), untested: false } }) as Edit), `tested in round ${r.n}: ${tested.join(', ')}`)
+    r.result = keep ? 'kept' : 'dropped'
+    r.why = `the judge told drafts from the author ${before.toFixed(2)} with the old set, ${after.toFixed(2)} with the ${r.kind === 'prune' ? 'item removed' : 'edit'} (0.50: it cannot tell)`
+    r.state = 'done'
+    this.#saveRound(r)
+    this.host.log(`Round ${r.n}: ${r.result} (${r.why})`)
+    return r
+  }
+
   /** Give up on an open round; its drafts stay. */
   discard(n: number): Round {
     const r = this.round(n)
@@ -623,6 +836,20 @@ export class Trainer {
     let r = open ?? (await this.startRound('automatic'))
     if (r.state === 'review') {
       for (const id of r.scenes) if (!this.draft(r.n, id, 'before')) this.#saveDraft(r, id, 'before', await this.draftScene(this.context(), this.prompt(id), `round ${r.n} · ${id} · before`, r.n))
+      const index = await this.moments()
+      if (this.judgeMode(index) && r.scenes.every((id) => this.prompt(id).kinds?.length) && !r.judged?.before) {
+        const before = await this.judge(r.n, 'before', index!)
+        r.judged = { before }
+        this.#saveRound(r)
+        // Close enough already: the judge cannot tell these drafts from the author.
+        if (before.score <= this.context().settings.training.judgeTarget) {
+          r.state = 'done'
+          r.result = 'dropped'
+          r.why = `nothing to fix: the judge told the drafts from the author only ${before.score.toFixed(2)} (target ${this.context().settings.training.judgeTarget})`
+          this.#saveRound(r)
+          return r
+        }
+      }
       r = await this.propose(r.n)
     }
     if (r.state === 'question') throw new Error(`Round ${r.n} is waiting for an answer`)
@@ -645,6 +872,18 @@ export class Trainer {
       if (losses >= 2) return 'two rounds in a row won nothing'
     }
     return `${maxRounds} round(s) done`
+  }
+
+  /** The next of this profile's own items to test for removal, in rotation, so no kept item is safe for good. */
+  nextRemoval(): string | undefined {
+    // Inherited items count too: a removal switches them off in this profile only.
+    const own = this.context().items.filter((i) => !i.fixed && !i.required && i.for.includes('writer')).map((i) => i.name)
+    if (!own.length) return undefined
+    const s = this.session()
+    const at = (s.pruneAt ?? 0) % own.length
+    s.pruneAt = at + 1
+    this.#saveSession(s)
+    return own[at]
   }
 
   /** Before training ends: try the profile without each of its own items in turn (SPEC §8, removal rounds). */
@@ -695,15 +934,23 @@ export async function optimize(t: Trainer, o: { maxRounds?: number; budget?: num
   }
   if (!t.session().prompts.length) await t.makePrompts()
   const untested = () => Object.entries(t.lib.loadProfile(t.ref).items).filter(([, e]) => (e as Item).untested).map(([n]) => n)
+  // With the judge, every kept item is re-tested for removal in turn, between edit rounds.
+  const judged = t.judgeMode(await t.moments())
   let losses = 0
+  let edits = 0
   for (let i = 0; i < max; i++) {
     if (t.stopRequested) return stop('stopped by the user')
     if (spent() >= cap) return stop(`its budget cap of $${cap.toFixed(2)} was reached`)
     const next = untested()[0]
-    const r = next ? (await t.prune('automatic', [next]))[0] : await t.automaticRound()
+    const rotate = !next && judged && edits >= 2 ? t.nextRemoval() : undefined
+    const r = next ? (await t.prune('automatic', [next]))[0] : rotate ? await t.compare((await t.startRound('automatic', 'prune', rotate)).n) : await t.automaticRound()
     if (!r) break
+    edits = r.kind === 'edit' ? edits + 1 : 0
     report.rounds.push({ n: r.n, kind: r.kind, tried: r.tried.map(describeEdit).join('; '), result: r.result, why: r.why })
-    // A removal that goes through is a win too: the profile got simpler.
+    if (r.why?.startsWith('nothing to fix')) return stop(r.why)
+    // A removal that goes through is a win too: the profile got simpler. With the judge, a removal
+    // that fails is upkeep, not a loss.
+    if (judged && r.kind === 'prune' && r.result !== 'kept') continue
     losses = r.result === 'kept' ? 0 : losses + 1
     if (losses >= patience) return stop(patience === 2 ? 'two rounds in a row won nothing' : `${patience} rounds in a row won nothing`)
   }

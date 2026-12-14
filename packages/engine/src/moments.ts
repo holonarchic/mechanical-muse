@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { sharedRuns } from '../../core/src/index.ts'
-import { type Library, type Reference, fullText, referencePassages } from './library.ts'
+import { type Library, type Reference, fullText, referencePassages, spread } from './library.ts'
 import type { Settings } from './settings.ts'
 import { AnswerError, type Host, ask, extractJson } from './run.ts'
 
@@ -14,7 +14,8 @@ import { AnswerError, type Host, ask, extractJson } from './run.ts'
  */
 /** Passages the scene-setter reads in one call. */
 const BATCH = 12
-/** Most kinds a reference may have. */
+/** How many kinds a reference may have. */
+const MIN_KINDS = 3
 const MAX_KINDS = 10
 
 export interface Kind {
@@ -50,54 +51,75 @@ export function writeMoments(lib: Library, ref: Reference, index: MomentIndex): 
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
-/** Index the reference's kinds of moment, unless an index for these passages exists. */
+/**
+ * Index the reference's kinds of moment, unless an index for these passages exists. First the
+ * scene-setter names the kinds from passages spread across the whole book, so later chapters
+ * are not left without a name; then it tags every passage, batch by batch, with those kinds only.
+ */
 export async function ensureMoments(lib: Library, ref: Reference, host: Host, settings: Settings, logDir: string): Promise<MomentIndex> {
   const words = settings.inference.passageWords
   const have = readMoments(lib, ref, words)
   if (have) return have
   const passages = momentPassages(ref, words)
-  const kinds: Kind[] = []
+  const sample = spread(passages.map((_, i) => i), Math.min(BATCH, passages.length))
+  const kinds = await ask(
+    host,
+    {
+      agent: 'scene-setter',
+      label: 'kinds of moment · naming',
+      task: [
+        "Name the kinds of moment this author's book is made of, from these passages spread across it. A kind is what a stretch of the book does as storytelling. Name kinds from what these passages actually do, whatever they are: a conversation, an action sequence, a description of a place, a letter, a reflection, a summary of time passing, and so on.",
+        `Name ${MIN_KINDS} to ${MAX_KINDS} kinds, distinct from each other and broad enough that every passage of the book fits one. Each has a short lower-case name and one sentence on what happens in such a moment and how this author handles it, in your own words, never quoting.`,
+        'Return only JSON: {"kinds": [{"name": "...", "description": "..."}]}',
+      ].join('\n\n'),
+      settings,
+      inputs: sample.map((n, i) => ({ name: 'reference', source: `passage ${i + 1}`, text: passages[n] })),
+    },
+    { logDir },
+    (res) => {
+      const v = extractJson(res.text) as { kinds?: Kind[] } | undefined
+      const got = (Array.isArray(v?.kinds) ? v.kinds : []).filter((k) => typeof k?.name === 'string' && k.name.trim() && typeof k.description === 'string').map((k) => ({ name: norm(k.name), description: k.description.trim() }))
+      const unique = got.filter((k, i) => got.findIndex((x) => x.name === k.name) === i)
+      if (unique.length < MIN_KINDS || unique.length > MAX_KINDS) throw new AnswerError(`name ${MIN_KINDS} to ${MAX_KINDS} distinct kinds (got ${unique.length})`)
+      const thin = unique.filter((k) => k.description.split(/\s+/).length < 6)
+      if (thin.length) throw new AnswerError(`give each kind a real one-sentence description: ${thin.map((k) => k.name).join(', ')}`)
+      const copied = unique.flatMap((k) => sharedRuns(k.description, fullText(ref), settings.maxSharedRun))
+      if (copied.length) throw new AnswerError(`a description copies the reference's wording: ${copied.map((c) => `"${c}"`).join('; ')}`)
+      return unique
+    },
+  )
   const tags: string[][] = passages.map(() => [])
   for (let start = 0; start < passages.length; start += BATCH) {
     const batch = passages.slice(start, start + BATCH)
-    const known = kinds.length ? `Kinds already named (use these names exactly; add a new kind only if a passage fits none, at most ${MAX_KINDS} kinds in all):\n${kinds.map((k) => `- ${k.name}: ${k.description}`).join('\n')}` : `Name the kinds of moment these passages are made of: at most ${MAX_KINDS - 2} kinds, each a short lower-case name and one line on what happens in such a moment and how the author handles it.`
-    const answer = await ask(
+    const got = await ask(
       host,
       {
         agent: 'scene-setter',
         label: `kinds of moment · passages ${start + 1}–${start + batch.length}`,
         task: [
-          'Do not write scene prompts this time. Read the numbered passages and say what kind of moment each one is: what it does as a piece of storytelling. Name kinds from what these passages actually do, whatever they are: a conversation, an action sequence, a description of a place, a letter, a reflection, a summary of time passing, and so on. Describe kinds by what happens and how the author handles it, never by quoting the passages.',
-          known,
-          `Tag every passage, ${start + 1} to ${start + batch.length}, with one or two kinds.`,
-          'Return only JSON: {"kinds": [{"name": "...", "description": "..."}], "tags": [{"passage": 1, "kinds": ["..."]}]}. List under "kinds" only kinds not already named.',
+          `Tag every passage, ${start + 1} to ${start + batch.length}, with the one or two kinds of moment below that fit it best. Use only these names; when none fits well, take the closest.`,
+          kinds.map((k) => `- ${k.name}: ${k.description}`).join('\n'),
+          'Return only JSON: {"tags": [{"passage": 1, "kinds": ["..."]}]}',
         ].join('\n\n'),
         settings,
         inputs: batch.map((text, i) => ({ name: 'reference', source: `passage ${start + i + 1}`, text })),
       },
       { logDir },
       (res) => {
-        const v = extractJson(res.text) as { kinds?: Kind[]; tags?: { passage?: number; kinds?: string[] }[] } | undefined
-        if (!v || !Array.isArray(v.tags)) throw new AnswerError('answer with the JSON asked for, with "kinds" and "tags"')
-        const added = (Array.isArray(v.kinds) ? v.kinds : []).filter((k) => typeof k?.name === 'string' && k.name.trim() && typeof k.description === 'string').map((k) => ({ name: norm(k.name), description: k.description.trim() }))
-        const fresh = added.filter((k) => !kinds.some((x) => x.name === k.name))
-        if (kinds.length + fresh.length > MAX_KINDS) throw new AnswerError(`that makes more than ${MAX_KINDS} kinds; use the kinds already named`)
-        const copied = fresh.flatMap((k) => sharedRuns(k.description, fullText(ref), settings.maxSharedRun))
-        if (copied.length) throw new AnswerError(`a description copies the reference's wording: ${copied.map((c) => `"${c}"`).join('; ')}`)
-        const all = [...kinds, ...fresh]
-        const got: string[][] = batch.map(() => [])
+        const v = extractJson(res.text) as { tags?: { passage?: number; kinds?: string[] }[] } | undefined
+        if (!v || !Array.isArray(v.tags)) throw new AnswerError('answer with the JSON asked for, with "tags"')
+        const out: string[][] = batch.map(() => [])
         for (const t of v.tags) {
           const i = Number(t?.passage) - start - 1
           if (!Number.isInteger(i) || i < 0 || i >= batch.length || !Array.isArray(t.kinds)) continue
-          got[i] = t.kinds.map((k) => norm(String(k))).filter((k) => all.some((x) => x.name === k)).slice(0, 2)
+          out[i] = t.kinds.map((k) => norm(String(k))).filter((k) => kinds.some((x) => x.name === k)).slice(0, 2)
         }
-        const missing = got.map((g, i) => (g.length ? 0 : start + i + 1)).filter(Boolean)
-        if (missing.length) throw new AnswerError(`tag every passage with a named kind; these have none: ${missing.join(', ')}`)
-        return { fresh, got }
+        const missing = out.map((g, i) => (g.length ? 0 : start + i + 1)).filter(Boolean)
+        if (missing.length) throw new AnswerError(`tag every passage with one of the names given; these have none: ${missing.join(', ')}`)
+        return out
       },
     )
-    kinds.push(...answer.fresh)
-    answer.got.forEach((g, i) => (tags[start + i] = g))
+    got.forEach((g, i) => (tags[start + i] = g))
   }
   const index: MomentIndex = { hash: hashOf(passages, words), words, kinds, tags }
   writeMoments(lib, ref, index)
@@ -120,12 +142,12 @@ export function briefMoments(brief: string, index: MomentIndex): string[] {
  * `words` words. `turn` rotates which passages of a kind come first, so scenes see
  * different ones. Without kinds, passages spread across the book.
  */
-export function pickExemplars(index: MomentIndex, passages: string[], kinds: string[], words: number, turn = 0): { text: string; kind: string; n: number }[] {
+export function pickExemplars(index: MomentIndex, passages: string[], kinds: string[], words: number, turn = 0, allowed: (n: number) => boolean = () => true): { text: string; kind: string; n: number }[] {
   const count = (t: string) => t.split(/\s+/).filter(Boolean).length
   const out: { text: string; kind: string; n: number }[] = []
   let used = 0
   const take = (n: number, kind: string) => {
-    if (out.some((o) => o.n === n) || used >= words) return false
+    if (out.some((o) => o.n === n) || used >= words || !allowed(n)) return false
     out.push({ text: passages[n], kind, n })
     used += count(passages[n])
     return true
