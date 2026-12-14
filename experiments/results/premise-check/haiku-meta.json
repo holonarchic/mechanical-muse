@@ -1,0 +1,7 @@
+{
+  "model": "haiku (claude CLI, effort low)",
+  "inputWords": 6202,
+  "passageWords": 6035,
+  "premiseWords": 138,
+  "system": "You are a fiction writer."
+}
