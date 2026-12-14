@@ -56,14 +56,16 @@ const premise = readFileSync(o.premise!, 'utf8').trim()
 const out = resolve(o.out!)
 mkdirSync(out, { recursive: true })
 
-/** The upper-bound passages: about 1,500 words from the middle of each training chapter. */
+/**
+ * The upper-bound passages: about 1,500 words from the middle of each training chapter.
+ * The upper-bound probe started each block at the first paragraph at or after 40% of the
+ * chapter's lines (not at its word midpoint less 750); this rebuilds that choice.
+ */
 function middleBlocks(): string[] {
   return train.map((c) => {
-    const paras = splitParagraphs(c.text)
-    const total = words(c.text)
-    let at = 0
+    const lines = c.text.split('\n')
+    const paras = splitParagraphs(lines.slice(Math.floor(lines.length * 0.4) - 1).join('\n'))
     let i = 0
-    while (i < paras.length && at + words(paras[i]) < total / 2 - 750) at += words(paras[i++])
     const block: string[] = []
     let n = 0
     for (; i < paras.length && n < 1500; i++) {
@@ -78,7 +80,7 @@ function middleBlocks(): string[] {
 function checkAgainstBaseline(blocks: string[]): string {
   const file = join(o.baseline!, 'passages-redacted.md')
   if (!existsSync(file)) return 'baseline passages file not found; not checked'
-  const heads = [...readFileSync(file, 'utf8').matchAll(/^## Passage \d+\n\n(.+?) \[…/gm)].map((m) => m[1].trim())
+  const heads = [...readFileSync(file, 'utf8').matchAll(/^## Passage \d+\r?\n\r?\n(.+?) \[…/gm)].map((m) => m[1].trim())
   const mine = blocks.map((b) => b.trim().split(/\s+/).slice(0, 6).join(' '))
   const same = heads.length === mine.length && heads.every((h, i) => h === mine[i])
   return same ? 'rebuilt passages match the upper-bound probe' : `rebuilt passages differ from the upper-bound probe: ${JSON.stringify(mine)} vs ${JSON.stringify(heads)}`

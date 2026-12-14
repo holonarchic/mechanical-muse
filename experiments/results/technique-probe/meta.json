@@ -1,0 +1,358 @@
+[
+  {
+    "name": "labeled-sample-1",
+    "arm": "labeled",
+    "model": "sonnet",
+    "effort": "default",
+    "inputWords": 2933,
+    "outputWords": 1414,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 6979,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 3143,
+      "output_tokens_details": {
+        "thinking_tokens": 591
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 6979,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 3143,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 6979,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 6979
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  {
+    "name": "rewrite-sample-1",
+    "arm": "rewrite",
+    "model": "sonnet",
+    "effort": "default",
+    "inputWords": 1842,
+    "note": "retrieval, top 5: [{\"chapter\":4,\"head\":\"How could he turn their disinterest [… 1538 words redacted]\",\"score\":28.35},{\"chapter\":5,\"head\":\"“Number two,” Sakuta said. A laugh [… 1496 words redacted]\",\"score\":27.58},{\"chapter\":4,\"head\":\"They took the outbound Tokaido Line [… 1541 words redacted]\",\"score\":27.4},{\"chapter\":3,\"head\":\"“If you did, I’d want to [… 1503 words redacted]\",\"score\":27.03},{\"chapter\":4,\"head\":\"Most students had already finished eating [… 1511 words redacted]\",\"score\":26.58}]",
+    "outputWords": 1535,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 4370,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 3425,
+      "output_tokens_details": {
+        "thinking_tokens": 681
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 4370,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 3425,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 4370,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 4370
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  {
+    "name": "continue-sample-1",
+    "arm": "continue",
+    "model": "sonnet",
+    "effort": "default",
+    "inputWords": 6279,
+    "outputWords": 1531,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 13565,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 3384,
+      "output_tokens_details": {
+        "thinking_tokens": 576
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 13565,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 3384,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 13565,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 13565
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  {
+    "name": "edit-sample-1",
+    "arm": "edit",
+    "model": "sonnet",
+    "effort": "default",
+    "inputWords": 3355,
+    "note": "draft: experiments\\results\\upper-bound-sonnet\\sample-1.md",
+    "outputWords": 1258,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 7559,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 2861,
+      "output_tokens_details": {
+        "thinking_tokens": 438
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 7559,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 2861,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 7559,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 7559
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  {
+    "name": "labeled-sample-2",
+    "arm": "labeled",
+    "model": "sonnet",
+    "effort": "default",
+    "inputWords": 2933,
+    "outputWords": 1442,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 616,
+      "cache_read_input_tokens": 6361,
+      "output_tokens": 3345,
+      "output_tokens_details": {
+        "thinking_tokens": 674
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 616,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 3345,
+          "cache_read_input_tokens": 6361,
+          "cache_creation_input_tokens": 616,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 616
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  {
+    "name": "rewrite-sample-2",
+    "arm": "rewrite",
+    "model": "sonnet",
+    "effort": "default",
+    "inputWords": 1842,
+    "note": "retrieval, top 5: [{\"chapter\":4,\"head\":\"How could he turn their disinterest [… 1538 words redacted]\",\"score\":28.35},{\"chapter\":5,\"head\":\"“Number two,” Sakuta said. A laugh [… 1496 words redacted]\",\"score\":27.58},{\"chapter\":4,\"head\":\"They took the outbound Tokaido Line [… 1541 words redacted]\",\"score\":27.4},{\"chapter\":3,\"head\":\"“If you did, I’d want to [… 1503 words redacted]\",\"score\":27.03},{\"chapter\":4,\"head\":\"Most students had already finished eating [… 1511 words redacted]\",\"score\":26.58}]",
+    "outputWords": 1357,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 609,
+      "cache_read_input_tokens": 3753,
+      "output_tokens": 3203,
+      "output_tokens_details": {
+        "thinking_tokens": 763
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 609,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 3203,
+          "cache_read_input_tokens": 3753,
+          "cache_creation_input_tokens": 609,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 609
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  {
+    "name": "continue-sample-2",
+    "arm": "continue",
+    "model": "sonnet",
+    "effort": "default",
+    "inputWords": 6279,
+    "outputWords": 1525,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 614,
+      "cache_read_input_tokens": 12952,
+      "output_tokens": 3366,
+      "output_tokens_details": {
+        "thinking_tokens": 603
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 614,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 3366,
+          "cache_read_input_tokens": 12952,
+          "cache_creation_input_tokens": 614,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 614
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  {
+    "name": "edit-sample-2",
+    "arm": "edit",
+    "model": "sonnet",
+    "effort": "default",
+    "inputWords": 3184,
+    "note": "draft: experiments\\results\\upper-bound-sonnet\\sample-2.md",
+    "outputWords": 1073,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 7299,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 2508,
+      "output_tokens_details": {
+        "thinking_tokens": 424
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 7299,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 2508,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 7299,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 7299
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  }
+]
