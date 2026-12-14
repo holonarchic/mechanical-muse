@@ -251,7 +251,8 @@ export class Reader {
     const s = this.story
     const limit = this.context().settings.inference.loreTokens
     const chosen = loreList(brief).filter((p) => s.exists(p))
-    const text = `${brief}\n${direction}`.toLowerCase()
+    // Names under "Must not" are what the scene must avoid, not lore it needs.
+    const text = `${brief.replace(/^##\s*Must not\s*\n[\s\S]*?(?=^##\s|(?![\s\S]))/m, '')}\n${direction}`.toLowerCase()
     const named = [...s.list('state/characters'), ...s.list('state/world')].filter((p) => {
       const base = p.split('/').pop()!.slice(0, -3)
       const heading = s.read(p).match(/^#\s+(.+)$/m)?.[1] ?? ''

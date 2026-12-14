@@ -45,6 +45,10 @@ export interface PacketLog {
   result?: string
   usage?: Usage
   durationMs?: number
+  /** The agent's tool calls, for the packet viewer and audits. */
+  toolCalls?: AgentResult['toolCalls']
+  /** The tools it was offered. */
+  tools?: string[]
 }
 
 export function extractJson(text: string): unknown {
@@ -89,6 +93,7 @@ export async function run(host: Host, order: Order, o: RunOptions): Promise<RunR
     messages: packet.messages,
     model,
     effort,
+    tools: (o.tools ?? []).map((t) => t.name),
   }
   const save = () => writeFileSync(join(dir, name), JSON.stringify(entry, null, 2) + '\n')
   save()
@@ -102,7 +107,7 @@ export async function run(host: Host, order: Order, o: RunOptions): Promise<RunR
     appendFileSync(join(dir, 'index.jsonl'), JSON.stringify(summary(entry)) + '\n')
     throw e
   }
-  Object.assign(entry, { reply: res.text, result: res.stopReason, usage: res.usage, durationMs: res.durationMs })
+  Object.assign(entry, { reply: res.text, result: res.stopReason, usage: res.usage, durationMs: res.durationMs, toolCalls: res.toolCalls })
   save()
   appendFileSync(join(dir, 'index.jsonl'), JSON.stringify(summary(entry)) + '\n')
   host.log(`  → ${order.agent}: ${res.stopReason}, ${res.text.length} chars, ${usageText(res.usage)}, ${(res.durationMs / 1000).toFixed(1)}s`)

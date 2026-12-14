@@ -56,3 +56,20 @@ test('with passages, the reference is indexed once by kind of moment; the scene 
   assert.ok(env.fake.of('planner').some((q) => (q.tools ?? []).some((x) => x.function.name === 'search_reference')))
   assert.equal(env.fake.of('scene-setter').length > 0 && env.fake.of('scene-setter').every((q) => agentOf(q) === 'scene-setter'), true)
 })
+
+test('lore named only under "Must not" is left out; tool calls are logged with the packet', async (t) => {
+  const env = await withFake(t)
+  env.lib.createProfile('style')
+  env.lib.createWork('tale', { parents: ['style'] })
+  const r = new Reader(env.lib, 'tale', env.host('works/tale'))
+  r.story.write('state/characters/teo-ruiz.md', '# Teo Ruiz\nas of: start\nwhere: the lighthouse\n')
+  const brief = '# Brief: ch01/s01\n\n## Events\n1. Mara waits.\n\n## Must not\n- Show Teo.\n'
+  assert.ok(!r.lore(brief).some((i) => i.source.includes('teo-ruiz')))
+  assert.ok(r.lore(brief.replace('Mara waits', 'Teo waits')).some((i) => i.source.includes('teo-ruiz')))
+  await r.continue()
+  const { listPackets, readPacket } = await import('../src/run.ts')
+  const planner = listPackets(r.logDir).find((p) => p.agent === 'planner')!
+  const log = readPacket(r.logDir, planner.file)
+  assert.ok(log.tools?.includes('write_brief'))
+  assert.ok(log.toolCalls?.some((c) => c.name === 'write_brief' && /Brief written/.test(c.result)))
+})

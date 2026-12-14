@@ -24,6 +24,8 @@ export interface AgentResult {
   model: string
   startedAt: string
   durationMs: number
+  /** Every tool call the agent made, with its arguments and the start of what it got back. */
+  toolCalls: { name: string; args: string; result: string }[]
 }
 
 /** One fresh agent: its packet, then its own tool calls, until it answers. The client's limiter bounds it. */
@@ -33,7 +35,8 @@ export async function runAgent(client: ModelClient, o: AgentOptions): Promise<Ag
   const messages: ChatMessage[] = [...o.messages]
   const tools = o.tools ?? []
   const specs = tools.map(({ name, description, parameters }) => ({ name, description, parameters }))
-  const done = (text: string, stopReason: string): AgentResult => ({ text, stopReason, usage, model: o.model, startedAt: new Date(started).toISOString(), durationMs: Date.now() - started })
+  const toolCalls: AgentResult['toolCalls'] = []
+  const done = (text: string, stopReason: string): AgentResult => ({ text, stopReason, usage, model: o.model, startedAt: new Date(started).toISOString(), durationMs: Date.now() - started, toolCalls })
   for (;;) {
     const reply = await client.chat({ model: o.model, effort: o.effort, maxTokens: o.maxTokens, messages, tools: specs }, o.onText)
     addUsage(usage, reply.usage)
@@ -43,6 +46,7 @@ export async function runAgent(client: ModelClient, o: AgentOptions): Promise<Ag
       let failed = false
       for (const c of message.tool_calls) {
         const out = callTool(tools, c.function.name, c.function.arguments)
+        toolCalls.push({ name: c.function.name, args: c.function.arguments.slice(0, 2000), result: out.slice(0, 400) })
         if (out.startsWith('Error:')) failed = true
         messages.push({ role: 'tool', tool_call_id: c.id, content: out })
       }
