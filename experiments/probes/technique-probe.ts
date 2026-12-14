@@ -40,6 +40,8 @@ const { values: o } = parseArgs({
     baseline: { type: 'string', default: 'experiments/results/upper-bound-sonnet' },
     out: { type: 'string', default: 'experiments/results/technique-probe' },
     dry: { type: 'boolean', default: false },
+    /** Folder holding the drafts the edit, edit2 and flag arms revise (sample-N.md). Default: --baseline. */
+    drafts: { type: 'string', default: '' },
   },
 })
 
@@ -143,6 +145,8 @@ interface Prompt {
   /** The same prompt with book text redacted, for the record. */
   redacted: string
   note?: string
+  /** A second call, built from the first call's answer: its answer is the sample. */
+  then?: (first: string) => { user: string; redacted: string }
 }
 
 const WRITE = (n = WORDS) => `Write a new scene of about ${n} words in the same voice as these passages. The scene:\n\n${premise}\n\nOutput only the scene's prose.`
@@ -151,7 +155,7 @@ function prompts(arms: string[], samples: number): Prompt[] {
   const all: Prompt[] = []
   const blocks = middleBlocks()
   writeFileSync(join(out, 'baseline-check.txt'), checkAgainstBaseline(blocks) + '\n')
-  const needIndex = arms.includes('labeled') || arms.includes('edit')
+  const needIndex = arms.some((a) => ['labeled', 'edit', 'edit2', 'flag'].includes(a))
   const ex = needIndex ? labeledExamples() : []
   for (let s = 1; s <= samples; s++) {
     if (arms.includes('labeled')) {
@@ -194,6 +198,40 @@ function prompts(arms: string[], samples: number): Prompt[] {
         sample: s,
         user: [head, ...blocks.map((b, i) => `[Manuscript excerpt ${i + 1}]\n\n${b}`), '* * *', tail].join('\n\n'),
         redacted: [head, ...blocks.map((b, i) => `[Manuscript excerpt ${i + 1}]\n\n${redact(b)}`), '* * *', tail].join('\n\n'),
+      })
+    }
+    const draftFile = join(o.drafts || o.baseline!, `sample-${s}.md`)
+    const passagesBlock = ex.slice(0, 2).map((e, i) => `[Author passage ${i + 1}]\n\n${e.text}`)
+    const passagesRedacted = ex.slice(0, 2).map((e, i) => `[Author passage ${i + 1}]\n\n${redact(e.text)}`)
+    const EDIT_HEAD = "You are this author's editor. Below are two passages by the author, then a draft scene by another writer."
+    const EDIT_TASK = "Revise the draft so that it reads as if this author had written it. Keep its events. Wherever this author would have narrated, paced, joked or written dialogue differently, rewrite it the author's way; leave alone what already reads as the author. Never reuse more than eight of the author's words in a row, apart from names. Output only the revised scene."
+    const editOf = (draft: string, label: string) => ({
+      user: [EDIT_HEAD, ...passagesBlock, `[Draft]\n\n${draft}`, EDIT_TASK].join('\n\n'),
+      redacted: [EDIT_HEAD, ...passagesRedacted, `[Draft: ${label}]`, EDIT_TASK].join('\n\n'),
+    })
+    if (arms.includes('edit2') && existsSync(draftFile)) {
+      // The same editor pass, twice: does a second pass keep moving the draft, or undo the first?
+      all.push({ arm: 'edit2', sample: s, ...editOf(readFileSync(draftFile, 'utf8').trim(), draftFile), note: `draft: ${draftFile}; editor pass run twice`, then: (first) => editOf(first, 'the first pass\'s revision') })
+    }
+    if (arms.includes('flag') && existsSync(draftFile)) {
+      // Flag, then redo: one call names the paragraphs this author would not have written, with why;
+      // a second rewrites only those, from the same passages. The prompt names no fault.
+      const draft = readFileSync(draftFile, 'utf8').trim()
+      const numbered = splitParagraphs(draft).map((p, i) => `[${i + 1}] ${p}`).join('\n\n')
+      const FLAG_TASK = 'List every numbered paragraph of the draft that this author would not have written this way, and for each say in one sentence what the author would have done instead, judging only from the passages. Leave out paragraphs that already read as the author. Answer as lines: "[n] why". Output nothing else.'
+      all.push({
+        arm: 'flag',
+        sample: s,
+        user: [EDIT_HEAD, ...passagesBlock, `[Draft, paragraphs numbered]\n\n${numbered}`, FLAG_TASK].join('\n\n'),
+        redacted: [EDIT_HEAD, ...passagesRedacted, `[Draft, paragraphs numbered: ${draftFile}]`, FLAG_TASK].join('\n\n'),
+        note: `draft: ${draftFile}; flag, then rewrite flagged paragraphs`,
+        then: (flags) => {
+          const task = `Rewrite only the paragraphs flagged below, each the way the note says this author would have written it, and keep every other paragraph word for word. Keep the events. Never reuse more than eight of the author's words in a row, apart from names. Output the whole revised scene, without numbers.\n\nFlags:\n${flags}`
+          return {
+            user: [EDIT_HEAD, ...passagesBlock, `[Draft, paragraphs numbered]\n\n${numbered}`, task].join('\n\n'),
+            redacted: [EDIT_HEAD, ...passagesRedacted, `[Draft, paragraphs numbered: ${draftFile}]`, task].join('\n\n'),
+          }
+        },
       })
     }
     if (arms.includes('edit')) {
@@ -252,7 +290,13 @@ for (const p of list) {
   const entry: Record<string, unknown> = { name, arm: p.arm, model: o.model, effort: o.effort || 'default', inputWords: words(SYSTEM) + words(p.user), note: p.note }
   if (!o.dry) {
     process.stderr.write(`${name}: writing…\n`)
-    const r = await claude(p.user)
+    let r = await claude(p.user)
+    if (p.then) {
+      const next = p.then(r.text)
+      writeFileSync(join(out, `${name}-step-1.md`), r.text + '\n')
+      writeFileSync(join(out, `${p.arm}-prompt-step-2.md`), `System: ${SYSTEM}\n\n${next.redacted}\n`)
+      r = await claude(next.user)
+    }
     writeFileSync(join(out, `${name}.md`), r.text + '\n')
     const copied = sharedRuns(r.text, book, 8)
     Object.assign(entry, { outputWords: words(r.text), sharedRunsOver8: copied.length, copied, usage: r.usage })

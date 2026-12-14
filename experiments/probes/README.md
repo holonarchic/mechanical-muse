@@ -46,3 +46,25 @@ The comparative reads are the measure that matters here: the question is whether
 - **Moves:** both comparative readers put an arm's samples above both baseline samples, for reasons in the narrator's voice (asides, deadpan, comic beats), not only in the dialogue.
 - **Doesn't move:** the readers place an arm's samples among the baseline's, or name the same faults as the upper-bound reads.
 - **Disqualified:** an arm whose samples copy runs over 8 words, or (for `rewrite`) whose readers say the scene follows a book scene's events.
+
+# Editor probe (2026-12-14, second round)
+
+The technique probe's one consistent gain was the `edit` arm: both edited drafts read closer than their own originals, in both comparative reads. This round asks whether that gain grows with a different procedure, and whether it carries to Haiku. Claude models only; no DeepSeek.
+
+New arms in `technique-probe.ts`, with the same two author passages as `edit` and a prompt that names no fault:
+
+- **edit2**: the `edit` pass run twice, the second over the first's revision.
+- **flag**: flag, then redo. One call lists the draft's numbered paragraphs that this author wouldn't have written that way, with one sentence each on what the author would do. A second call rewrites only those paragraphs and keeps the rest word for word.
+
+`--drafts <folder>` names the drafts to revise (`sample-N.md`). Step 1 answers are saved as `<arm>-sample-N-step-1.md`.
+
+```sh
+# Sonnet editor over the upper-bound Sonnet drafts
+node experiments/probes/technique-probe.ts --workspace <ws> --reference bunny-vol1 --model sonnet --samples 2 --arms edit2,flag --drafts experiments/results/upper-bound-sonnet --baseline experiments/results/upper-bound-sonnet --out experiments/results/editor-probe/sonnet
+# Haiku editor (effort low, as the engine) over the upper-bound Haiku drafts
+node experiments/probes/technique-probe.ts --workspace <ws> --reference bunny-vol1 --model haiku --effort low --samples 2 --arms edit,flag --drafts experiments/results/upper-bound --baseline experiments/results/upper-bound --out experiments/results/editor-probe/haiku
+```
+
+Reads: one discrepancy read per new sample, as before. Comparative reads, two readers each, per model group: for Sonnet, edit2 ×2, flag ×2, technique-probe `edit` ×2 and upper-bound-sonnet ×2; for Haiku, edit ×2, flag ×2 and upper-bound ×2. Shuffled under neutral names in each group's `key.json`.
+
+What would count: an arm moves the voice if both readers put its samples above the drafts they came from, for reasons in the narrator (asides, deadpan, comic beats). For Sonnet, edit2 or flag beats `edit` only if both readers put them above `edit`'s samples.
