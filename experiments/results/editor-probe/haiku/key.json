@@ -1,0 +1,10 @@
+{
+  "comparativeReads": {
+    "text-01.md": "editor-probe/haiku/flag-sample-1.md",
+    "text-02.md": "editor-probe/haiku/flag-sample-2.md",
+    "text-03.md": "editor-probe/haiku/edit-sample-2.md",
+    "text-04.md": "editor-probe/haiku/edit-sample-1.md",
+    "text-05.md": "upper-bound/sample-1.md",
+    "text-06.md": "upper-bound/sample-2.md"
+  }
+}

@@ -1,5 +1,7 @@
 # Context sweep (2026-12-14)
 
+> **One-off run:** the script that produced this probe was never committed, so it can't be rerun as is. The prompts and settings described below are the record. `experiments/probes/technique-probe.ts` rebuilds the upper-bound baseline (see its `baseline-check.txt`).
+
 Does the amount and kind of context in the writer's packet change how close its prose comes to the author's voice?
 
 Source packet: stage B run 1, writer, ch01/s04 · take 1 · part 2/2 (`2026-12-14T02-24-48-594Z-0017-writer-d9b68d6ee8a0.json`). Its user message splits into 18 blocks in this order: book, 7 lore, recent, brief, so-far, 6 reference passages, task. The split rebuilds the logged message exactly. The system prompt (`system.md`) and the task block are the same in every variant; the task asks for about 847 words, as logged.

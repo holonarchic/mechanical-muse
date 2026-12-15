@@ -1,0 +1,70 @@
+# alignment: {"id":"architecture-v1-1","status":"proposed","drawn_at":"2bcf648a9d0c20c4713006c9fae0cc8ebc0285dc","covers":["SPEC.md","docs/CUT-LIST.md"],"depicts":["deepseek"]}
+...@_style
+direction: right
+
+title: "Architecture of SPEC v1.1 (minimal) — mechanical-muse\nproposed, not built · drawn at 2bcf648 · 2026-12-13" {class: title}
+
+you: You {class: actor}
+
+story: STORY {
+  class: boundary
+  planner: "Planner\nwrites the brief" {class: system}
+  writer: "Writer\nstreams the scene" {class: system}
+  keeper: "Record keeper\nupdates state, flags contradictions" {class: system}
+  planner -> writer: brief {class: sync}
+}
+
+world: WORLD & STYLE {
+  class: boundary
+  curator: "Curator\none note in, one diff out" {class: system}
+}
+
+optimize: OPTIMIZE {
+  class: boundary
+  setter: "Scene-setter\npractice prompts" {class: system}
+  owriter: "Writer\ndrafts, redrafts" {class: system}
+  evaluator: "Evaluator\nfaults, 1-3 small edits" {class: system}
+  comparer: "Comparer\nbefore vs after, blind" {class: system}
+  setter -> owriter: prompts {class: sync}
+  owriter -> evaluator: drafts {class: sync}
+  evaluator -> owriter: redo {class: sync}
+  owriter -> comparer: both versions {class: sync}
+}
+
+files: "WORK FILES · code checks every write: paths, formats, size limits, quotes, copied wording" {
+  class: boundary
+  outline: "Outline\nbook.md, one file per act" {class: store}
+  manuscript: "Manuscript and takes\nevery take and brief kept" {class: store}
+  state: "State\ncharacters, world, key facts,\nthreads, timeline\n[user] lines are yours" {class: store}
+  diff: "Proposed diff\nnothing changes yet" {class: store; style.stroke-dash: 4}
+  log: "Change log\nfor undo" {class: store}
+  profile: "Work profile\nitems (untested marked), settings" {class: store}
+  diff -> outline: on accept {class: sync}
+  diff -> state: on accept {class: sync}
+  diff -> profile: on accept {class: sync}
+  diff -> log: logged {class: sync}
+}
+
+deepseek: "DeepSeek API\nevery agent call is a fresh packet" {class: external}
+
+you -> story.planner: Continue + direction {class: sync}
+story.writer -> you: take, streamed {class: sync}
+you -> story.keeper: Keep {class: sync}
+you -> world.curator: note, or highlight + note {class: sync}
+you -> files.diff: accept or reject {class: attention}
+you -> optimize.setter: Optimize, any time {class: sync}
+you -> optimize.evaluator: comments (steered) {class: async}
+you -> optimize.comparer: blind pick (steered) {class: async}
+
+story.planner -> files.outline: reads {class: async}
+story.planner -> files.manuscript: brief {class: sync}
+story.writer -> files.manuscript: take {class: sync}
+story.writer -> files.profile: reads items {class: async}
+story.keeper -> files.state: "updates, proposes changes to [user] lines" {class: sync}
+world.curator -> files.diff: stages {class: sync}
+optimize.owriter -> files.profile: reads items {class: async}
+optimize.comparer -> files.profile: edits that win {class: sync}
+
+story -> deepseek: calls {class: runs-on}
+world -> deepseek: calls {class: runs-on}
+optimize -> deepseek: calls {class: runs-on}

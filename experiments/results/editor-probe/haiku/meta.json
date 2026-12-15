@@ -1,0 +1,182 @@
+[
+  {
+    "name": "flag-sample-1",
+    "arm": "flag",
+    "model": "haiku",
+    "effort": "low",
+    "inputWords": 2856,
+    "note": "draft: experiments\\results\\upper-bound\\sample-1.md; flag, then rewrite flagged paragraphs",
+    "outputWords": 539,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 8139,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 3529,
+      "output_tokens_details": {
+        "thinking_tokens": 2458
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 8139,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 3529,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 8139,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 8139
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  {
+    "name": "edit-sample-1",
+    "arm": "edit",
+    "model": "haiku",
+    "effort": "low",
+    "inputWords": 2819,
+    "note": "draft: experiments\\results\\upper-bound\\sample-1.md",
+    "outputWords": 878,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 6572,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 4177,
+      "output_tokens_details": {
+        "thinking_tokens": 2523
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 6572,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 4177,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 6572,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 6572
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  {
+    "name": "flag-sample-2",
+    "arm": "flag",
+    "model": "haiku",
+    "effort": "low",
+    "inputWords": 2788,
+    "note": "draft: experiments\\results\\upper-bound\\sample-2.md; flag, then rewrite flagged paragraphs",
+    "outputWords": 723,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 7110,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 6051,
+      "output_tokens_details": {
+        "thinking_tokens": 4627
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 7110,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 6051,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 7110,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 7110
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  {
+    "name": "edit-sample-2",
+    "arm": "edit",
+    "model": "haiku",
+    "effort": "low",
+    "inputWords": 2755,
+    "note": "draft: experiments\\results\\upper-bound\\sample-2.md",
+    "outputWords": 855,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 6507,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 2566,
+      "output_tokens_details": {
+        "thinking_tokens": 926
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 6507,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 2566,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 6507,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 6507
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  }
+]

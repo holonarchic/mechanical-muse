@@ -1,5 +1,7 @@
 # Ban-list probe (2026-12-14)
 
+> **One-off run:** the script that produced this probe was never committed, so it can't be rerun as is. The prompts and settings described below are the record. `experiments/probes/technique-probe.ts` rebuilds the upper-bound baseline (see its `baseline-check.txt`).
+
 Can the voice be steered by naming registers to avoid, instead of describing the one wanted? And if one register is banned, does the writing just move to the next default?
 
 - Ban list (`ban-list.md`): 8 lines, each a fault the blind readers named across the stage A, A2 and B chapter reads and the probe reads, phrased as a habit with no book names, characters or plot. The reads each line came from are listed beside it.

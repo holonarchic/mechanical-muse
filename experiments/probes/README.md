@@ -65,7 +65,7 @@ node experiments/probes/technique-probe.ts --workspace <ws> --reference bunny-vo
 node experiments/probes/technique-probe.ts --workspace <ws> --reference bunny-vol1 --model haiku --effort low --samples 2 --arms edit,flag --drafts experiments/results/upper-bound --baseline experiments/results/upper-bound --out experiments/results/editor-probe/haiku
 ```
 
-**Status (2026-12-14):** no results from this round are committed. `experiments/results/editor-probe/` does not exist yet.
+**Status (2026-12-15):** the samples, redacted prompts, `meta.json` and `key.json` are in `experiments/results/editor-probe/` (rescued from the probe's worktree, where they were never committed). No reads of this round are recorded, so its outcome is still open.
 
 Reads: one discrepancy read per new sample, as before. Comparative reads, two readers each, per model group: for Sonnet, edit2 ×2, flag ×2, technique-probe `edit` ×2 and upper-bound-sonnet ×2; for Haiku, edit ×2, flag ×2 and upper-bound ×2. Shuffled under neutral names in each group's `key.json`.
 
