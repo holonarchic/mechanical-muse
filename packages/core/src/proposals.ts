@@ -20,13 +20,3 @@ export function listProposals(story: Story): Proposal[] {
     return { target, kind: append ? 'append' : 'replace', content: story.read(f), previous: story.readOr(target) }
   })
 }
-
-export function applyProposals(story: Story): string[] {
-  const applied: string[] = []
-  for (const p of listProposals(story)) {
-    const next = p.kind === 'append' ? p.previous.trimEnd() + '\n' + p.content : p.content
-    story.write(p.target, next)
-    applied.push(p.target)
-  }
-  return applied
-}

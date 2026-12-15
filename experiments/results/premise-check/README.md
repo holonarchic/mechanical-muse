@@ -1,5 +1,7 @@
 # Premise check (2026-12-14)
 
+> **One-off run:** the script that produced this probe was never committed, so it can't be rerun as is. The prompts and settings described below are the record. `experiments/probes/technique-probe.ts` rebuilds the upper-bound baseline (see its `baseline-check.txt`).
+
 Does the grave register come from the wound premise? The upper-bound probe repeated with an everyday scene in place of the wound scene.
 
 - Premise (`premise.md`): stage B run 1's scene 2 brief (the morning Enoden ride with Yuuma, Mai boarding, Sakuta caught staring), Purpose and Events only. Every stage B brief carries wounds, so none was wound-free as written; this one had the fewest. Removed from it: the forum thread and the new mark in the Purpose, the "Sets up" sentence about the phone, thread and marks, the T-001 note, the bruise at her jaw (event 3), and the forum thread and bruise in event 4, which became "She scrolls through her phone."

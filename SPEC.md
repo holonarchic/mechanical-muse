@@ -212,7 +212,7 @@ Cut from v1.0 or the 1.1 drafts. Each may come back if a real need shows up; unt
 
 | Stage | Delivers | Done when |
 |---|---|---|
-| **1. The cut** | The code matches this spec: [docs/CUT-LIST.md](docs/CUT-LIST.md) | Tests and typecheck pass; nothing in §10 remains |
+| **1. The cut** | The code matches this spec: [docs/archive/CUT-LIST.md](docs/archive/CUT-LIST.md) | Tests and typecheck pass; nothing in §10 remains |
 | **2. Proof on DeepSeek** | One paid steered round, plus a check that tool calls work on the real API with thinking on | A round finishes and the planner and record keeper finish with tool calls |
 | **3. World & style** | The curator, its tools, the diff view, `[user]` ownership, the change log, starting a work from notes or a reference | A work can be started and changed in words, and the next scene uses it |
 | **4. Optimize on demand** | Training from a work, *untested* marks, the budget cap and stop rule, reading while it runs | One run improves blind picks over the untested version |

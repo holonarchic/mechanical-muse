@@ -1,0 +1,12 @@
+{
+  "discrepancyReads": {
+    "scene-b.md": "editor-probe/sonnet/flag-sample-2.md",
+    "scene-c.md": "editor-probe/sonnet/edit2-sample-2.md",
+    "scene-d.md": "editor-probe/haiku/edit-sample-2.md",
+    "scene-f.md": "editor-probe/haiku/edit-sample-1.md",
+    "scene-g.md": "editor-probe/sonnet/edit2-sample-1.md",
+    "scene-h.md": "editor-probe/haiku/flag-sample-1.md",
+    "scene-j.md": "editor-probe/sonnet/flag-sample-1.md",
+    "scene-k.md": "editor-probe/haiku/flag-sample-2.md"
+  }
+}

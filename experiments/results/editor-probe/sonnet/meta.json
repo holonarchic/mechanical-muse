@@ -1,0 +1,182 @@
+[
+  {
+    "name": "edit2-sample-1",
+    "arm": "edit2",
+    "model": "sonnet",
+    "effort": "default",
+    "inputWords": 3355,
+    "note": "draft: experiments\\results\\upper-bound-sonnet\\sample-1.md; editor pass run twice",
+    "outputWords": 1085,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 6925,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 2802,
+      "output_tokens_details": {
+        "thinking_tokens": 681
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 6925,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 2802,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 6925,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 6925
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  {
+    "name": "flag-sample-1",
+    "arm": "flag",
+    "model": "sonnet",
+    "effort": "default",
+    "inputWords": 3424,
+    "note": "draft: experiments\\results\\upper-bound-sonnet\\sample-1.md; flag, then rewrite flagged paragraphs",
+    "outputWords": 1102,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 8784,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 3830,
+      "output_tokens_details": {
+        "thinking_tokens": 1772
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 8784,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 3830,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 8784,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 8784
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  {
+    "name": "edit2-sample-2",
+    "arm": "edit2",
+    "model": "sonnet",
+    "effort": "default",
+    "inputWords": 3184,
+    "note": "draft: experiments\\results\\upper-bound-sonnet\\sample-2.md; editor pass run twice",
+    "outputWords": 1012,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 6610,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 2475,
+      "output_tokens_details": {
+        "thinking_tokens": 521
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 6610,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 2475,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 6610,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 6610
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  },
+  {
+    "name": "flag-sample-2",
+    "arm": "flag",
+    "model": "sonnet",
+    "effort": "default",
+    "inputWords": 3254,
+    "note": "draft: experiments\\results\\upper-bound-sonnet\\sample-2.md; flag, then rewrite flagged paragraphs",
+    "outputWords": 944,
+    "sharedRunsOver8": 0,
+    "copied": [],
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 8378,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 1881,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 8378,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1881,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 8378,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 8378
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    }
+  }
+]

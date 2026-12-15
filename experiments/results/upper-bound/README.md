@@ -1,5 +1,7 @@
 # Upper-bound probe (2026-12-14)
 
+> **One-off run:** the script that produced this probe was never committed, so it can't be rerun as is. The prompts and settings described below are the record. `experiments/probes/technique-probe.ts` rebuilds the upper-bound baseline (see its `baseline-check.txt`).
+
 How close does the writer model get with only the author's passages and a plain scene premise, outside the pipeline, with no rules, state or brief?
 
 - Passages: four blocks of about 1,500 words each, taken from the middle of chapters 2, 3, 4 and 5 (6,035 words; chapter 1 left out). Redacted here to 6 words plus a count: `passages-redacted.md`.

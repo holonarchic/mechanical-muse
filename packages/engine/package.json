@@ -6,7 +6,6 @@
   "description": "Mechanical Muse engine: profiles, packets, training, the reader and the app.",
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
-    "@mechanical-muse/core": "*",
     "yaml": "^2.6.0"
   }
 }

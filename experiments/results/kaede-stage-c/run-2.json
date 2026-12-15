@@ -1,0 +1,26 @@
+{
+  "run": 2,
+  "model": "cli:haiku",
+  "work": "kaede-stage-c-run-2",
+  "profiles": "2bcba822e923",
+  "training": "none",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05",
+    "ch01/s06",
+    "ch01/s07"
+  ],
+  "words": 10684,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.0984727027255084,
+  "longestSharedRun": {
+    "words": 7,
+    "run": "by the door on the far side"
+  },
+  "flags": 19,
+  "spent": 0,
+  "at": "2026-12-14T03:40:56.763Z"
+}

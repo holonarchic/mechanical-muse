@@ -137,13 +137,3 @@ export class Story {
     return prior.filter((s) => this.resolveScene(s))
   }
 }
-
-/** Slug for record file names: "Mara Velez" → "mara-velez". */
-export function slug(name: string): string {
-  return name
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-}

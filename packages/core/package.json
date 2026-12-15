@@ -6,8 +6,5 @@
   "description": "Mechanical Muse core: a work's story files, state, validators, search and quote checks. No network.",
   "exports": {
     ".": "./src/index.ts"
-  },
-  "dependencies": {
-    "yaml": "^2.6.0"
   }
 }

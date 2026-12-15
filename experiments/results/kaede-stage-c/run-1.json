@@ -1,0 +1,26 @@
+{
+  "run": 1,
+  "model": "cli:haiku",
+  "work": "kaede-stage-c-run-1",
+  "profiles": "2bcba822e923",
+  "training": "none",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05",
+    "ch01/s06",
+    "ch01/s07"
+  ],
+  "words": 10922,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.07839000928191714,
+  "longestSharedRun": {
+    "words": 8,
+    "run": "they took the elevator to the fifth floor"
+  },
+  "flags": 20,
+  "spent": 0,
+  "at": "2026-12-14T03:16:42.379Z"
+}
