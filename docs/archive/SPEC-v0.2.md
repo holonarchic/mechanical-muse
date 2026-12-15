@@ -1,6 +1,6 @@
 # Mechanical Muse: specification
 
-> **Superseded** on 2026-12-08 by [v1.0](../SPEC.md). The code still follows this version.
+> **Superseded** on 2026-12-08 by [v1.0](../../SPEC.md). The code still follows this version.
 
 **Version:** 0.2.2 (2026-12-08)
 **Status:** Stages 1 and 4 of 6 are built (§14). Practice has run once on the real API (T-16); the rest is tested on a fake one. The earlier prototype on DeepSeek Harness (dsh) is retired; git tag `dsh-prototype` keeps it.
@@ -8,8 +8,8 @@
 | Where | What |
 |---|---|
 | This file | What we are building and how it works |
-| [requirements.xlsx](../requirements.xlsx) | Every requirement with its source and status, test results, known issues, open questions |
-| [GOAL.md](../GOAL.md) | The experiment the engine is tested with |
+| [requirements.xlsx](requirements.xlsx) | Every requirement with its source and status, test results, known issues, open questions |
+| [GOAL.md](../../GOAL.md) | The experiment the engine is tested with |
 | [docs/SPEC-v0.1-dsh.md](SPEC-v0.1-dsh.md) | The previous spec, for the dsh prototype |
 
 IDs in brackets, such as [CTX-01], refer to requirements.xlsx. Anything marked *(proposed)* has not been confirmed by the user.
@@ -231,7 +231,7 @@ An agent's **recipe**, in its preset, is the complete list of what it sees. A na
 
 ## 13. Testing
 
-The engine is tested by the experiment in [GOAL.md](../GOAL.md): can DeepSeek Flash, without interference, consistently write a fanfic chapter that reads like the original? Results are in requirements.xlsx.
+The engine is tested by the experiment in [GOAL.md](../../GOAL.md): can DeepSeek Flash, without interference, consistently write a fanfic chapter that reads like the original? Results are in requirements.xlsx.
 
 | | Does | Never does |
 |---|---|---|

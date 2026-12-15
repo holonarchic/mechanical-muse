@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { parse } from 'yaml'
 import { REPO_ROOT, renderIssues, lintProject } from '../../core/src/index.ts'
 import { type HostFactory, apiKeys, budgetFor, hostFactory, modelOverride } from './app.ts'
-import { loadExperiment, makePairs, runExperiment, scorePairs } from './experiment.ts'
+import { loadExperiment, runExperiment } from './experiment.ts'
 import { Reader } from './inference.ts'
 import { Library } from './library.ts'
 import { type Edit, parseItem, toRaw, type Item } from './profiles.ts'
@@ -71,8 +71,6 @@ Story (SPEC §5)
 
 GOAL.md test
   experiment <name> [--runs=1] [--from=1] PAID: unattended runs of experiments/<name>.yml
-  pairs <name> [--count=10]               blind pairs from the finished runs, and their key
-  score <name> <answers-file>             score the blind pairs against the pass bar
 
 Other
   packets <ref|works/name> [--training] | packet <ref> <file> [--full]
@@ -274,16 +272,9 @@ async function main(argv: string[]) {
       const r = await optimize(t, { maxRounds: flag('rounds') ? Number(flag('rounds')) : undefined, budget: flag('budget') ? Number(flag('budget')) : undefined, patience: flag('patience') ? Number(flag('patience')) : undefined })
       return out(`${r.rounds.map((q) => `round ${q.n} (${q.kind}): ${q.tried} → ${q.result} (${q.why})`).join('\n')}\nStopped: ${r.stopped}; spent $${r.spent.toFixed(4)}`)
     }
-    case 'experiment':
-    case 'pairs':
-    case 'score': {
+    case 'experiment': {
       const name = need(sub, 'experiment name')
       const x = loadExperiment(join(REPO_ROOT, 'experiments', `${name}.yml`))
-      if (cmd === 'pairs') {
-        const p = makePairs(lib, x, Number(flag('count') ?? 10))
-        return out(`Pairs: ${p.pairs}\nKey (do not open before scoring): ${p.key}`)
-      }
-      if (cmd === 'score') return out(scorePairs(lib, x, need(rest[0], 'answers file')))
       const make = paid()
       const from = Number(flag('from') ?? 1)
       for (let n = from; n < from + Number(flag('runs') ?? 1); n++) {

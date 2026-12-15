@@ -1,9 +1,9 @@
-import { createHash, randomInt } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { behaviourReport } from './behaviour.ts'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { parse } from 'yaml'
-import { longestSharedRun, splitPassages, wordCount } from '../../core/src/index.ts'
+import { longestSharedRun, wordCount } from '../../core/src/index.ts'
 import { type HostFactory, budgetFor } from './app.ts'
 import { Reader } from './inference.ts'
 import { type Library, fullText } from './library.ts'
@@ -128,78 +128,6 @@ export async function runExperiment(lib: Library, factory: HostFactory, x: Exper
   record()
   save()
   return report
-}
-
-// ---- blind pairs (GOAL.md pass bar) ------------------------------------------------------
-
-/** Names to mask: every capitalized word that names a character in the run's state, or the reference's frequent proper names. */
-function maskNames(text: string, names: string[]): string {
-  let out = text
-  for (const n of names.sort((a, b) => b.length - a.length)) out = out.replace(new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g'), '■■■')
-  return out
-}
-
-/**
- * Pairs for the user to read blind: per run, `count` real passages from the benchmark
- * chapter against generated ones, about 400 words each, names masked, in random order.
- * The key is written apart, to read only when scoring.
- */
-export function makePairs(lib: Library, x: Experiment, count = 10): { pairs: string; key: string } {
-  const dir = outDir(lib, x.name)
-  const ref = lib.reference(x.reference)
-  const bench = ref.chapters.find((c) => c.number === x.benchmark)!.text
-  const real = splitPassages(bench, 400)
-  const lines: string[] = [`# ${x.name}: blind pairs`, '', 'For each pair, note which passage is the real one, and which is richer. Mark any pair you recognize by its events; it is left out.', '']
-  const key: { pair: number; run: number; real: 'A' | 'B' }[] = []
-  let p = 0
-  for (let n = 1; existsSync(join(dir, `run-${n}.json`)); n++) {
-    const report = JSON.parse(readFileSync(join(dir, `run-${n}.json`), 'utf8')) as RunReport
-    if (!existsSync(join(dir, `run-${n}.md`))) continue
-    const gen = splitPassages(readFileSync(join(dir, `run-${n}.md`), 'utf8').replace(/^# .*\n/, ''), 400)
-    const story = lib.story(report.work)
-    const names = [...new Set(story.list('state/characters').flatMap((f) => (story.read(f).match(/^#\s+(.+)$/m)?.[1] ?? '').split(/\s+/)).filter((w) => /^[A-Z]/.test(w) && w.length > 1))]
-    for (let i = 0; i < Math.min(count, gen.length, real.length); i++) {
-      p++
-      const realFirst = randomInt(2) === 0
-      const r = maskNames(real[Math.floor((i * real.length) / count)], names)
-      const g = maskNames(gen[Math.floor((i * gen.length) / count)], names)
-      lines.push(`## Pair ${p}`, '', '### A', '', realFirst ? r : g, '', '### B', '', realFirst ? g : r, '')
-      key.push({ pair: p, run: n, real: realFirst ? 'A' : 'B' })
-    }
-  }
-  if (!p) throw new Error(`${x.name} has no finished runs`)
-  writeFileSync(join(dir, 'pairs.md'), lines.join('\n'))
-  writeFileSync(join(dir, 'pairs.key.json'), JSON.stringify(key, null, 2) + '\n')
-  return { pairs: join(dir, 'pairs.md'), key: join(dir, 'pairs.key.json') }
-}
-
-/**
- * Score the user's answers: one line per pair, "N real richer [skip]", e.g. "3 A B".
- * Pass: right on at most 60% of pairs, the generated passage richer at least 40% of the
- * time, at least 20 pairs left after skips (GOAL.md).
- */
-export function scorePairs(lib: Library, x: Experiment, answersFile: string): string {
-  const dir = outDir(lib, x.name)
-  const key = JSON.parse(readFileSync(join(dir, 'pairs.key.json'), 'utf8')) as { pair: number; run: number; real: 'A' | 'B' }[]
-  let right = 0
-  let genRicher = 0
-  let used = 0
-  for (const line of readFileSync(resolve(answersFile), 'utf8').split('\n')) {
-    const m = line.trim().match(/^(\d+)\s+([AB])\s+([AB])(\s+skip)?$/i)
-    if (!m || m[4]) continue
-    const k = key.find((q) => q.pair === Number(m[1]))
-    if (!k) continue
-    used++
-    if (m[2].toUpperCase() === k.real) right++
-    if (m[3].toUpperCase() !== k.real) genRicher++
-  }
-  const pr = used ? right / used : 0
-  const pg = used ? genRicher / used : 0
-  return [
-    `Pairs counted: ${used}${used < 20 ? ' (fewer than 20: needs a reader who does not know the book)' : ''}`,
-    `Tone and style: picked the real passage in ${(pr * 100).toFixed(0)}% (pass: at most 60%) ${pr <= 0.6 ? 'PASS' : 'FAIL'}`,
-    `Richness: the generated one was richer in ${(pg * 100).toFixed(0)}% (pass: at least 40%) ${pg >= 0.4 ? 'PASS' : 'FAIL'}`,
-  ].join('\n')
 }
 
 export const experimentDir = (lib: Library, name: string) => outDir(lib, name)

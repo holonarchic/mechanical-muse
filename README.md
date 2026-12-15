@@ -6,6 +6,7 @@ A standalone engine for writing long fiction with language models: like SillyTav
 |---|---|
 | [SPEC.md](SPEC.md) | What it is and why it is built this way (v1.1, minimal) |
 | [GOAL.md](GOAL.md) | The test it must pass |
+| [CLAUDE.md](CLAUDE.md) | Standing rules for anyone (or any Claude) working here |
 | [docs/archive/requirements.xlsx](docs/archive/requirements.xlsx) | Past test results (they describe v0.2) |
 
 ## Project alignment
@@ -26,7 +27,7 @@ Test records: the first six tests are in [docs/RESULTS-2026-12-13.md](docs/RESUL
 | 3. World & style | Built: the curator and its tools, diffs accepted per file, `[user]` facts, the change log and undo, starting a work from notes or a reference |
 | 4. Optimize on demand | Built: on a profile or a work, *untested* items first, the budget cap and stop rule, reading goes on |
 | 5. Long story | Built: chapters break where the outline says, the next act through the curator, a 100-scene run on the fake API |
-| GOAL.md test | Built: the unattended runner, blind pairs and scoring (`muse experiment`, `pairs`, `score`) |
+| GOAL.md test | Built: the unattended runner (`muse experiment`) and a behaviour sheet per run. The verdict is two blind reads (GOAL.md) |
 
 ## Quick start
 
@@ -51,9 +52,9 @@ The engine's model is DeepSeek Flash (`DEEPSEEK_API_KEY` in `.env`). For develop
 
 ```sh
 M="npm run muse --"
-$M reference add bunny test_texts/book.txt --exclude=1   # chapter 1 is the benchmark: never used in training
+$M reference add bunny-vol1 "test_texts/<the book>.txt" --exclude=1   # chapter 1 is the benchmark: never used in training
 $M profile new light-novel
-$M profile new bunny-style --parents=light-novel --reference=bunny
+$M profile new bunny-style --parents=light-novel --reference=bunny-vol1
 $M train prompts bunny-style --spend                     # the scene-setter writes practice prompts
 $M serve --spend                                         # then train on the Training page
 $M work new kaede --parents=bunny-style
@@ -86,7 +87,7 @@ A profile file:
 
 ```yaml
 parents: [light-novel, slow-burn]    # later parents override earlier ones
-reference: bunny
+reference: bunny-vol1
 settings:
   referenceForWriter: none           # none | passages
   placeholders: { char: Mai }
@@ -115,7 +116,9 @@ packages/engine/src/
   training.ts            rounds (steered, automatic, removal), the stop rule
   inference.ts tools.ts  the reader: Continue, Keep, Revise, state, chapters from the outline; the record keeper's flags
   world.ts               World & style: the curator and its tools, proposed changes, [user] facts, the change log
-  experiment.ts          the GOAL.md test: unattended runs, blind pairs, scoring
+  moments.ts             kinds of moment: the reference's passages indexed by what they do
+  experiment.ts          the GOAL.md test: unattended runs
+  behaviour.ts           the behaviour sheet: what every agent did in a run, for post-mortems
   server.ts ui/          the app, on this computer only
   app.ts cli.ts          hosts for paid runs; the muse command
 prompts/                 each agent's job, for any book; templates/

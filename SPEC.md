@@ -1,7 +1,7 @@
 # Mechanical Muse: specification
 
 **Version:** 1.1 (2026-12-13), minimal draft for review
-**Status:** Every stage in §11 is built (2026-12-13) and tested on a fake API; stage 2 passed on the real DeepSeek API. Paid results: [docs/RESULTS-2026-12-13.md](docs/RESULTS-2026-12-13.md). §13 gives the reasoning; "Changes from 1.0" at the end sums up the difference.
+**Status:** Every stage in §11 is built (2026-12-13) and tested on a fake API; stage 2 passed on the real DeepSeek API. §3, §4, §8 and §9 were brought up to date with the code on 2026-12-15 (kinds of moment, the discriminator, `referenceWorld`, Claude stand-ins). Paid results: [docs/RESULTS-2026-12-13.md](docs/RESULTS-2026-12-13.md). §13 gives the reasoning; "Changes from 1.0" at the end sums up the difference.
 
 This spec is strictly minimal: every part does one job that no other part does. A feature not in it is not built. §10 lists what was cut and may come back later.
 
@@ -49,7 +49,7 @@ A **profile** is a set of settings and **items**. An item is one named instructi
 
 ### References
 
-A profile may name a **reference**: a book or a written guideline in the style being learned. It is optional. The optimizer measures against it, and the curator may take facts (never prose) from it. The setting `referenceForWriter` says whether the writer sees passages of it: `none` (default) or `passages`.
+A profile may name a **reference**: a book or a written guideline in the style being learned. It is optional. The optimizer measures against it, and the curator may take facts (never prose) from it. The setting `referenceForWriter` says whether the writer sees passages of it: `none` (default) or `passages`, chosen by the kinds of moment the brief names. The scene-setter indexes the reference's passages by **kind of moment** (what a stretch does as storytelling) once per reference. The setting `referenceWorld` says the work is set in the reference's world (a sequel or fanfic): then the planner and record keeper may search the reference for facts, never prose.
 
 ### Works
 
@@ -84,12 +84,12 @@ workspace/
 | Agent | Job | Gets | Never gets |
 |---|---|---|---|
 | **Curator** | World & style requests | The user's note (and a highlighted passage, if any); the formats of state files; a listing of outline and state; the work's own items and settings; tools to read and search the story; reference facts when asked | Other profiles; recent story text in bulk |
-| **Planner** | Brief for the next scene | Outline, key facts, threads, recent story text, the user's direction; tools to read and search the story | The reference |
-| **Writer** | Prose | The profile's items; a brief, lore and recent text (story) or a scene prompt (training); reference passages only if `referenceForWriter` allows | Scores, the evaluator's reasoning |
-| **Record keeper** | Bring the state up to date after a kept scene, and flag contradictions | The kept scene, its brief, the state it touches, the timeline's end | The reference, style items |
-| **Scene-setter** | Practice prompts for training | The reference or the profile's items | |
-| **Evaluator** | Find faults and propose edits in training | Drafts, the context set, reference passages, the user's comments | Which drafts are held back |
-| **Comparer** | Say which of two versions conforms better | Two unlabeled versions, the reference or the profile's items | Which is newer |
+| **Planner** | Brief for the next scene, naming its kinds of moment | Outline, key facts, threads, recent story text, the user's direction; tools to read and search the story; a reference search only if `referenceWorld` | The reference's prose |
+| **Writer** | Prose | The profile's items; the work's outline (`outline/book.md`); a brief, lore and the last lines before the scene (story), or a scene prompt (training); when a scene is written in parts, which events are done and the last lines; reference passages of the brief's kinds of moment only if `referenceForWriter` allows | Scores, the evaluator's reasoning; its own earlier prose in bulk |
+| **Record keeper** | Bring the state up to date after a kept scene, and flag contradictions | The kept scene, its brief, the state it touches, the timeline's end; a reference search only if `referenceWorld` | Style items |
+| **Scene-setter** | Name and tag the reference's kinds of moment; write practice prompts for training | The reference or the profile's items | |
+| **Evaluator** | Find faults and propose edits in training | Drafts, the context set, reference passages and their spoken lines, the user's comments, and what gave the drafts away to the discriminator | The held-out passages themselves |
+| **Comparer** | Say which of two versions conforms better; as the **discriminator**, say which of two passages is the author's and what gave the other away | Two unlabeled texts, the reference or the profile's items | Which is newer; which is the author's |
 
 **Tools.** Agents act through tools. Code checks every call before anything is staged (paths, formats, size limits, word-for-word quotes, copied wording). A rejected call goes back to the agent to fix, within the run's limits.
 
@@ -163,7 +163,7 @@ The user runs training whenever they want better conformance, on a profile or on
 3. Faults are found: by the evaluator (automatic) or by the user highlighting and commenting (steered). Faults that recur across scenes matter most.
 4. The evaluator proposes one to three edits to single items, never a whole new guide.
 5. The writer redoes the scenes.
-6. The edits stay only if they win: the user picks blind (steered), or the comparer prefers them in both orders on at least two of three scenes (automatic) *(start)*.
+6. The edits stay only if they win: the user picks blind (steered). In automatic rounds, when the reference has enough held-out passages (every Nth indexed passage, never shown to the writer in training), the discriminator tests each draft against unseen passages of the same kind of moment, in both orders, and the edit stays if it makes the drafts harder to tell from the author. Otherwise the comparer must prefer the new version in both orders on at least two of three scenes *(start)*.
 
 **A removal round** tries the profile without one item, the same way; if the writing is no worse, the item goes. Items marked *untested* go first, then any the user picks. An item that has been through a round loses its *untested* mark.
 
@@ -180,9 +180,9 @@ Every draft is kept, so a good version is never lost.
 
 - **One overall budget.** Every paid call draws from it. The app shows what has been spent, warns at 80% *(start)*, and stops at the limit until the user raises it.
 - Hard limits on calls, time and output size apply to every run. Retries count.
-- Everything is tested on a fake API first. All model calls go to DeepSeek's own API; the key stays in `.env` and is never shown.
+- Everything is tested on a fake API first. The engine's model calls go to DeepSeek's own API; the key stays in `.env` and is never shown. For development tests only, Claude stands in for every agent (`--model=cli:<model>` through Claude Code, or a `claude-*` model through the Anthropic API); its results say nothing final about DeepSeek.
 - The fixed item reaches every agent that plans or writes story content: curator, planner, writer, scene-setter.
-- DeepSeek and the user write the content. Claude builds the engine and never writes rules or stories. For the GOAL.md test, Claude gives the final verdict by reading finished chapters for discrepancies; its findings never reach the writer or evaluator.
+- DeepSeek and the user write the content. Claude builds the engine and never writes rules or stories. For the GOAL.md test, two fresh blind readers (Claude) give the verdict, in words, by reading finished chapters for discrepancies; their findings never reach the writer or evaluator.
 - The app answers only to this computer.
 
 ## 10. Not in this spec
