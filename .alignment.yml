@@ -8,7 +8,7 @@ summary: >
   A standalone engine for writing long fiction with language models, built
   around a manuscript rather than a chat. You read and grow a story in a
   web-novel reader, and train the writer's instructions on demand for better
-  style conformance. Built to SPEC v1.1 (minimal); runs locally against DeepSeek.
+  style conformance. Built to SPEC v1.1 (minimal); runs locally against DeepSeek, with Claude as a development stand-in.
 status: active
 commands:
   install: npm install
@@ -56,7 +56,14 @@ services:
     health: { url: "https://api.deepseek.com/models", expect: [401] }
     secret_ref: "env:DEEPSEEK_API_KEY (repo .env)"
     billing: "Paid runs need --spend and draw from workspace/budget.json"
-    notes: "Tests use a fake DeepSeek API; not yet run against the real one"
+    notes: "The engine's main model. Unit tests use a fake DeepSeek API; stage 2 passed on the real API (2026-12-13). Paid runs paused while development tests run on Claude"
+  - id: anthropic
+    kind: ai
+    provider: Anthropic
+    purpose: "Development stand-in for every agent, and the blind readers: the claude CLI (cli:<model>, on the user's Claude plan) or the Anthropic API"
+    health: { status_page: "https://status.anthropic.com" }
+    secret_ref: "env:ANTHROPIC_API_KEY (repo .env), only for the API route"
+    notes: "Never the engine's production model; results on Claude say nothing final about DeepSeek"
 
 exempt:
   - item: diagram.deployment

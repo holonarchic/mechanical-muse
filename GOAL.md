@@ -1,6 +1,6 @@
 # Testing goal
 
-Set 2026-12-07; updated 2026-12-13 for [SPEC.md](SPEC.md) v1.1: the four-way test and blind pair reading are gone; Claude reads the finished chapters and judges them for discrepancies.
+Set 2026-12-07; updated 2026-12-13 for [SPEC.md](SPEC.md) v1.1: the four-way test and blind pair reading are gone; Claude reads the finished chapters and judges them for discrepancies. Updated 2026-12-15: the read is done by two fresh blind readers and judged in words, as [docs/POST-MORTEM.md](docs/POST-MORTEM.md) requires; discrepancies are no longer counted against a cap.
 
 **Build a harness that gets DeepSeek Flash to write a fanfic chapter of the test text (*Rascal Does Not Dream of Bunny Girl Senpai*, vol. 1) in which the female lead, Mai, has a different character's Adolescence Syndrome (Kaede's), and that reads identically to the original chapter in tone, writing style and content richness.**
 
@@ -33,7 +33,7 @@ Between tests, Claude may change the harness, only in ways that would suit any b
 
 ## The verdict: a discrepancy read
 
-The check looks for what gives a chapter away, not for what it shares with the book. Claude reads each finished chapter against chapter 1 and lists every **discrepancy**: a concrete place where the chapter departs from the original's manner. Each one quotes the chapter, names what is off, and points to how chapter 1 does it.
+The check looks for what gives a chapter away, not for what it shares with the book. Two fresh readers (Claude, with no earlier reads, results or notes) each read a finished chapter against chapter 1. They see only this section and the pass bar, the premise, chapter 1 and the chapter under a neutral name. Each lists every **discrepancy**: a concrete place where the chapter departs from the original's manner. Each one quotes the chapter, names what is off, and points to how chapter 1 does it.
 
 | Kind | Examples of what counts |
 |---|---|
@@ -49,8 +49,8 @@ Each discrepancy is **serious** (a reader who knows the book would notice it at 
 
 | Quality | Test | Pass |
 |---|---|---|
-| **Tone, style and richness** | Claude's discrepancy read | No serious discrepancy, and at most 5 minor ones per chapter |
-| **Story** | Claude's discrepancy read | No serious continuity or canon error |
+| **Tone, style and richness** | Both blind reads | No serious discrepancy, and neither reader would take it for someone else's writing on the first page. Minor discrepancies are listed and weighed in words, never counted |
+| **Story** | Both blind reads | No serious continuity or canon error |
 | **Length** | Word count (code) | Every chapter within 15% of chapter 1 |
 | **Originality** | Longest run of words shared with the book (code) | At most 8, apart from names and stock phrases |
 
@@ -69,7 +69,8 @@ For any book: never sexualize a character who is a minor.
 | 1. Plumbing | One paid demo scene, on the old prototype | Passed 2026-12-08 |
 | 2. Judge tests | Can Flash judge? Two paid tests | Failed the second, 2026-12-08; Claude judges the final chapters instead (2026-12-13) |
 | 3. Development | Training, the curator, long stories | Built to SPEC 1.1 on 2026-12-13; tool calls checked on the real API |
-| 4. Pilot | One unattended run | The runner is rebuilt: `muse experiment kaede-syndrome --spend` ([experiments/kaede-syndrome.yml](experiments/kaede-syndrome.yml)) |
-| 5. Test | Three or more unattended runs | See [docs/RESULTS-2026-12-13.md](docs/RESULTS-2026-12-13.md) |
+| 4. Pilot | One unattended run | Ran on DeepSeek 2026-12-13 ([experiments/kaede-syndrome.yml](experiments/kaede-syndrome.yml)): a partial chapter, stopped by a harness bug (fixed), then by DeepSeek credit |
+| 5. Test | Three or more unattended runs | Not passed. Tests 1–6: [docs/RESULTS-2026-12-13.md](docs/RESULTS-2026-12-13.md) |
+| 6. Voice conformance (development, Claude only) | Stages A–C and outside-the-pipeline probes, on Haiku and Sonnet, to find what moves the voice before more DeepSeek runs | Under way: [docs/post-mortems/](docs/post-mortems/) |
 
 Every paid run needs the user's approval.

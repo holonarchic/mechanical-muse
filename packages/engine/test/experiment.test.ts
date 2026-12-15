@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Experiment, experimentDir, makePairs, runExperiment, scorePairs } from '../src/experiment.ts'
+import { type Experiment, experimentDir, runExperiment } from '../src/experiment.ts'
 import type { FakeRequest } from './fake-deepseek.ts'
 import { BOOK, withFake } from './helpers.ts'
 
@@ -34,11 +34,4 @@ test('the GOAL test runs unattended: frozen profiles, an empty work, training, t
   lib.editProfile('style', [{ op: 'set', name: 'new', item: { text: 'x', for: ['writer'], nearTask: false, required: false, priority: 0, examples: [] } }], 'changed')
   await assert.rejects(runExperiment(lib, factory, x, 3, () => {}), /starting profiles changed/)
 
-  const { pairs, key } = makePairs(lib, x, 10)
-  assert.match(readFileSync(pairs, 'utf8'), /## Pair 1/)
-  const k = JSON.parse(readFileSync(key, 'utf8')) as { pair: number; real: 'A' | 'B' }[]
-  const answers = join(experimentDir(lib, x.name), 'answers.txt')
-  // A reader who always spots the real passage and finds it richer fails both bars.
-  writeFileSync(answers, k.map((p) => `${p.pair} ${p.real} ${p.real}`).join('\n'))
-  assert.match(scorePairs(lib, x, answers), /Tone and style: picked the real passage in 100% .* FAIL[\s\S]*Richness: .* 0% .* FAIL/)
 })
