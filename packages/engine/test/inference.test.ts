@@ -295,3 +295,29 @@ test('write a chapter with Optimize auto: the comparer reads both takes in both 
 async function lastEvaluator(r: Reader): Promise<FakeRequest> {
   return (r as unknown as { __fake: { of: (a: string) => FakeRequest[] } }).__fake.of('evaluator').at(-1)!
 }
+
+test('a finding or an edit whose quote is not found is dropped, not the whole review; the reviewer never sees earlier kept scenes', async (t) => {
+  const { r, fake } = await withBook(t, {
+    reply: (q) => {
+      if (agentOf(q) !== 'evaluator') return undefined
+      const take = text(q).match(/<drafts[^>]*>\n([\s\S]*?)\n<\/drafts>/)![1].split(/\s+/).slice(0, 3).join(' ')
+      const author = text(q).match(/<reference[^>]*>\n([\s\S]*?)\n<\/reference>/)![1].split(/\s+/).slice(0, 3).join(' ')
+      return JSON.stringify({
+        findings: [{ author: 'x', author_quote: 'words the author never wrote', take: 'y', take_quote: take }, { author: 'x', author_quote: author, take: 'y', take_quote: take }],
+        edits: [
+          { op: 'set', name: 'made-up', text: 'Let lines stand alone.', examples: [{ before: take, after: 'z' }], from_author: 'words the author never wrote' },
+          { op: 'set', name: 'real-one', text: 'Let lines stand alone.', examples: [{ before: take, after: 'z' }], from_author: author },
+        ],
+      })
+    },
+  })
+  for (let i = 0; i < 2; i++) {
+    const { scene, take } = await r.continue()
+    if (i === 0) { r.keep(scene, take.n); await r.background; continue }
+    const { commit } = await r.redo(scene, { mode: 'optimize' })
+    assert.deepEqual(commit!.edits.map((e) => e.name), ['real-one'])
+    assert.equal(commit!.findings.length, 1)
+  }
+  assert.equal(fake.of('evaluator').length, 1)
+  assert.ok(!text(fake.of('evaluator')[0]).includes('kept scene'))
+})

@@ -534,10 +534,6 @@ export class Reader {
     const brief = this.story.readOr(briefPath(scene))
     const passages = this.authorPassages(ctx, brief, await this.moments(ctx))
     if (!passages.length && !comments.length) throw new Error('This work has no reference to measure against: comment on the take to say what is wrong')
-    const earlier = this.story
-      .scenesBefore(scene)
-      .slice(-2)
-      .map((id) => ({ name: 'earlier', source: `kept scene ${id}, for faults that recur (not to judge)`, text: this.story.sceneText(id) }))
     const commits = this.commits()
     const mode = o.mode ?? 'optimize'
     const { findings, edits } = await review(this.host, {
@@ -549,7 +545,6 @@ export class Reader {
       take: reviewed.text,
       brief,
       passages,
-      earlier,
       comments,
       history: renderHistory(commits),
       max: ctx.settings.inference.optimizeEdits,

@@ -94,8 +94,6 @@ export interface ReviewOrder {
   brief: string
   /** The author's passages of the scene's kinds of moment, as `reference` inputs. Empty: no reference. */
   passages: Input[]
-  /** The last kept scenes, read-only, so faults that recur show. */
-  earlier: Input[]
   comments: Comment[]
   history: string
   max: number
@@ -132,7 +130,6 @@ export async function review(host: Host, o: ReviewOrder): Promise<{ findings: Fi
         { name: 'context-set', source: `writing rules of ${o.ref}`, text: renderContextSet(o.ctx, o.ref) },
         { name: 'history', source: 'earlier optimize commits', text: o.history },
         { name: 'brief', source: `brief ${o.scene}`, text: o.brief },
-        ...o.earlier,
         ...(o.comments.length ? [{ name: 'comments', source: "the reader's comments", text: o.comments.map((c) => `- ${c.quote ? `"${c.quote}": ` : ''}${c.text}`).join('\n') }] : []),
         { name: 'drafts', source: `the take of ${o.scene}`, text: o.take },
       ],
@@ -149,16 +146,21 @@ export function parseReview(text: string, o: Pick<ReviewOrder, 'ctx' | 'take' | 
   const inAuthor = (q: string) => author.some((p) => findQuote(p, q).match !== 'missing')
   const inTake = (q: string) => findQuote(o.take, q).match !== 'missing'
   const raw = Array.isArray(v.findings) ? (v.findings as Record<string, unknown>[]) : []
-  const findings: Finding[] = raw.map((f) => ({ author: String(f?.author ?? ''), authorQuote: String(f?.author_quote ?? ''), take: String(f?.take ?? ''), takeQuote: String(f?.take_quote ?? '') }))
-  if (!findings.length && !o.comments.length) throw new AnswerError('"findings" must say what the author does and where the take departs, before any edit')
-  for (const f of findings) {
-    if (f.takeQuote && !inTake(f.takeQuote)) throw new AnswerError(`a finding's "take_quote" must be copied word for word from the take: "${f.takeQuote}"`)
-    if (author.length && !f.authorQuote) throw new AnswerError(`each finding quotes the author's passage that shows what the author does ("author_quote")`)
-    if (author.length && !inAuthor(f.authorQuote)) throw new AnswerError(`a finding's "author_quote" must be copied word for word from an author's passage: "${f.authorQuote}"`)
-  }
+  const where = author.length ? ` Author quotes come only from the author's passages (the <reference> inputs); take quotes come only from the take (<drafts>). Copy a few exact words, or pick another place you can copy exactly.` : ''
+  // A finding or an edit whose quote is not found is dropped, not the whole review (post-mortem 2026-12-22-stage-d).
+  const unfound: string[] = []
+  const findings: Finding[] = raw
+    .map((f) => ({ author: String(f?.author ?? ''), authorQuote: String(f?.author_quote ?? ''), take: String(f?.take ?? ''), takeQuote: String(f?.take_quote ?? '') }))
+    .filter((f) => {
+      const bad = (f.takeQuote && !inTake(f.takeQuote) && `take_quote "${f.takeQuote}"`) || (author.length && (!f.authorQuote || !inAuthor(f.authorQuote)) && `author_quote "${f.authorQuote}"`)
+      if (bad) unfound.push(bad)
+      return !bad
+    })
+  if (!findings.length && !o.comments.length)
+    throw new AnswerError(raw.length ? `no finding's quotes were found word for word (${unfound.join('; ')}).${where}` : '"findings" must say what the author does and where the take departs, before any edit')
   if (!Array.isArray(v.edits) || !v.edits.length) throw new AnswerError('"edits" must list at least one edit')
   if (v.edits.length > o.max) throw new AnswerError(`propose at most ${o.max} edits`)
-  const edits: Edit[] = (v.edits as Record<string, unknown>[]).map((e) => {
+  const parsed: (Edit | null)[] = (v.edits as Record<string, unknown>[]).map((e) => {
     const name = String(e?.name ?? '')
     if (!ITEM_NAME.test(name)) throw new AnswerError(`rule name "${name}" must be lower-case letters, digits and hyphens`)
     const why = typeof e.why === 'string' ? e.why : undefined
@@ -171,11 +173,18 @@ export function parseReview(text: string, o: Pick<ReviewOrder, 'ctx' | 'take' | 
     if (!examples.length) throw new AnswerError(`"${name}" needs an example: "before" from the take, "after" the same moment done the author's way`)
     for (const ex of examples) {
       if (typeof ex?.before !== 'string' || typeof ex.after !== 'string' || !ex.after.trim()) throw new AnswerError('each example needs "before" and "after"')
-      if (!inTake(ex.before)) throw new AnswerError(`an example's "before" must be copied word for word from the take: "${ex.before}"`)
+      if (!inTake(ex.before)) {
+        unfound.push(`"${name}" example before "${ex.before}"`)
+        return null
+      }
     }
     if (author.length) {
       const from = typeof e.from_author === 'string' ? e.from_author : ''
-      if (!from || !inAuthor(from)) throw new AnswerError(`"${name}" must name the author's words it is drawn from, copied word for word from a passage ("from_author")`)
+      if (!from) throw new AnswerError(`"${name}" must name the author's words it is drawn from, copied word for word from a passage ("from_author")`)
+      if (!inAuthor(from)) {
+        unfound.push(`"${name}" from_author "${from}"`)
+        return null
+      }
     }
     const unfilled = fill(ruleText, o.ctx.settings.placeholders).unfilled
     if (unfilled.length) throw new AnswerError(`"${name}" uses ${unfilled.map((u) => `{{${u}}}`).join(', ')}, which nothing fills in. Say it without them`)
@@ -187,6 +196,8 @@ export function parseReview(text: string, o: Pick<ReviewOrder, 'ctx' | 'take' | 
     }
     return { op: 'set', name, item, why }
   })
+  const edits = parsed.filter((e): e is Edit => e !== null)
+  if (!edits.length) throw new AnswerError(`no edit's quotes were found word for word (${unfound.join('; ')}).${where}`)
   try {
     o.check(edits)
   } catch (err) {
