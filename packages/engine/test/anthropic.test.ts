@@ -96,7 +96,7 @@ test('with a stand-in model, the whole GOAL run goes to Claude and is priced as 
   const factory = hostFactory(lib.root, { anthropicBaseUrl: fake.url, model: HAIKU, retryDelayMs: 1 })
   lib.addReference('book', BOOK, { kind: 'text', exclude: [1] })
   lib.createProfile('style', { reference: 'book' })
-  const x: Experiment = { name: 'harbor', reference: 'book', premise: 'Mara cannot count.', benchmark: 1, profile: 'style', scenes: 2, training: { rounds: 1, budget: 1 } }
+  const x: Experiment = { name: 'harbor', reference: 'book', premise: 'Mara cannot count.', benchmark: 1, profile: 'style', scenes: 2, optimize: 'auto' }
   const r = await runExperiment(lib, factory, x, 1, () => {})
   assert.deepEqual(r.scenes, ['ch01/s01', 'ch01/s02'])
   assert.equal(r.model, HAIKU)

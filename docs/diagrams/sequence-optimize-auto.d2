@@ -1,0 +1,28 @@
+# alignment: {"id":"sequence-optimize-auto","status":"current","drawn_at":"2089068","covers":["packages/engine/src/optimize.ts","packages/engine/src/inference.ts","packages/engine/src/experiment.ts","prompts/evaluator.md","prompts/comparer.md"],"depicts":["deepseek"]}
+...@_style
+
+title: "Sequence · Write a chapter with optimize: auto (unattended) — mechanical-muse\ndrawn at 2089068 · 2026-12-22" {class: title}
+
+seq: "" {
+  class: sequence
+  caller: "Write a chapter\nserver · experiment.ts" {class: actor}
+  reader: "Reader\ninference.ts" {class: system}
+  opt: "Optimize\noptimize.ts" {class: system}
+  run: "Run pipeline\npacket · log" {class: system}
+  ds: "DeepSeek API\ndeepseek-flash" {class: external}
+  ws: "Workspace\nworks/<name>/" {class: store}
+
+  caller -> reader: "1. writeChapter() · for each scene" {class: sync}
+  reader -> run: "2. planner brief → writer: take 1" {class: sync}
+  run -> ds: "chat" {class: sync}
+  reader -> opt: "3. optimize take 1 (no comments)" {class: sync}
+  opt -> run: "4. reviewer: author → departures → edits" {class: sync}
+  run -> ds: "chat" {class: sync}
+  opt -> ws: "5. commit oNNN" {class: sync}
+  reader -> run: "6. writer: take 2 with the new rules" {class: sync}
+  run -> ds: "chat" {class: sync}
+  reader -> run: "7. comparer, both orders, against the author's passages" {class: sync}
+  run -> ds: "chat ×2" {class: sync}
+  reader -> ws: "8. take 2 wins both → keep it, commit stays;\nelse revert oNNN (by auto) and keep take 1 · verdict logged" {class: sync}
+  reader -> run: "9. keep → record keeper (background)" {class: async}
+}

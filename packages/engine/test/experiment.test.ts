@@ -8,14 +8,18 @@ import { BOOK, withFake } from './helpers.ts'
 
 const text = (r: FakeRequest) => r.messages.map((m) => m.content ?? '').join('\n')
 
-test('the GOAL test runs unattended: frozen profiles, an empty work, training, the curator starts it from the book, a chapter is written', async (t) => {
+test('the GOAL test runs unattended: frozen profiles, an empty work, Optimize on every scene, the curator starts it from the book, a chapter is written', async (t) => {
   const { lib, factory, fake } = await withFake(t)
   lib.addReference('book', BOOK, { kind: 'text', exclude: [1] })
   lib.createProfile('style', { reference: 'book' })
-  const x: Experiment = { name: 'harbor', reference: 'book', premise: 'Mara cannot count.', benchmark: 1, profile: 'style', scenes: 2, training: { rounds: 1, budget: 1 } }
+  const x: Experiment = { name: 'harbor', reference: 'book', premise: 'Mara cannot count.', benchmark: 1, profile: 'style', scenes: 2, optimize: 'auto' }
   const r1 = await runExperiment(lib, factory, x, 1, () => {})
   assert.deepEqual(r1.scenes, ['ch01/s01', 'ch01/s02'])
-  assert.match(r1.training, /automatic: 1 round/)
+  // Optimize on every scene: a review, a second take, and the comparer in both orders; a take that does not win both is reverted.
+  assert.match(r1.optimize, /^optimize auto: 2 commit\(s\), 1 kept$/)
+  assert.equal(fake.of('evaluator').length, 2)
+  assert.equal(fake.of('comparer').length, 4)
+  assert.ok(fake.of('evaluator').every((q) => !text(q).includes('rain came down on the old harbor')))
   assert.ok(r1.words > 0 && r1.longestSharedRun.words < 9)
   // The curator read the whole book, benchmark included; the writer never saw it.
   const curator = text(fake.of('curator')[0])

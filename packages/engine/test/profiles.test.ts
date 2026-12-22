@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS, mergeSettings } from '../src/settings.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -84,4 +85,11 @@ test('works have their own profile, inherit from library profiles, and cannot be
   assert.ok(story.exists('state/threads.md') && !story.exists('history'))
   assert.deepEqual(lib.resolve('works/tale').chain, ['works/tale', 'style', 'base'])
   assert.throws(() => lib.updateProfile('style', { parents: ['works/tale'] }, 'x'), /cannot be a parent|no profile/)
+})
+
+test('settings: a profile from before Optimize, with a training group, still loads; optimize must be off or auto', () => {
+  const s = mergeSettings(DEFAULT_SETTINGS, { training: { rounds: 5 }, inference: { optimize: 'auto' } }, 'old')
+  assert.equal(s.inference.optimize, 'auto')
+  assert.ok(!('training' in s))
+  assert.throws(() => mergeSettings(DEFAULT_SETTINGS, { inference: { optimize: 'always' } }, 'old'), /optimize/)
 })

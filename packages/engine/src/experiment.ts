@@ -7,16 +7,16 @@ import { longestSharedRun, wordCount } from '../../core/src/index.ts'
 import { type HostFactory, budgetFor } from './app.ts'
 import { Reader } from './inference.ts'
 import { type Library, fullText } from './library.ts'
-import { Trainer, optimize } from './training.ts'
 
 /**
  * The GOAL.md test, unattended: a book, a premise, frozen starting profiles. Each run
- * starts an empty work, may train automatically, starts the story through the curator
- * and writes chapter 1. Nobody steers it once it starts.
+ * starts an empty work, starts the story through the curator and writes chapter 1, with
+ * Optimize on every scene when `optimize` is auto (training in the reader, SPEC §8). Nobody
+ * steers it once it starts.
  */
 export interface Experiment {
   name: string
-  /** The reference already in the library, with the benchmark chapter left out of training. */
+  /** The reference already in the library, with the benchmark chapter held back from every agent but the curator. */
   reference: string
   premise: string
   /** The chapter generated chapters are measured against. */
@@ -29,15 +29,17 @@ export interface Experiment {
   words?: number
   /** The chapter is set in the reference's world (a fanfic or sequel), so agents may look up its facts. */
   referenceWorld?: boolean
-  /** Automatic training on each run's work before it writes. 0 rounds: none. */
-  training?: { rounds: number; budget: number }
+  /** Optimize while writing: auto runs one Optimize on every scene and the comparer keeps the better take. Default: off. */
+  optimize?: 'off' | 'auto'
 }
 
 export function loadExperiment(file: string): Experiment {
   const raw = parse(readFileSync(file, 'utf8')) as Partial<Experiment>
   const name = file.replace(/\\/g, '/').split('/').pop()!.replace(/\.ya?ml$/, '')
   for (const k of ['reference', 'premise', 'benchmark', 'profile', 'scenes'] as const) if (raw[k] === undefined) throw new Error(`${file}: "${k}" is missing`)
-  return { name, training: { rounds: 0, budget: 0 }, ...raw } as Experiment
+  // `training:` in older experiment files was boxed training, which is gone (SPEC §8).
+  const { training: _retired, ...rest } = raw as Partial<Experiment> & { training?: unknown }
+  return { name, optimize: 'off', ...rest } as Experiment
 }
 
 export interface RunReport {
@@ -46,7 +48,8 @@ export interface RunReport {
   run: number
   work: string
   profiles: string
-  training: string
+  /** How the run trained: none, or Optimize on every scene, with how many commits the comparer kept. */
+  optimize: string
   scenes: string[]
   words: number
   benchmarkWords: number
@@ -80,7 +83,7 @@ export async function runExperiment(lib: Library, factory: HostFactory, x: Exper
   const ref = lib.reference(x.reference)
   const bench = ref.chapters.find((c) => c.number === x.benchmark)
   if (!bench) throw new Error(`${x.reference} has no chapter ${x.benchmark}`)
-  if (!ref.exclude.includes(x.benchmark)) throw new Error(`${x.reference} must leave chapter ${x.benchmark} out of training`)
+  if (!ref.exclude.includes(x.benchmark)) throw new Error(`${x.reference} must leave chapter ${x.benchmark} out (--exclude)`)
   const words = x.words ?? wordCount(bench.text)
   const budget = budgetFor(lib.root)
   const start = budget.state().spent
@@ -88,10 +91,12 @@ export async function runExperiment(lib: Library, factory: HostFactory, x: Exper
   lib.createWork(work, { parents: [x.profile], description: `${x.name}, run ${n}: unattended` })
   // One chapter takes about 13 model calls a scene (the planner and record keeper use tools), so the
   // call limit grows with the chapter; the overall budget still caps the spend.
-  const limits = { maxCalls: Math.max(80, x.scenes * 15 + 20), minutes: Math.max(45, x.scenes * 8) }
-  lib.updateProfile(`works/${work}`, { settings: { inference: { sceneWords: Math.round(words / x.scenes) }, limits, ...(x.referenceWorld ? { referenceWorld: true } : {}) } }, 'experiment: scene length and call limit')
+  // Optimize adds a review, a second take and two comparisons to every scene.
+  const auto = x.optimize === 'auto'
+  const limits = { maxCalls: Math.max(80, x.scenes * (auto ? 30 : 15) + 20), minutes: Math.max(45, x.scenes * (auto ? 16 : 8)) }
+  lib.updateProfile(`works/${work}`, { settings: { inference: { sceneWords: Math.round(words / x.scenes), ...(auto ? { optimize: 'auto' } : {}) }, limits, ...(x.referenceWorld ? { referenceWorld: true } : {}) } }, 'experiment: scene length, call limit and Optimize')
   const host = factory(lib.resolve(`works/${work}`).settings, log)
-  const report: RunReport = { run: n, ...(host.model ? { model: host.model } : {}), work, profiles: lock.hash, training: 'none', scenes: [], words: 0, benchmarkWords: wordCount(bench.text), lengthOff: 0, longestSharedRun: { words: 0, run: '' }, flags: 0, spent: 0, at: new Date().toISOString() }
+  const report: RunReport = { run: n, ...(host.model ? { model: host.model } : {}), work, profiles: lock.hash, optimize: 'none', scenes: [], words: 0, benchmarkWords: wordCount(bench.text), lengthOff: 0, longestSharedRun: { words: 0, run: '' }, flags: 0, spent: 0, at: new Date().toISOString() }
   const save = () => {
     report.spent = budget.state().spent - start
     writeFileSync(join(dir, `run-${n}.json`), JSON.stringify(report, null, 2) + '\n')
@@ -108,13 +113,11 @@ export async function runExperiment(lib: Library, factory: HostFactory, x: Exper
     report.lengthOff = report.benchmarkWords ? (report.words - report.benchmarkWords) / report.benchmarkWords : 0
     report.longestSharedRun = longestSharedRun(text, fullText(ref))
     report.flags = reader.flags().length
+    const commits = reader.commits()
+    report.optimize = auto ? `optimize auto: ${commits.length} commit(s), ${commits.filter((c) => !c.reverted).length} kept` : 'none'
     writeFileSync(join(dir, `run-${n}-behaviour.md`), behaviourReport(join(lib.workDir(work), 'log'), `${x.name}, run ${n}: behaviour`))
   }
   try {
-    if (x.training && x.training.rounds > 0) {
-      const r = await optimize(new Trainer(lib, `works/${work}`, host), { maxRounds: x.training.rounds, budget: x.training.budget })
-      report.training = `automatic: ${r.rounds.length} round(s), ${r.rounds.filter((q) => q.result === 'kept').length} kept; ${r.stopped}`
-    }
     reader = new Reader(lib, work, host)
     const change = await reader.ask({ note: `Premise: ${x.premise}\nPlan chapter 1 of this new story as one chapter of exactly ${x.scenes} scenes, about ${words} words in all.`, start: true, wholeReference: true })
     reader.accept(change.id)

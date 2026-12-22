@@ -54,7 +54,6 @@
 <header>
   <b>Mechanical Muse</b>
   <button class="tab" data-view="library">Library</button>
-  <button class="tab" data-view="training">Training</button>
   <button class="tab" data-view="reader">Reader</button>
   <button class="tab" data-view="packets">Packets</button>
   <button class="tab" data-view="budget">Budget</button>
@@ -62,7 +61,6 @@
 </header>
 <main>
   <section class="view" id="v-library"></section>
-  <section class="view" id="v-training"></section>
   <section class="view" id="v-reader"></section>
   <section class="view" id="v-packets"></section>
   <section class="view" id="v-budget"></section>
@@ -72,7 +70,7 @@
 <script>
 const $ = (s, el = document) => el.querySelector(s)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
-const S = { view: localStorage.view || 'library', profile: localStorage.profile || 'base', trainRef: localStorage.trainRef || '', work: localStorage.work || '', state: null, round: null }
+const S = { view: localStorage.view || 'library', profile: localStorage.profile || 'base', work: localStorage.work || '', state: null, round: null }
 
 function toast(msg, ms = 3500) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = 'none'), ms) }
 async function api(path, body) {
@@ -103,7 +101,7 @@ function show(view) {
   S.view = localStorage.view = view
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.view === view))
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + view))
-  ;({ library: renderLibrary, training: renderTraining, reader: renderReader, packets: renderPackets, budget: renderBudget })[view]()
+  ;({ library: renderLibrary, reader: renderReader, packets: renderPackets, budget: renderBudget })[view]()
 }
 document.querySelectorAll('.tab').forEach((b) => (b.onclick = () => show(b.dataset.view)))
 
@@ -197,99 +195,6 @@ async function renderLibrary() {
   }
 }
 
-// ---------------------------------------------------------------- training
-async function renderTraining() {
-  const st = await refreshState()
-  const refs = [...st.profiles, ...st.works.map((w) => 'works/' + w)]
-  if (!refs.includes(S.trainRef)) S.trainRef = refs.find((r) => r !== 'base') || refs[0]
-  const v = $('#v-training')
-  const ref = S.trainRef
-  const t = await api('/api/training?ref=' + encodeURIComponent(ref))
-  const open = t.rounds.find((r) => r.state !== 'done')
-  const last = t.rounds.at(-1)
-  const busy = st.job?.state === 'running'
-  const paid = st.paid && !busy
-  const P = (attrs) => `${attrs} ${paid ? '' : 'disabled title="Paid actions are off, or a job is running"'}`
-  const prompts = t.session.prompts
-  v.innerHTML = `<div class="cols"><div>
-    <div class="card"><h2>Profile to train</h2><select id="tr-ref">${refs.map((r) => `<option ${r === ref ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>
-      <div class="small muted" style="margin-top:6px">Edits go to this profile. ${t.hasReference ? 'It has a reference or guideline.' : 'No reference: write prompts by hand; training is steered.'}</div></div>
-    <div class="card"><h2>Scene prompts</h2>${prompts.map((p) => `<div class="small"><b>${p.id}</b> <span class="tag">${p.variation}</span><br>${esc(p.text)}</div>`).join('') || '<div class="muted small">none yet</div>'}
-      <textarea id="tp-text" placeholder="Write a new scene to practice on" style="margin-top:8px"></textarea><div class="row"><button id="tp-add">Add</button><button ${P('id="tp-make"')}>Make prompts</button></div></div>
-  </div><div>
-    <div class="card"><div class="row"><h2 class="grow">Rounds</h2>
-      <button ${P(`id="t-round" ${open ? 'disabled' : ''}`)}>Start a steered round</button><button ${P(`id="t-auto1" ${open ? 'disabled' : ''}`)}>Automatic round</button>
-      <input type="number" id="t-n" value="5" style="width:60px"><button ${P(`id="t-train" ${open ? 'disabled' : ''}`)}>Train automatically</button><button ${P(`id="t-prune" ${open ? 'disabled' : ''}`)}>Test each item</button><button ${P(`id="t-opt" ${open ? 'disabled' : ''}`)} title="Untested items first, then edit rounds, until the budget cap or two losses in a row">Optimize</button></div>
-      <div class="small muted">${t.rounds.filter((r) => r.state === 'done').map((r) => `Round ${r.n} (${r.mode}${r.kind === 'prune' ? ', removal test' : ''}): <span class="${r.result === 'kept' ? 'ok' : 'warn'}">${r.result}</span> · ${esc(r.why || '')}`).join('<br>')}</div></div>
-    <div id="t-round-view"></div>
-  </div></div>`
-  $('#tr-ref').onchange = (e) => { S.trainRef = localStorage.trainRef = e.target.value; renderTraining() }
-  $('#tp-add').onclick = () => act(() => api('/api/training/prompt', { ref, text: $('#tp-text').value }), 'Added').then(renderTraining)
-  const J = (action, extra = {}) => job('/api/training/job', { ref, action, ...extra })
-  $('#tp-make').onclick = () => J('prompts')
-  $('#t-round').onclick = () => J('round')
-  $('#t-auto1').onclick = () => J('auto-round')
-  $('#t-train').onclick = () => J('train', { rounds: Number($('#t-n').value) })
-  $('#t-prune').onclick = () => J('prune', { mode: 'steered' })
-  if ($('#t-opt')) $('#t-opt').onclick = () => J('optimize', {})
-  renderRound(open || last, ref, P, J)
-}
-
-function renderRound(r, ref, P, J) {
-  const el = $('#t-round-view')
-  if (!r) return void (el.innerHTML = '')
-  const head = `<div class="row"><h2 class="grow">Round ${r.n} <span class="tag">${r.mode}</span>${r.kind === 'prune' ? '<span class="tag">removal test</span>' : ''}<span class="tag">${r.state}</span></h2>${r.state !== 'done' ? '<button id="r-discard">Discard round</button>' : ''}</div>`
-  let body = ''
-  if (r.state === 'review') {
-    body = `<div class="small muted">Select text in a draft, then say what is wrong. ${r.mode === 'steered' ? 'When done, ask the evaluator to turn your comments into edits.' : ''}</div>
-      ${r.drafts.map((d) => `<h3>${d.id}</h3><div class="small muted">${esc(d.prompt)}</div><div class="draft prose" data-scene="${d.id}">${esc(d.before)}</div>`).join('')}
-      <div class="card" style="margin-top:12px"><div class="small">Highlighted: <i id="c-quote" class="muted">(select text in a draft)</i></div><textarea id="c-text" placeholder="What is wrong here?"></textarea><div class="row"><button id="c-add">Add comment</button></div>
-      ${r.comments.map((c, i) => `<div class="small">${c.scene}${c.quote ? ` "<i>${esc(c.quote)}</i>"` : ''}: ${esc(c.text)} <a href="#" data-un="${i}">remove</a></div>`).join('')}
-      <div class="row"><button class="primary" ${P(`id="r-propose" ${r.comments.length ? '' : 'disabled'}`)}>Ask the evaluator for edits</button></div></div>`
-  } else if (r.state === 'question') {
-    body = `<div class="card"><b>The evaluator asks:</b> ${esc(r.question)}<textarea id="q-text"></textarea><div class="row"><button class="primary" ${P('id="q-go"')}>Answer</button></div></div>`
-  } else if (r.state === 'proposed') {
-    body = `${r.faults.length ? `<h3>Faults found</h3>${r.faults.map((f) => `<div class="small">· ${esc(f.what)} <span class="muted">${esc(f.scenes.join(', '))}${f.quote ? ` "${esc(f.quote)}"` : ''}</span></div>`).join('')}` : ''}
-      <h3>Proposed edits <span class="small muted">untick to leave out; change the text if you like</span></h3>
-      ${r.proposals.map((e, i) => `<div class="item"><label><input type="checkbox" data-pi="${i}" checked> <b>${e.op} ${esc(e.name)}</b></label> <span class="small muted">${esc(e.why || '')}</span>
-        ${e.op === 'set' ? `<textarea data-pt="${i}">${esc(e.item.text)}</textarea>` : ''}${e.note ? `<div class="small muted">note for the writer's next draft: ${esc(e.note)}</div>` : ''}</div>`).join('')}
-      <div class="row"><button class="primary" ${P('id="p-approve"')}>Approve and redraft</button></div>`
-  } else if (r.state === 'compare') {
-    body = r.mode === 'steered' ? `<div class="small muted">Which version of each scene do you prefer? You are not told which is new.</div>${r.drafts.map((d) => `<h3>${d.id}</h3><div class="small muted">${esc(d.prompt)}</div>
-        <div class="pair"><div><div class="draft prose ${r.picks[d.id] === 'A' ? 'picked' : ''}">${esc(d.A)}</div><div class="row"><button data-pick="${d.id}:A">Prefer A</button></div></div>
-        <div><div class="draft prose ${r.picks[d.id] === 'B' ? 'picked' : ''}">${esc(d.B)}</div><div class="row"><button data-pick="${d.id}:B">Prefer B</button></div></div></div>`).join('')}`
-      : `<div class="row"><button class="primary" ${P('id="r-compare"')}>Run the comparer</button></div>`
-  } else {
-    body = `<div class="${r.result === 'kept' ? 'ok' : 'warn'}"><b>${r.result}</b>: ${esc(r.why || '')}</div>
-      <div class="small">Tried: ${r.tried.map((e) => `${e.op} ${esc(e.name)}${e.op === 'set' ? `: ${esc(e.item.text)}` : ''}`).join('; ') || 'nothing'}</div>
-      ${r.drafts.map((d) => `<details><summary>${d.id}${r.picks[d.id] ? ` · you preferred the ${(r.picks[d.id] === 'A') === (r.shownFirst?.[d.id] === 'before') ? 'old' : 'new'} version` : ''}</summary><div class="pair"><div><div class="small muted">before</div><div class="draft prose">${esc(d.before)}</div></div><div><div class="small muted">after</div><div class="draft prose">${esc(d.after)}</div></div></div></details>`).join('')}`
-  }
-  el.innerHTML = `<div class="card">${head}${body}</div>`
-  const n = r.n
-  if ($('#r-discard')) $('#r-discard').onclick = () => confirm('Discard this round? Its drafts are kept.') && act(() => api('/api/training/discard', { ref, round: n })).then(renderTraining)
-  let sel = { scene: '', quote: '' }
-  el.querySelectorAll('.draft[data-scene]').forEach((d) => d.addEventListener('mouseup', () => {
-    const s = window.getSelection().toString().trim()
-    if (s) { sel = { scene: d.dataset.scene, quote: s }; $('#c-quote').textContent = `${sel.scene}: "${s.slice(0, 200)}"` }
-  }))
-  if ($('#c-add')) $('#c-add').onclick = () => {
-    const scene = sel.scene || r.scenes[0]
-    act(() => api('/api/training/comment', { ref, round: n, scene, quote: sel.quote, text: $('#c-text').value })).then(renderTraining)
-  }
-  el.querySelectorAll('[data-un]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); act(() => api('/api/training/uncomment', { ref, round: n, index: Number(a.dataset.un) })).then(renderTraining) }))
-  if ($('#r-propose')) $('#r-propose').onclick = () => J('propose', { round: n })
-  if ($('#q-go')) $('#q-go').onclick = () => J('answer', { round: n, text: $('#q-text').value })
-  if ($('#p-approve')) $('#p-approve').onclick = () => {
-    const edits = r.proposals.map((e, i) => {
-      if (!el.querySelector(`[data-pi="${i}"]`).checked) return null
-      return e.op === 'set' ? { ...e, item: { ...e.item, text: el.querySelector(`[data-pt="${i}"]`).value } } : e
-    }).filter(Boolean)
-    J('approve', { round: n, edits })
-  }
-  el.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = () => { const [scene, choice] = b.dataset.pick.split(':'); act(() => api('/api/training/pick', { ref, round: n, scene, choice })).then(renderTraining) }))
-  if ($('#r-compare')) $('#r-compare').onclick = () => J('compare', { round: n })
-}
-
 // ---------------------------------------------------------------- reader
 async function renderReader() {
   const st = await refreshState()
@@ -306,7 +211,11 @@ async function renderReader() {
     ${w.chapters.map((c) => `<h2 class="chapter">${esc(c.chapter.replace('ch', 'Chapter '))}</h2>${c.scenes.map((s, i) => `${i ? '<div class="break">* * *</div>' : ''}<div class="scene" data-id="${s.id}"><div class="tools"><button data-edit="${s.id}">Edit</button></div>
       <div class="prose" data-text="${s.id}">${esc(s.text)}</div>${w.flags.filter((f) => f.scene === s.id).map((f) => `<div class="flag">⚑ ${esc(f.what)}</div>`).join('')}</div>`).join('')}`).join('') || '<p class="muted" style="text-align:center">The story starts here.</p>'}
     <div id="pending">${take ? `<div class="pending"><div class="small muted">${esc(w.next)} · take ${take.n} of ${w.takes.length}</div><div class="prose" id="take-text">${esc(take.text)}</div>
-      <div class="row"><button class="primary" id="tk-keep" ${dis}>Keep</button><button id="tk-retry" ${dis}>Retry</button><button id="tk-edit">Edit, then keep</button></div></div>` : ''}</div>
+      <div class="row"><button class="primary" id="tk-keep" ${dis}>Keep</button><select id="tk-mode" title="Redo: a new take with the same rules. Optimize: the reviewer reads the author and this take (and your comments), changes the work's writing rules, then redoes. Reoptimize: undo this scene's last optimize, then optimize again."><option value="plain">Redo</option><option value="optimize">Optimize</option><option value="reoptimize" ${w.commits.some((c) => c.scene === w.next && !c.reverted) ? '' : 'disabled'}>Reoptimize</option></select><button id="tk-redo" ${dis}>Go</button><button id="tk-edit">Edit, then keep</button></div>
+      <div class="small">Select text in the take, then say what is wrong (optional, for Optimize): <i id="tk-quote" class="muted"></i></div><textarea id="tk-comment" placeholder="What is wrong here? What does the author do instead?"></textarea>
+      <div class="row"><button id="tk-add">Add comment</button></div><div id="tk-comments" class="small"></div></div>` : ''}
+      ${w.commits.length ? `<div class="card"><h2>Optimize commits</h2>${w.commits.toReversed().map((c) => `<div class="item small"><b>${esc(c.id)}</b> ${esc(c.scene)} · ${esc(c.mode)}${c.verdict ? ` · kept the ${esc(c.verdict.kept)} take` : ''}${c.reverted ? ` · <span class="warn">reverted (${esc(c.reverted.by)})</span>` : ''}
+        <div>${c.edits.map((e) => `${esc(e.op)} ${esc(e.name)}${e.text ? `: ${esc(e.text)}` : ''}`).join('<br>')}</div>${c.reverted ? '' : `<div class="row"><button data-revert="${esc(c.id)}">Revert</button></div>`}</div>`).join('')}</div>` : ''}</div>
     <div class="card" style="margin-top:24px"><input type="text" id="rd-dir" placeholder="What happens next? (optional)"><div class="row"><button class="primary" id="rd-cont" ${dis}>Continue</button><label class="small"><input type="checkbox" id="rd-newch"> new chapter</label>
       <span class="grow"></span><input type="number" id="rd-n" placeholder="scenes" title="Empty: the outline's chapter" style="width:80px"><button id="rd-chapter" ${dis}>Write a chapter</button></div>${w.outlineEnded ? '<div class="small warn">The outline has run out. Ask World &amp; style for the next act, and accept it, to go on.</div>' : ''}
       <div class="small muted">Alt-select text in the story to revise it; select it plainly to tell World &amp; style what is wrong with it.</div></div>
@@ -341,7 +250,21 @@ async function renderReader() {
     $('#pending').innerHTML = `<div class="pending"><div class="small muted">planning, then writing…</div><div class="prose" id="live"></div></div>`
     await streamInto('/api/work/continue', { name, direction: $('#rd-dir').value, newChapter: $('#rd-newch').checked }, $('#live')).finally(renderReader)
   }
-  if ($('#tk-retry')) $('#tk-retry').onclick = async () => { await streamInto('/api/work/retry', { name, scene: w.next }, $('#take-text')).finally(renderReader) }
+  const comments = []
+  let tkSel = ''
+  if ($('#take-text')) $('#take-text').addEventListener('mouseup', () => { const s = window.getSelection().toString().trim(); if (s) { tkSel = s; $('#tk-quote').textContent = `"${s.slice(0, 200)}"` } })
+  if ($('#tk-add')) $('#tk-add').onclick = () => {
+    const text = $('#tk-comment').value.trim(); if (!text) return
+    comments.push({ quote: tkSel, text }); tkSel = ''; $('#tk-quote').textContent = ''; $('#tk-comment').value = ''
+    $('#tk-comments').innerHTML = comments.map((c) => `<div>${c.quote ? `"<i>${esc(c.quote)}</i>": ` : ''}${esc(c.text)}</div>`).join('')
+  }
+  if ($('#tk-redo')) $('#tk-redo').onclick = async () => {
+    const mode = $('#tk-mode').value
+    const pending = $('#tk-comment').value.trim(); if (pending) comments.push({ quote: tkSel, text: pending })
+    if (mode !== 'plain') toast(mode === 'optimize' ? 'The reviewer is reading the author and this take…' : 'Reverting the last optimize, then reviewing again…', 8000)
+    await streamInto('/api/work/redo', { name, scene: w.next, mode, take: take.n, comments }, $('#take-text')).finally(renderReader)
+  }
+  v.querySelectorAll('[data-revert]').forEach((b) => (b.onclick = () => confirm(`Revert ${b.dataset.revert}? Its rule changes are undone; the text written with them stays.`) && act(() => api('/api/work/revert', { name, id: b.dataset.revert }), 'Reverted').then(renderReader)))
   if ($('#tk-keep')) $('#tk-keep').onclick = () => act(() => api('/api/work/keep', { name, scene: w.next, take: take.n }), 'Kept. Continuity and state update in the background').then(renderReader)
   if ($('#tk-edit')) $('#tk-edit').onclick = () => {
     const t = $('#take-text'); t.outerHTML = `<textarea id="take-edit" style="min-height:300px" class="prose">${esc(take.text)}</textarea>`
@@ -389,9 +312,9 @@ async function renderReader() {
 // ---------------------------------------------------------------- packets
 async function renderPackets() {
   const st = await refreshState()
-  const owners = [...st.profiles.map((p) => 'training:' + p), ...st.works.flatMap((w) => ['work:' + w, 'training:works/' + w])]
+  const owners = st.works.map((w) => 'work:' + w)
   if (!owners.includes(S.packetOwner)) S.packetOwner = owners[0]
-  const q = S.packetOwner.startsWith('work:') ? 'work=' + encodeURIComponent(S.packetOwner.slice(5)) : 'ref=' + encodeURIComponent(S.packetOwner.slice(9))
+  const q = 'work=' + encodeURIComponent((S.packetOwner || '').slice(5))
   const list = await api('/api/packets?' + q).catch(() => [])
   const v = $('#v-packets')
   v.innerHTML = `<div class="cols"><div class="card"><select id="pk-owner">${owners.map((o) => `<option ${o === S.packetOwner ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>
@@ -414,7 +337,7 @@ async function renderBudget() {
   const b = st.budget
   const v = $('#v-budget')
   v.innerHTML = `<div class="card" style="max-width:640px"><h2>One overall budget</h2>
-    <p>${b.limit ? `$${b.spent.toFixed(4)} of $${b.limit.toFixed(2)} spent, in ${b.calls} call(s).` : '<span class="warn">No budget is set, so nothing can be spent.</span>'} Every paid run draws from it: training, reading, tests. It warns at ${Math.round(b.warnAt * 100)}% and stops at the limit.</p>
+    <p>${b.limit ? `$${b.spent.toFixed(4)} of $${b.limit.toFixed(2)} spent, in ${b.calls} call(s).` : '<span class="warn">No budget is set, so nothing can be spent.</span>'} Every paid run draws from it: writing, optimizing, tests. It warns at ${Math.round(b.warnAt * 100)}% and stops at the limit.</p>
     <div class="row"><label>Budget ($) <input type="number" id="b-limit" value="${b.limit}" step="0.5" style="width:110px"></label><label>Warn at (share) <input type="number" id="b-warn" value="${b.warnAt}" step="0.05" style="width:90px"></label><button class="primary" id="b-save">Save</button></div>
     <h3>Prices ($ per million tokens)</h3><div class="small muted">Set these from DeepSeek's price page. The defaults are stand-ins, set high so the budget errs toward stopping early.</div>
     ${Object.entries(b.prices).map(([m, p]) => `<div class="small">${esc(m)}: input ${p.input} · cached ${p.cached} · output ${p.output}</div>`).join('')}

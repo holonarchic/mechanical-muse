@@ -2,7 +2,6 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { request } from 'node:http'
 import { startServer } from '../src/server.ts'
-import { Trainer } from '../src/training.ts'
 import { BOOK, tempLibrary, withFake } from './helpers.ts'
 
 const post = (url: string, path: string, body: unknown) => fetch(url + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -31,47 +30,35 @@ test('the app answers only to this computer, takes only JSON posts, and refuses 
   const p = await json(await fetch(s.url + '/api/profile?ref=style'))
   assert.deepEqual(p.body.resolved.items.map((i: { name: string }) => i.name), ['minors', 'pace'])
   assert.equal((await json(await post(s.url, '/api/profile/undo', { ref: 'style' }))).body.undone, 'set pace')
-  const paid = await json(await post(s.url, '/api/training/job', { ref: 'style', action: 'round' }))
+  await post(s.url, '/api/work/new', { name: 'tale' })
+  const paid = await json(await post(s.url, '/api/work/chapter', { name: 'tale' }))
   assert.deepEqual([paid.status, /Paid actions are off/.test(paid.body.error)], [403, true])
 })
 
-test('training through the app: a job runs, the blind comparison hides which draft is new, packets are viewable', async (t) => {
-  const { lib, factory, fake } = await withFake(t)
+test('Redo through the app: Optimize commits edits to the work\'s rules and writes a new take; Reoptimize reverts first; packets are viewable', async (t) => {
+  const { lib, factory } = await withFake(t)
   lib.addReference('book', BOOK, { kind: 'text', exclude: [1] })
   lib.createProfile('style', { reference: 'book' })
-  new Trainer(lib, 'style', { client: undefined as never, log: () => {} }).addPrompt('Two strangers share an umbrella.')
+  lib.createWork('tale', { parents: ['style'] })
   const s = await startServer(lib, { port: 0, hostFactory: factory })
   t.after(s.close)
-  const run = async (body: object) => {
-    await post(s.url, '/api/training/job', { ref: 'style', ...body })
-    for (;;) {
-      const j = (await json(await fetch(s.url + '/api/job'))).body
-      if (j.state !== 'running') return j
-      await new Promise((r) => setTimeout(r, 20))
-    }
-  }
-  assert.equal((await run({ action: 'round' })).state, 'done')
-  await post(s.url, '/api/training/comment', { ref: 'style', round: 1, scene: 'p01', quote: 'said Rin', text: 'Fewer tags.' })
-  await run({ action: 'propose', round: 1 })
-  let tr = (await json(await fetch(s.url + '/api/training?ref=style'))).body
-  const proposals = tr.rounds[0].proposals
-  proposals[0].item.text = 'Leave most dialogue untagged.'
-  assert.equal((await run({ action: 'approve', round: 1, edits: proposals })).state, 'done')
-  tr = (await json(await fetch(s.url + '/api/training?ref=style'))).body
-  const round = tr.rounds[0]
-  assert.equal(round.state, 'compare')
-  assert.equal(round.shownFirst, undefined)
-  assert.ok(round.drafts[0].A && round.drafts[0].B && !('before' in round.drafts[0]))
-  const newIsA = /untagged|dialogue-tags/.test(round.drafts[0].A)
-  await post(s.url, '/api/training/pick', { ref: 'style', round: 1, scene: 'p01', choice: newIsA ? 'A' : 'B' })
-  tr = (await json(await fetch(s.url + '/api/training?ref=style'))).body
-  assert.equal(tr.rounds[0].result, 'kept')
-  assert.ok(lib.resolve('style').items.some((i) => i.text === 'Leave most dialogue untagged.'))
-  const packets = (await json(await fetch(s.url + '/api/packets?ref=style'))).body
-  assert.deepEqual(packets.map((p: { agent: string }) => p.agent), ["writer", "evaluator", "writer"]) // newest first
-  const one = (await json(await fetch(`${s.url}/api/packet?ref=style&file=${encodeURIComponent(packets[0].file)}`))).body
+  const last = async (res: Response) => JSON.parse((await res.text()).match(/event: done\ndata: (.*)/)![1])
+  const first = await last(await post(s.url, '/api/work/continue', { name: 'tale' }))
+  const opt = await last(await post(s.url, '/api/work/redo', { name: 'tale', scene: first.scene, mode: 'optimize', comments: [{ quote: '', text: 'Too many tags.' }] }))
+  assert.equal(opt.take.n, 2)
+  assert.equal(opt.commit.id, 'o001')
+  assert.ok(lib.resolve('works/tale').items.some((i) => i.name === 'dialogue-tags' && i.from === 'works/tale'))
+  const again = await last(await post(s.url, '/api/work/redo', { name: 'tale', scene: first.scene, mode: 'reoptimize' }))
+  assert.equal(again.commit.revertOf, 'o001')
+  assert.equal(again.commit.reviewed, 1) // the take the reverted commit read, not the take it wrote
+  const commits = (await json(await fetch(s.url + '/api/work/commits?name=tale'))).body
+  assert.deepEqual(commits.map((c: { id: string; reverted?: { by: string } }) => [c.id, c.reverted?.by ?? null]), [['o001', 'reoptimize'], ['o002', null]])
+  const plain = await last(await post(s.url, '/api/work/redo', { name: 'tale', scene: first.scene }))
+  assert.equal(plain.commit, undefined)
+  const packets = (await json(await fetch(s.url + '/api/packets?work=tale'))).body
+  assert.ok(packets.some((p: { agent: string }) => p.agent === 'evaluator'))
+  const one = (await json(await fetch(`${s.url}/api/packet?work=tale&file=${encodeURIComponent(packets[0].file)}`))).body
   assert.ok(one.messages.length === 2 && Array.isArray(one.included))
-  assert.equal(fake.requests.length, 3)
 })
 
 test('reading through the app: Continue streams, Keep returns at once', async (t) => {

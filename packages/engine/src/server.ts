@@ -8,7 +8,6 @@ import { Reader } from './inference.ts'
 import type { Library } from './library.ts'
 import type { Edit } from './profiles.ts'
 import { type Host, listPackets, readPacket } from './run.ts'
-import { type Round, Trainer, optimize } from './training.ts'
 import { renderDiff } from './world.ts'
 import { unmarkText } from '../../core/src/index.ts'
 
@@ -33,7 +32,7 @@ class HttpError extends Error {
 }
 
 /**
- * The app (SPEC §5, §9): library, training, reader, packets and
+ * The app (SPEC §5, §9): library, reader (with Redo and Optimize), packets and
  * budget. It answers only to this computer. Paid actions need a host factory,
  * which the CLI gives only with --spend.
  */
@@ -75,23 +74,6 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
     return r
   }
 
-  /** What the page may see of a round: the A/B order stays hidden until the round is decided. */
-  const showRound = (t: Trainer, r: Round) => {
-    const blind = r.state === 'compare'
-    return {
-      ...r,
-      shownFirst: blind ? undefined : r.shownFirst,
-      drafts: r.scenes.map((id) => {
-        const prompt = t.session().prompts.find((p) => p.id === id)
-        if (blind) {
-          const a = r.shownFirst[id]
-          return { id, prompt: prompt?.text, A: t.draft(r.n, id, a), B: t.draft(r.n, id, a === 'before' ? 'after' : 'before') }
-        }
-        return { id, prompt: prompt?.text, before: t.draft(r.n, id, 'before'), after: t.draft(r.n, id, 'after') }
-      }),
-    }
-  }
-
   const routes: Record<string, (q: URLSearchParams, b: Record<string, any>, res: ServerResponse) => unknown> = {
     'GET /api/state': () => ({
       profiles: lib.profiles(),
@@ -123,52 +105,6 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
     },
     'POST /api/work/new': (_, b) => void lib.createWork(b.name, { parents: b.parents?.length ? b.parents : undefined }),
 
-    // ---- training
-    'GET /api/training': (q) => {
-      const t = new Trainer(lib, need(q.get('ref'), 'ref'), freeHost())
-      return {
-        session: t.session(),
-        rounds: t.rounds().map((r) => showRound(t, r)),
-        hasReference: Boolean(t.reference()),
-      }
-    },
-    'POST /api/training/prompt': (_, b) => new Trainer(lib, b.ref, freeHost()).addPrompt(b.text),
-    'POST /api/training/comment': (_, b) => void new Trainer(lib, b.ref, freeHost()).comment(Number(b.round), { scene: b.scene, quote: b.quote ?? '', text: b.text }),
-    'POST /api/training/uncomment': (_, b) => void new Trainer(lib, b.ref, freeHost()).removeComment(Number(b.round), Number(b.index)),
-    'POST /api/training/pick': (_, b) => void new Trainer(lib, b.ref, freeHost()).pick(Number(b.round), b.scene, b.choice),
-    'POST /api/training/discard': (_, b) => void new Trainer(lib, b.ref, freeHost()).discard(Number(b.round)),
-    'POST /api/training/job': (_, b) => {
-      const ref = need(b.ref, 'ref')
-      const n = Number(b.round)
-      return startJob(`${b.action} · ${ref}`, ref, async (host, setStop) => {
-        const t = new Trainer(lib, ref, host)
-        setStop(() => (t.stopRequested = true))
-        switch (b.action) {
-          case 'prompts':
-            return t.makePrompts()
-          case 'round':
-            return t.startRound('steered')
-          case 'auto-round':
-            return t.automaticRound()
-          case 'propose':
-            return t.propose(n)
-          case 'answer':
-            return t.answer(n, b.text)
-          case 'approve':
-            return t.approve(n, b.edits)
-          case 'compare':
-            return t.compare(n)
-          case 'train':
-            return t.train(Number(b.rounds ?? 5))
-          case 'prune':
-            return t.prune(b.mode === 'automatic' ? 'automatic' : 'steered')
-          case 'optimize':
-            return optimize(t, { maxRounds: b.rounds ? Number(b.rounds) : undefined, budget: b.budget ? Number(b.budget) : undefined })
-          default:
-            throw new Error(`Unknown training action "${b.action}"`)
-        }
-      })
-    },
     'GET /api/job': () => job,
     'POST /api/job/stop': () => {
       if (job?.state !== 'running') throw new HttpError(409, 'Nothing is running')
@@ -192,6 +128,7 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
         next: next ?? null,
         outlineEnded: !next && r.scenes().length > 0,
         takes: next ? r.takes(next) : [],
+        commits: r.commits().slice(-20),
         state: r.story.list('state'),
         outline: r.story.list('outline'),
         changes: r.world.pending().map((c) => ({
@@ -208,6 +145,8 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
       return { path, content: r.story.readOr(path) }
     },
     'POST /api/work/state': (_, b) => void reader(b.name).editState(b.path, b.content),
+    'GET /api/work/commits': (q) => reader(need(q.get('name'), 'name')).commits(),
+    'POST /api/work/revert': (_, b) => reader(b.name).revert(need(b.id, 'id')),
     'POST /api/work/keep': (_, b) => {
       const r = reader(b.name, hostFor(`works/${b.name}`, []))
       r.keep(b.scene, Number(b.take), b.text)
@@ -252,14 +191,13 @@ export async function startServer(lib: Library, o: { port: number; hostFactory?:
       return r.continue({ direction: b.direction, newChapter: Boolean(b.newChapter), onText: (t) => send('text', t) })
     },
     'POST /api/work/retry': async (b, send) => reader(b.name, hostFor(`works/${b.name}`, [])).retry(b.scene, { onText: (t) => send('text', t) }),
+    // Redo: plain, optimize or reoptimize (SPEC §5, §8). Optimize commits edits to the work's writing rules before the new take.
+    'POST /api/work/redo': async (b, send) =>
+      reader(b.name, hostFor(`works/${b.name}`, [])).redo(b.scene, { mode: b.mode, comments: Array.isArray(b.comments) ? b.comments : [], take: b.take === undefined ? undefined : Number(b.take), onText: (t) => send('text', t) }),
     'POST /api/work/revise': async (b, send) => ({ replacement: await reader(b.name, hostFor(`works/${b.name}`, [])).revise(b.scene, b.selection, b.instruction, { onText: (t) => send('text', t) }) }),
   }
 
-  const logDir = (q: URLSearchParams) => {
-    const work = q.get('work')
-    if (work) return join(lib.workDir(work), 'log')
-    return join(lib.profileDir(need(q.get('ref'), 'ref')), 'training')
-  }
+  const logDir = (q: URLSearchParams) => join(lib.workDir(need(q.get('work'), 'work')), 'log')
 
   const server = createServer(async (req, res) => {
     try {

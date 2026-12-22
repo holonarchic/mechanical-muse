@@ -1,0 +1,12 @@
+# The GOAL.md test. The book and this premise are the only example-specific text any agent receives.
+# Run: npm run muse -- experiment kaede-stage-d --runs=1 --model=cli:haiku --spend
+# Stage D (plan docs/PLAN-in-situ-optimize.md, approved 2026-12-22): training in the reader. Every scene gets one
+# Optimize: the reviewer reads the author's passages of the scene's kinds of moment and the take, commits rule edits
+# that say what to do, the writer redoes the take, and the comparer keeps the new take only if it wins in both orders.
+reference: bunny-vol1          # the book, added with chapter 1 held back (--exclude=1)
+premise: A fanfic chapter in which the female lead has Kaede's Adolescence Syndrome instead of her own.
+benchmark: 1                   # chapter 1, about 11,800 words: generated chapters are measured against it
+profile: bunny-bare            # no rules to start; the work's own profile gathers the optimize commits
+scenes: 7                      # words default to the benchmark chapter's
+referenceWorld: true           # a fanfic: the chapter is set in the book's world
+optimize: auto
