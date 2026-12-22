@@ -1,0 +1,26 @@
+{
+  "run": 2,
+  "model": "cli:haiku",
+  "work": "kaede-stage-d-run-2",
+  "profiles": "2bcba822e923",
+  "optimize": "optimize auto: 6 commit(s), 1 kept",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05",
+    "ch01/s06",
+    "ch01/s07"
+  ],
+  "words": 10334,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.128006075436672,
+  "longestSharedRun": {
+    "words": 5,
+    "run": "was out of the ordinary"
+  },
+  "flags": 29,
+  "spent": 0,
+  "at": "2026-12-22T04:41:34.107Z"
+}

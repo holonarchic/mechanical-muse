@@ -1,0 +1,569 @@
+[
+  {
+    "id": "o001",
+    "scene": "ch01/s01",
+    "reviewed": 1,
+    "mode": "optimize",
+    "comments": [],
+    "findings": [
+      {
+        "author": "Each moment opens by placing the reader in a concrete, specific physical setting and moves straight into an action or a line of dialogue, with little summary of the character's own mood.",
+        "authorQuote": "Unfortunately, the day after he pissed… (18 words)",
+        "take": "The take opens on a long atmospheric description of the library (\"had the air of a place that had not quite decided to close\") and spends several paragraphs building mood before anything happens.",
+        "takeQuote": "The Shonandai library sat on a slope a few minutes from the station, and on the last day of Golden Week it had the air of a place that had not quite decided to close."
+      },
+      {
+        "author": "The author's similes and figures are rare and specific to the character's world, and the narration stays brisk, often reporting what Sakuta notices and then moving on in a sentence or two.",
+        "authorQuote": "Mai's evident determination was making that… (11 words)",
+        "take": "The take repeats the same image, \"the way water goes around a stone,\" three times, and returns to the phrasing of an earlier beat each time the scene needs to pause.",
+        "takeQuote": "They simply went around her, the way water goes around a stone."
+      },
+      {
+        "author": "The author's dialogue is clipped, banter-heavy, and quick to answer back with a jab or a deflection, so exchanges feel like a sparring match rather than a set of serious statements.",
+        "authorQuote": "“Tell me something fun!”",
+        "take": "Mai and Sakuta trade long, earnest speeches and tidy emotional lines, with each reply landing on a weighty statement instead of a quick jab.",
+        "takeQuote": "\"Then you should understand that I'm telling you to leave.\""
+      }
+    ],
+    "edits": [
+      {
+        "op": "set",
+        "name": "open-on-a-person-doing-something",
+        "item": {
+          "text": "Open the scene on Sakuta or another person doing a concrete action in a specific place, and let the setting arrive in the same sentence as the action. Keep the first paragraph short; give the room a few plain facts, not a mood.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "The Shonandai library sat on a slope a few minutes from the station, and on the last day of Golden Week it had the air of a place that had not quite decided to close. The automatic doors opened for Sakuta with their usual sigh.",
+              "after": "The automatic doors of the Shonandai library opened for Sakuta with their usual sigh. Ten past two, by the clock above the lending desk. He had no phone to check."
+            }
+          ]
+        },
+        "why": "The take starts on atmosphere; the author starts on a concrete situation with a plain, slightly wry line."
+      },
+      {
+        "op": "set",
+        "name": "answer-back-with-a-jab",
+        "item": {
+          "text": "In dialogue, let a character answer a serious line with a short, cutting or teasing reply before any real answer comes. Keep most lines to one or two sentences, and let the speaker dodge the weight of the question.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "\"Then you should understand that I'm telling you to leave.\"\n\n\"I understand,\" Sakuta said. \"I just don't agree.\"",
+              "after": "\"Then leave. Go be useless somewhere else.\"\n\n\"Can't. I left my bag on the chair.\""
+            }
+          ]
+        },
+        "why": "The take's lines are heavy and final; the author's characters trade quick barbs that keep the tension light even when the stakes are high."
+      }
+    ],
+    "prior": {
+      "open-on-a-person-doing-something": null,
+      "answer-back-with-a-jab": null
+    },
+    "after": {
+      "open-on-a-person-doing-something": {
+        "text": "Open the scene on Sakuta or another person doing a concrete action in a specific place, and let the setting arrive in the same sentence as the action. Keep the first paragraph short; give the room a few plain facts, not a mood.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "The Shonandai library sat on a slope a few minutes from the station, and on the last day of Golden Week it had the air of a place that had not quite decided to close. The automatic doors opened for Sakuta with their usual sigh.",
+            "after": "The automatic doors of the Shonandai library opened for Sakuta with their usual sigh. Ten past two, by the clock above the lending desk. He had no phone to check."
+          }
+        ]
+      },
+      "answer-back-with-a-jab": {
+        "text": "In dialogue, let a character answer a serious line with a short, cutting or teasing reply before any real answer comes. Keep most lines to one or two sentences, and let the speaker dodge the weight of the question.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "\"Then you should understand that I'm telling you to leave.\"\n\n\"I understand,\" Sakuta said. \"I just don't agree.\"",
+            "after": "\"Then leave. Go be useless somewhere else.\"\n\n\"Can't. I left my bag on the chair.\""
+          }
+        ]
+      }
+    },
+    "at": "2026-12-22T04:44:03.014Z",
+    "take": 2,
+    "verdict": {
+      "kept": "original",
+      "why": [
+        "Version B stays closer to the reference's plain, compressed narration and its dry, clipped banter, with lines like \"Nobody did. It was not the kind of ignoring people did when they were angry\" and \"Probably. Everybody says so.\" Version A leans more on lyrical similes and stacked imagery (\"like a rubber band stretched almost to snapping\"), which the reference rarely uses.",
+        "Version A stays on the physical details of the bruise and the reporter-like observation, with lines like \"Sakuta had been raised on a diet of other people's hurts\" that lean into interior explanation. Version B uses plainer, more restrained sentences and tighter dialogue, such as \"Nope.\" and \"I understand,\" Sakuta said. \"I just don't agree.\" which match the reference's brisk banter and light, wry rhythm more closely."
+      ]
+    },
+    "reverted": {
+      "at": "2026-12-22T04:44:36.992Z",
+      "by": "auto",
+      "why": "the comparer did not prefer the new take in both orders"
+    }
+  },
+  {
+    "id": "o002",
+    "scene": "ch01/s02",
+    "reviewed": 1,
+    "mode": "optimize",
+    "comments": [],
+    "findings": [
+      {
+        "author": "Dialogue is quick, pointed, and makes characters dodge the weight of a question with a jab or tease before any real answer comes, with the banter carrying the scene's information.",
+        "authorQuote": "“You’re objectively big, Futaba. You try… (20 words)",
+        "take": "Yuuma's dialogue is mostly plain exposition: he answers questions straight and explains Mai's background in a single speech, with little teasing or deflection.",
+        "takeQuote": "\"Everybody knows about her. You just don't pay attention to people who don't talk to you.\" Yuuma pushed his hair back. \"Honestly, I thought she was just shy. Like, really shy, on a level that's kind of impressive.\""
+      },
+      {
+        "author": "Scene openings and endings are concrete and light: the scene moves on a physical beat and does not close on a summarizing line or a moral.",
+        "authorQuote": "Sakuta was back at home before… (15 words)",
+        "take": "The take ends on a flourish that sums the scene up as an image of emptiness and waiting, with a closing sentence that lingers on mood.",
+        "takeQuote": "leaving the platform empty and the morning light sitting on the tracks."
+      }
+    ],
+    "edits": [
+      {
+        "op": "set",
+        "name": "banter-with-a-deflecting-jab",
+        "item": {
+          "text": "In dialogue between friends, let the speaker answer a serious or loaded line with a short tease, a joke, or a jab before, or instead of, the plain answer. Keep the real information in the next line or in the other character's reply, and let the banter carry it.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "\"Everybody knows about her. You just don't pay attention to people who don't talk to you.\" Yuuma pushed his hair back. \"Honestly, I thought she was just shy.\"",
+              "after": "\"That's a lot of information for someone who doesn't know her.\" \"Like you know her better?\" Yuuma pushed his hair back. \"Honestly, I thought she was just shy. Shy like a cat in a box.\""
+            }
+          ]
+        },
+        "why": "The take's dialogue answers every question head-on and explains; the author lets lines deflect and tease, so the exchange reads as spoken rather than informative."
+      }
+    ],
+    "prior": {
+      "banter-with-a-deflecting-jab": null
+    },
+    "after": {
+      "banter-with-a-deflecting-jab": {
+        "text": "In dialogue between friends, let the speaker answer a serious or loaded line with a short tease, a joke, or a jab before, or instead of, the plain answer. Keep the real information in the next line or in the other character's reply, and let the banter carry it.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "\"Everybody knows about her. You just don't pay attention to people who don't talk to you.\" Yuuma pushed his hair back. \"Honestly, I thought she was just shy.\"",
+            "after": "\"That's a lot of information for someone who doesn't know her.\" \"Like you know her better?\" Yuuma pushed his hair back. \"Honestly, I thought she was just shy. Shy like a cat in a box.\""
+          }
+        ]
+      }
+    },
+    "at": "2026-12-22T04:47:48.862Z",
+    "take": 2,
+    "verdict": {
+      "kept": "original",
+      "why": [
+        "Version A's prose is denser and more interior, with long reflective backstory passages and sensory detail like \"like water going around a stone\" and \"the light from the sea came in over her in a flat, grey wash.\" Version B leans harder on banter and quick comic exchanges (\"A very small truck.\" / \"Your alarm's more of a rumor.\"), which matches the reference's dialogue-driven rhythm and dry, short-beat jokes. Version B's dialogue-heavy tram scene and clipped narration are closer to the reference's style.",
+        "Version B's prose is more like the reference: it stays in close, observant detail (\"Yuuma stretched his legs out into the aisle and talked\") and uses light, dry banter, similar to the reference's quick exchanges like \"You're objectively big, Futaba.\" Version A leans on heavier, more explanatory backstory and abstract phrasing (\"the way water closes around a stone, with no one in it at all\"), while B keeps the reference's looser, character-driven rhythm."
+      ]
+    },
+    "reverted": {
+      "at": "2026-12-22T04:48:35.274Z",
+      "by": "auto",
+      "why": "the comparer did not prefer the new take in both orders"
+    }
+  },
+  {
+    "id": "o003",
+    "scene": "ch01/s03",
+    "reviewed": 1,
+    "mode": "optimize",
+    "comments": [],
+    "findings": [
+      {
+        "author": "Dialogue is clipped and banter-driven: characters answer a serious line with a tease, a jab, or a sideways remark, and the real information arrives in the other character's reply.",
+        "authorQuote": "“You sound like the misguided wife… (12 words)",
+        "take": "Sakuta and Mai answer each other with earnest, explanatory lines (\"I'm not going to tell anyone\", \"Because it's not anybody's business\"), so the exchange reads as stated position rather than sparring.",
+        "takeQuote": "\"Because it's not anybody's business.\" Her chin came up a fraction. \"And because the moment I say it out loud, it becomes something people have an opinion about.\""
+      },
+      {
+        "author": "Interior reflection is brief and sits on a concrete detail, then moves to the next beat with a light, dry turn rather than a full paragraph of explanation.",
+        "authorQuote": "Mai’s face had flicked across the… (21 words)",
+        "take": "The take explains the emotional logic at length after the passerby moment (\"It had started just like this. Nobody had been cruel in any way you could point to...\"), spelling out the theme the scene already shows.",
+        "takeQuote": "It had started just like this. Nobody had been cruel in any way you could point to. They had only failed to notice, a little at a time, and each failure had made the next one easier."
+      }
+    ],
+    "edits": [
+      {
+        "op": "set",
+        "name": "banter-carries-the-hard-line",
+        "item": {
+          "text": "In tense dialogue between friends, answer a loaded line with a short tease, a dry aside, or a jab, and let the real information come from the other character's next line. Keep speaker tags minimal and let the words show the feeling.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "\"Because it's not anybody's business.\" Her chin came up a fraction. \"And because the moment I say it out loud, it becomes something people have an opinion about.\"",
+              "after": "\"Because it's not anybody's business.\" She tipped her chin up. \"Also, say it out loud and suddenly everyone has an opinion.\""
+            },
+            {
+              "before": "\"Don't.\" Her voice was flat. \"Don't make it a joke.\"",
+              "after": "\"Don't.\" \"Relax, I'm not joking.\" \"Then stop talking in that voice.\""
+            }
+          ]
+        },
+        "why": "The take answers hard lines with earnest explanation and heavy tags; the author's banter deflects and lets the information arrive a line later."
+      },
+      {
+        "op": "set",
+        "name": "reflection-stays-on-the-object",
+        "item": {
+          "text": "When the narration reflects on what a moment means, keep it to a short line or two tied to a visible detail, and let the reader make the connection. Do not close the reflection with a summarizing sentence that states the theme.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "It had started just like this. Nobody had been cruel in any way you could point to. They had only failed to notice, a little at a time, and each failure had made the next one easier.",
+              "after": "It had started like this too, with people who simply didn't look up. Sakuta had seen how that went."
+            }
+          ]
+        },
+        "why": "The take ends its reflection with a thematic summary, where the author moves on with a concrete, wry detail instead."
+      }
+    ],
+    "prior": {
+      "banter-carries-the-hard-line": null,
+      "reflection-stays-on-the-object": null
+    },
+    "after": {
+      "banter-carries-the-hard-line": {
+        "text": "In tense dialogue between friends, answer a loaded line with a short tease, a dry aside, or a jab, and let the real information come from the other character's next line. Keep speaker tags minimal and let the words show the feeling.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "\"Because it's not anybody's business.\" Her chin came up a fraction. \"And because the moment I say it out loud, it becomes something people have an opinion about.\"",
+            "after": "\"Because it's not anybody's business.\" She tipped her chin up. \"Also, say it out loud and suddenly everyone has an opinion.\""
+          },
+          {
+            "before": "\"Don't.\" Her voice was flat. \"Don't make it a joke.\"",
+            "after": "\"Don't.\" \"Relax, I'm not joking.\" \"Then stop talking in that voice.\""
+          }
+        ]
+      },
+      "reflection-stays-on-the-object": {
+        "text": "When the narration reflects on what a moment means, keep it to a short line or two tied to a visible detail, and let the reader make the connection. Do not close the reflection with a summarizing sentence that states the theme.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "It had started just like this. Nobody had been cruel in any way you could point to. They had only failed to notice, a little at a time, and each failure had made the next one easier.",
+            "after": "It had started like this too, with people who simply didn't look up. Sakuta had seen how that went."
+          }
+        ]
+      }
+    },
+    "at": "2026-12-22T04:52:51.119Z",
+    "take": 2,
+    "verdict": {
+      "kept": "optimized",
+      "why": [
+        "Version B stays closer to the reference's clipped banter and quick, conversational rhythm, with lines like \"Your music's not on.\" and \"You're very annoying.\" Version A leans into longer, more lyrical description and extended interior reflection (\"the kind of silence that had weight to it\"), which the reference rarely does in dialogue-driven scenes.",
+        "Version A keeps tighter, more clipped dialogue and moves quickly, with lines like \"Your cord's plugged into nothing.\" Version B is heavier on explanatory interiority and rhetorical elaboration (\"the kind of silence that had weight to it\"), and it repeats its beats at length, which is looser than the reference's brisk banter and understated narration."
+      ]
+    }
+  },
+  {
+    "id": "o004",
+    "scene": "ch01/s05",
+    "reviewed": 1,
+    "mode": "optimize",
+    "comments": [],
+    "findings": [
+      {
+        "author": "The author cuts reflection short and returns to physical business or a plain sensory beat, without a closing moral statement.",
+        "authorQuote": "“Sleeping next to you is no… (21 words)",
+        "take": "The take closes its reflections with a summarizing thematic sentence about how the anger found a place to land, explaining the meaning instead of leaving it to the reader.",
+        "takeQuote": "Now the anger was coming from outside, and it had found the same place to land."
+      },
+      {
+        "author": "The author opens and closes scenes on a concrete person-and-action beat, with the setting folded into the action.",
+        "authorQuote": "Mai was waiting out front in… (14 words)",
+        "take": "The take opens on a descriptive mood sentence about smell and noise, then spends a paragraph on the clip before reaching a person doing something.",
+        "takeQuote": "The restaurant smelled of frying oil and the dish soap the kitchen used on everything."
+      }
+    ],
+    "edits": [
+      {
+        "op": "set",
+        "name": "close-reflection-on-a-beat",
+        "item": {
+          "text": "When a reflection on what a moment means ends, end it on a visible action, a line of dialogue, or a plain physical detail, not on a sentence that states what the reflection amounts to. Let the reader draw the conclusion from the beat.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "Now the anger was coming from outside, and it had found the same place to land.",
+              "after": "He set the tray down on the counter harder than he meant to."
+            },
+            {
+              "before": "It wasn't one angry person typing at a screen. It was a shape, something with several hands on it, and every hand had decided the same cruel thing at the same time.",
+              "after": "It wasn't one angry person typing at a screen. Two accounts, one afternoon."
+            }
+          ]
+        },
+        "why": "The take's reflections end on thematic summaries; the author moves straight from a reflective beat into a spoken line or a physical reaction."
+      }
+    ],
+    "prior": {
+      "close-reflection-on-a-beat": null
+    },
+    "after": {
+      "close-reflection-on-a-beat": {
+        "text": "When a reflection on what a moment means ends, end it on a visible action, a line of dialogue, or a plain physical detail, not on a sentence that states what the reflection amounts to. Let the reader draw the conclusion from the beat.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "Now the anger was coming from outside, and it had found the same place to land.",
+            "after": "He set the tray down on the counter harder than he meant to."
+          },
+          {
+            "before": "It wasn't one angry person typing at a screen. It was a shape, something with several hands on it, and every hand had decided the same cruel thing at the same time.",
+            "after": "It wasn't one angry person typing at a screen. Two accounts, one afternoon."
+          }
+        ]
+      }
+    },
+    "at": "2026-12-22T05:00:41.979Z",
+    "take": 2,
+    "verdict": {
+      "kept": "original",
+      "why": [
+        "Version A's prose is more compressed and reflective, with interior italic thoughts and a slower build, while Version B uses more playful banter and a tidier, sitcom-like rhythm. The reference's style leans on brisk, teasing dialogue and light narration, e.g. \"Sakuta believed himself entirely blameless\" and \"Those didn't sound like fun times,\" which B's snappier exchanges (\"Shocking.\" / \"Please, no.\") match more closely than A's heavier, more atmospheric passages like \"It was a shape, something with several hands on it.\"",
+        "The reference prose is brisk, with short declarative beats and dialogue that runs in quick sharp exchanges, such as \"Harsh.\" and \"Yeah, well, I'm the one who got slapped.\" Version B matches that clipped, dialogue-forward rhythm more closely, with lines like \"You're not supposed to bring food into the back,\" while Version A leans into longer, more atmospheric interior passages like \"He thought about a glass door, a figure going through it without waving.\""
+      ]
+    },
+    "reverted": {
+      "at": "2026-12-22T05:01:25.835Z",
+      "by": "auto",
+      "why": "the comparer did not prefer the new take in both orders"
+    }
+  },
+  {
+    "id": "o005",
+    "scene": "ch01/s06",
+    "reviewed": 1,
+    "mode": "optimize",
+    "comments": [],
+    "findings": [
+      {
+        "author": "Moments of quiet interior reflection and travel are rendered in short, clipped beats; the narration gives a physical detail and moves on, without a closing sentence that explains the feeling.",
+        "authorQuote": "Sakuta picked up another rock and… (23 words)",
+        "take": "The take ends its reflective passages on a summarizing sentence that states the emotional meaning, e.g. about strangers having already decided she deserved it, and about the list being things he would need to carry.",
+        "takeQuote": "Strangers who had never met her had already decided she deserved it."
+      }
+    ],
+    "edits": [
+      {
+        "op": "set",
+        "name": "reflection-ends-on-a-detail",
+        "item": {
+          "text": "When a passage of reflection or grief reaches its last line, end on a visible action, a plain physical detail, or a line of dialogue. Do not finish with a sentence that names what the feeling amounts to; let the object carry it.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "Strangers who had never met her had already decided she deserved it.",
+              "after": "Sakuta read until the words stopped meaning anything. Then he kept reading."
+            },
+            {
+              "before": "Just writing it made it feel like a list of things he'd need to carry.",
+              "after": "He wrote the time at the top, then the first thing he'd seen, and stopped."
+            }
+          ]
+        },
+        "why": "The author ends reflective beats on a concrete image and lets the reader supply the weight; the take closes its reflections with a statement of what they mean, which the earlier reflection-stays-on-the-object rule was meant to prevent."
+      }
+    ],
+    "prior": {
+      "reflection-ends-on-a-detail": null
+    },
+    "after": {
+      "reflection-ends-on-a-detail": {
+        "text": "When a passage of reflection or grief reaches its last line, end on a visible action, a plain physical detail, or a line of dialogue. Do not finish with a sentence that names what the feeling amounts to; let the object carry it.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "Strangers who had never met her had already decided she deserved it.",
+            "after": "Sakuta read until the words stopped meaning anything. Then he kept reading."
+          },
+          {
+            "before": "Just writing it made it feel like a list of things he'd need to carry.",
+            "after": "He wrote the time at the top, then the first thing he'd seen, and stopped."
+          }
+        ]
+      }
+    },
+    "at": "2026-12-22T05:05:16.627Z",
+    "take": 2,
+    "verdict": {
+      "kept": "original",
+      "why": [
+        "Version A builds its scene with longer, more atmospheric descriptive passages and heavier interiority, such as \"Strangers who had never met her had already decided she deserved it.\" Version B is closer to the reference's clipped, dialogue-driven rhythm and its habit of undercutting emotion with a light beat, like \"Thank you,\" Mai said, and for a second her voice had its usual edge.\"",
+        "Version B stays closer to the reference's restrained, observational prose, with clean dialogue beats and understated closings like \"Not too close.\" Version A drifts into longer, more abstract descriptive runs such as \"the words stopped sounding like language and started sounding like weather,\" which the reference rarely does."
+      ]
+    },
+    "reverted": {
+      "at": "2026-12-22T05:06:03.183Z",
+      "by": "auto",
+      "why": "the comparer did not prefer the new take in both orders"
+    }
+  },
+  {
+    "id": "o006",
+    "scene": "ch01/s07",
+    "reviewed": 1,
+    "mode": "optimize",
+    "comments": [],
+    "findings": [
+      {
+        "author": "Each beat ends on a concrete action or a line of dialogue, not on a sentence that interprets what the moment means.",
+        "authorQuote": "Sakuta threw his hands up, surrendering… (9 words)",
+        "take": "After a physical beat, the take adds a sentence that explains what the observer understood or what the reaction amounted to.",
+        "takeQuote": "He hadn't seen anything. Sakuta understood that without needing to test it."
+      },
+      {
+        "author": "After an action, the author moves straight on to the next line or gesture, with no interpretive tail.",
+        "authorQuote": "Mai stared into the surf, looking unhappy.",
+        "take": "The take adds a trailing clause or sentence that explains the reaction instead of letting the action stand alone.",
+        "takeQuote": "Mai flinched at the pressure, then went still. She didn't push him away."
+      },
+      {
+        "author": "Feeling is carried by short, sideways dialogue with a tease or deflection, and the author avoids polished statements of the feeling.",
+        "authorQuote": "“Don't play with your food.” “That… (9 words)",
+        "take": "Characters state their fear in full, polished sentences with a neat closing turn.",
+        "takeQuote": "\"I'm afraid I'm going to turn into that,\" she said. \"Just the outline. And everyone will walk past me, and it'll be fine for them.\""
+      }
+    ],
+    "edits": [
+      {
+        "op": "set",
+        "name": "reflection-ends-on-the-action",
+        "item": {
+          "text": "When an observational or emotional passage reaches its last line, end on the next visible action or a line of dialogue, not on a sentence that explains what the observation means. Let the reader take the meaning from the beat that follows.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "He hadn't seen anything. Sakuta understood that without needing to test it. The man had seen a boy standing in the road with a girl who was not there.",
+              "after": "The jogger's footsteps faded around the bend. Sakuta looked at the empty corner, then back at Mai."
+            },
+            {
+              "before": "Mai flinched at the pressure, then went still. She didn't push him away.",
+              "after": "Mai flinched at the pressure. Her hand stayed on his wrist."
+            }
+          ]
+        },
+        "why": "The take closes its observational beats with explanatory summaries, which the author does not do; the author ends such moments on a physical action."
+      }
+    ],
+    "prior": {
+      "reflection-ends-on-the-action": null
+    },
+    "after": {
+      "reflection-ends-on-the-action": {
+        "text": "When an observational or emotional passage reaches its last line, end on the next visible action or a line of dialogue, not on a sentence that explains what the observation means. Let the reader take the meaning from the beat that follows.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "He hadn't seen anything. Sakuta understood that without needing to test it. The man had seen a boy standing in the road with a girl who was not there.",
+            "after": "The jogger's footsteps faded around the bend. Sakuta looked at the empty corner, then back at Mai."
+          },
+          {
+            "before": "Mai flinched at the pressure, then went still. She didn't push him away.",
+            "after": "Mai flinched at the pressure. Her hand stayed on his wrist."
+          }
+        ]
+      }
+    },
+    "at": "2026-12-22T05:09:31.471Z",
+    "take": 2,
+    "verdict": {
+      "kept": "original",
+      "why": [
+        "Version A's prose is more measured and literary, with longer descriptive sentences and images like \"the colour of dishwater\" and the cutout-board metaphor, which is closer to the reference's restrained, quietly observed style. Version B leans into banter and extended dialogue (\"You breathe like a kettle\") and tidier comic turns, which resembles the reference's lighter tone less closely than A's tighter, drier narration does, such as \"Mai let out a breath that wasn't a laugh\" in B versus the reference's terse \"She was still so far off… (12 words).\"",
+        "The reference favors plain, restrained action and dialogue with minimal figurative flourish, and Version B's extended similes and metaphors (\"like something spilled\", the cutout-board metaphor, \"the colour of old tea\") and heavier interiority are more elaborate than that. Version A also keeps its physical beats brisk and wry, with short exchanges like \"That's most of my face\" that match the reference's playful, deadpan tone, e.g. \"Metaphorical fish\" in B is closer in spirit but B's sustained lyrical passages drift further from the reference's economy."
+      ]
+    },
+    "reverted": {
+      "at": "2026-12-22T05:10:31.551Z",
+      "by": "auto",
+      "why": "the comparer did not prefer the new take in both orders"
+    }
+  }
+]
