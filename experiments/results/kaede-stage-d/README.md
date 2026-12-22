@@ -1,6 +1,6 @@
 # kaede-stage-d
 
-Two runs. Run 1 is below; run 2, after the reviewer fix, follows it.
+Three runs: run 1; run 2, after the reviewer fix; run 3, where a split vote keeps the new take.
 
 ## Run 1
 
@@ -39,3 +39,25 @@ The same experiment at commit cc14d0f (the reviewer no longer gets kept scenes; 
 - All five reverts are split votes: the comparer chose the same position in both orders, so a different take each time. It never preferred the original in both.
 - In s04 the rejected "author" quotes were text from the take under review and once from the brief.
 - s01, s02, s03, s05 and s06 were written again after the record keeper found contradictions, so s03's winning take is not the text in the chapter.
+
+## Run 3
+
+The same experiment at commit 40cac1c (a split vote is a tie that keeps the new take and its commit), `cli:haiku`, $0, 2026-12-22 00:18 to 00:45, 27 minutes. Same starting profiles.
+
+- `run-3.md`, `run-3.json`, `run-3-behaviour.md`: as written by the run.
+- `run-3-optimize.json`: the work's `log/optimize.json`, with book passages cut as before.
+- `run-3-read-standin.md`, `run-3-read-blind-1.md`, `run-3-read-blind-2.md`: the reads, isolated as in run 2 (separate read-only `claude -p` processes in a temp folder with only the two texts, deleted afterwards). One 9-word quote of the book was cut in each.
+
+**Optimize.** 7 commits in 7 scenes: 6 kept (2 wins, 4 ties), 1 reverted.
+
+| Scene | Optimize | Comparer, original first / new take first |
+|---|---|---|
+| s01 | o001 reverted | A / B: the original both times |
+| s02 | o002 kept, tie | A / A |
+| s03 | o003 kept, tie | B / B |
+| s04 | o004 kept, win | B / A: the new take both times |
+| s05 | o005 kept, win | B / A: the new take both times |
+| s06 | o006 kept, tie | B / B |
+| s07 | o007 kept, tie | B / B |
+
+s03 and s06 were written again after the record keeper found contradictions, so their compared takes are not the text in the chapter.
