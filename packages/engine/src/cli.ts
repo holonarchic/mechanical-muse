@@ -215,7 +215,7 @@ async function main(argv: string[]) {
         const c = r.revert(need(rest[0], 'commit id'))
         return out(`Reverted ${c.id}: ${c.edits.map(describeEdit).join('; ')}`)
       }
-      return out(r.commits().map((c) => `${c.id} ${c.scene} take ${c.reviewed}${c.take ? ` → take ${c.take}` : ''} (${c.mode})${c.reverted ? ` REVERTED by ${c.reverted.by}` : ''}\n  ${c.edits.map(describeEdit).join('\n  ')}${c.verdict ? `\n  comparer: kept the ${c.verdict.kept} take. ${c.verdict.why.join(' / ')}` : ''}`).join('\n') || 'No optimize commits yet.')
+      return out(r.commits().map((c) => `${c.id} ${c.scene} take ${c.reviewed}${c.take ? ` → take ${c.take}` : ''} (${c.mode})${c.reverted ? ` REVERTED by ${c.reverted.by}` : ''}\n  ${c.edits.map(describeEdit).join('\n  ')}${c.verdict ? `\n  comparer: kept the ${c.verdict.kept} take${c.verdict.tie ? ' (a tie)' : ''}. ${c.verdict.why.join(' / ')}` : ''}`).join('\n') || 'No optimize commits yet.')
     }
     case 'experiment': {
       const name = need(sub, 'experiment name')

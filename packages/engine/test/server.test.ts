@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { request } from 'node:http'
 import { startServer } from '../src/server.ts'
 import { BOOK, tempLibrary, withFake } from './helpers.ts'
+import { safePort } from './ports.ts'
 
 const post = (url: string, path: string, body: unknown) => fetch(url + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 const json = async (res: Response) => ({ status: res.status, body: await res.json() })
@@ -16,7 +17,7 @@ const withHost = (url: string, host: string) =>
 
 test('the app answers only to this computer, takes only JSON posts, and refuses paid actions without --spend', async (t) => {
   const lib = tempLibrary()
-  const s = await startServer(lib, { port: 0 })
+  const s = await startServer(lib, { port: await safePort() })
   t.after(s.close)
   assert.equal(await withHost(s.url, 'evil.example:80'), 403)
   assert.equal(await withHost(s.url, new URL(s.url).host), 200)
@@ -40,7 +41,7 @@ test('Redo through the app: Optimize commits edits to the work\'s rules and writ
   lib.addReference('book', BOOK, { kind: 'text', exclude: [1] })
   lib.createProfile('style', { reference: 'book' })
   lib.createWork('tale', { parents: ['style'] })
-  const s = await startServer(lib, { port: 0, hostFactory: factory })
+  const s = await startServer(lib, { port: await safePort(), hostFactory: factory })
   t.after(s.close)
   const last = async (res: Response) => JSON.parse((await res.text()).match(/event: done\ndata: (.*)/)![1])
   const first = await last(await post(s.url, '/api/work/continue', { name: 'tale' }))
@@ -64,7 +65,7 @@ test('Redo through the app: Optimize commits edits to the work\'s rules and writ
 test('reading through the app: Continue streams, Keep returns at once', async (t) => {
   const { lib, factory } = await withFake(t)
   lib.createWork('tale')
-  const s = await startServer(lib, { port: 0, hostFactory: factory })
+  const s = await startServer(lib, { port: await safePort(), hostFactory: factory })
   t.after(s.close)
   const res = await post(s.url, '/api/work/continue', { name: 'tale' })
   assert.match(res.headers.get('content-type') ?? '', /event-stream/)

@@ -172,7 +172,7 @@ Code checks the form, never the style: quotes must be found word for word; a rul
 
 **Commits.** Edits take effect when Optimize runs. Each commit is logged with what it replaced (`log/optimize.json`), and any commit can be reverted. A revert stops, and says why, if a later commit or a hand edit has changed the same rule since.
 
-**Unattended (`inference.optimize: auto`).** Write a chapter gives each scene one Optimize. The comparer reads the original and the new take in both orders against the author's passages; the new take stays only if it wins both. Otherwise the commit is reverted and the original kept. The verdict and its reasons are logged with the commit.
+**Unattended (`inference.optimize: auto`).** Write a chapter gives each scene one Optimize. The comparer reads the original and the new take in both orders against the author's passages; if the original wins both, the commit is reverted and the original kept. Otherwise the new take and its commit stay; a split (a different take chosen in each order) is logged as a tie, since the comparer could not tell them apart (post-mortem 2026-12-22-stage-d-run-2). The verdict and its reasons are logged with the commit.
 
 | Question | Rule |
 |---|---|
@@ -252,7 +252,7 @@ Read this before changing the design. A decision can be revisited once its reaso
 | **Training happens in the reader, as Optimize** | A style config can only be judged once it has composed long text. Boxed rounds on practice prompts were judged on short scenes, and a noisy score dropped good rules | Boxed training rounds (removed 2026-12-22) | User |
 | **The reviewer leads positively** | A review that only finds faults pushes the writer away from something without showing where to go. Each edit says what to do, with an example and the author's passage | Fault lists and prohibitions | User; method agreed |
 | **Reoptimize reverts like git** | The user can back out an optimize and try again; the rejected commit stays in history so it is not proposed again | Undo only by hand | User |
-| **Edits small, and in `auto` they must win** | Small edits show what helped; in trial T-16 one quiet scene taught the guide the author is "a little flat". The comparer must prefer the new take in both orders | Rewriting the guide after each passage | User; method agreed |
+| **Edits small, and in `auto` they must not lose** | Small edits show what helped; in trial T-16 one quiet scene taught the guide the author is "a little flat". An edit is reverted when the comparer prefers the original in both orders. A split is a tie and keeps the edit: on the stand-in, five of six verdicts were splits, and requiring a win threw away rules with no evidence against them | Rewriting the guide after each passage | User; method agreed |
 | **Edits may remove** | Minimum enforcement: the reviewer may switch an item off, and revert takes edits back out | Removal rounds (removed with boxed training) | User; method agreed |
 | **Reference hidden from the writer by default** | The aim is to distill a style. Visible passages also hide whether the instructions work | Giving the writer real passages | User |
 | **Profiles inherit freely** | Setting up a new work should not mean redoing the configuration; works do not divide into fixed tiers | Configuring each work; fixed tiers | User |

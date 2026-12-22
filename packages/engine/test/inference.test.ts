@@ -277,19 +277,34 @@ test('a commit cannot be reverted alone when a later commit changed the same rul
   r.revert('o001')
 })
 
-test('write a chapter with Optimize auto: the comparer reads both takes in both orders; a new take that does not win both is reverted', async (t) => {
+test('write a chapter with Optimize auto: the comparer reads both takes in both orders; the commit is reverted only when the original wins both', async (t) => {
+  // The comparer prefers version A first, then B: the original wins both orders.
   let votes = 0
-  // The comparer always prefers version A: the new take wins one order and loses the other.
-  const { r, fake, lib } = await withBook(t, { reply: (q) => (agentOf(q) === 'comparer' ? (votes++, JSON.stringify({ why: 'A is drier.', closer: 'A' })) : undefined) })
+  const { r, fake, lib } = await withBook(t, { reply: (q) => (agentOf(q) === 'comparer' ? JSON.stringify({ why: 'drier', closer: votes++ % 2 ? 'B' : 'A' }) : undefined) })
   lib.updateProfile('works/tale', { settings: { inference: { optimize: 'auto' } } }, 'auto')
   const done = await r.writeChapter({ scenes: 1 })
   assert.deepEqual(done, ['ch01/s01'])
   assert.equal(votes, 2)
   assert.match(text(fake.of('comparer')[0]), /<reference source="book passage/)
   const [c] = r.commits()
-  assert.deepEqual([c.verdict?.kept, c.reverted?.by], ['original', 'auto'])
+  assert.deepEqual([c.verdict?.kept, c.verdict?.tie, c.reverted?.by], ['original', undefined, 'auto'])
   assert.equal(r.story.sceneText('ch01/s01'), r.takes('ch01/s01')[0].text)
   assert.ok(!lib.resolve('works/tale').items.some((i) => i.name === 'dialogue-tags'))
+})
+
+test('Optimize auto: a split vote is a tie, and the new take and its commit stay', async (t) => {
+  // The comparer always prefers version A: a different take in each order.
+  const { r, lib } = await withBook(t, { reply: (q) => (agentOf(q) === 'comparer' ? JSON.stringify({ why: 'A is drier.', closer: 'A' }) : undefined) })
+  lib.updateProfile('works/tale', { settings: { inference: { optimize: 'auto' } } }, 'auto')
+  await r.writeChapter({ scenes: 1 })
+  const [c] = r.commits()
+  assert.deepEqual([c.verdict?.kept, c.verdict?.tie, c.reverted], ['optimized', true, undefined])
+  assert.equal(r.story.sceneText('ch01/s01'), r.takes('ch01/s01')[1].text)
+  assert.ok(lib.resolve('works/tale').items.some((i) => i.name === 'dialogue-tags'))
+})
+
+test('a note about the scene\'s parts, outside dialogue, is a note to self', () => {
+  assert.deepEqual(notesToSelf('Hmm, I keep the rest for part two.\n"Save it for part two," she said.\nShe left.'), ['Hmm, I keep the rest for part two.'])
 })
 
 async function lastEvaluator(r: Reader): Promise<FakeRequest> {

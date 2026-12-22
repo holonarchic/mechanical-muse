@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { type FakeOptions, fakeDeepSeek } from './fake-deepseek.ts'
+import { listenSafe } from './ports.ts'
 
 /**
  * A local stand-in for Anthropic's Messages API. Each request is translated to the fake
@@ -55,7 +56,7 @@ export async function fakeAnthropic(o: FakeOptions & { status?: number[] } = {})
     send('message_stop', { type: 'message_stop' })
     res.end()
   })
-  await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok))
+  await listenSafe(server)
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   return {
     url,

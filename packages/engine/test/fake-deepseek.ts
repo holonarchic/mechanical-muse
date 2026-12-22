@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { listenSafe } from './ports.ts'
 
 /** A local stand-in for DeepSeek's API. Records every request and answers each agent with a canned reply. */
 export interface FakeRequest {
@@ -153,7 +154,7 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ choices: [{ index: 0, message, finish_reason }], usage }))
     })
   })
-  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+  await listenSafe(server)
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     requests,

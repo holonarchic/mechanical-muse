@@ -2,7 +2,8 @@
 # Run: npm run muse -- experiment kaede-stage-d --runs=1 --model=cli:haiku --spend
 # Stage D (plan docs/PLAN-in-situ-optimize.md, approved 2026-12-22): training in the reader. Every scene gets one
 # Optimize: the reviewer reads the author's passages of the scene's kinds of moment and the take, commits rule edits
-# that say what to do, the writer redoes the take, and the comparer keeps the new take only if it wins in both orders.
+# that say what to do, the writer redoes the take, and the comparer reverts it only if it prefers the original in both orders (a split is a tie and keeps it,
+# since run 3: post-mortem 2026-12-22-stage-d-run-2).
 reference: bunny-vol1          # the book, added with chapter 1 held back (--exclude=1)
 premise: A fanfic chapter in which the female lead has Kaede's Adolescence Syndrome instead of her own.
 benchmark: 1                   # chapter 1, about 11,800 words: generated chapters are measured against it

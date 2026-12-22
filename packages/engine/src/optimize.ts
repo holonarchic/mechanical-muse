@@ -44,7 +44,8 @@ export interface Commit {
   revertOf?: string
   reverted?: { at: string; by: 'reoptimize' | 'auto' | 'user'; why?: string }
   /** Unattended: the comparer's choice between the reviewed take and the new one, in both orders. */
-  verdict?: { kept: 'original' | 'optimized'; why: string[] }
+  /** tie: the comparer chose a different take in each order, so it could not tell them apart. */
+  verdict?: { kept: 'original' | 'optimized'; tie?: boolean; why: string[] }
   at: string
 }
 

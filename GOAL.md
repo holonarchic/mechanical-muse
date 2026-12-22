@@ -22,7 +22,7 @@ If the reviewer misses something, we fix how it works; we do not tell it what to
 
 - **Input:** the book and one premise line ([experiments/kaede-syndrome.yml](experiments/kaede-syndrome.yml)). Every prompt works for any book.
 - **Benchmark:** chapter 1, about 11,800 words. The reviewer and comparer read chapters 2–5 only. Starting the work (the curator, from the book and the premise) may read the whole book, for facts.
-- **Unattended:** once started, a run is "write a chapter" with `optimize: auto`: each scene gets one Optimize, and the comparer keeps the new take only if it wins in both orders. Nobody steers it.
+- **Unattended:** once started, a run is "write a chapter" with `optimize: auto`: each scene gets one Optimize, and the comparer reverts it only if it prefers the original take in both orders. Nobody steers it.
 - **Starting profiles:** a run may inherit existing profiles, as any work would, whether shaped by earlier `auto` runs or steered by the user. The user's own Optimize redos happen outside test runs and count as a steered starting profile. The profiles it starts from are recorded and frozen, so every run of a test starts from the same ones. Each run starts with an empty work.
 - **Consistent:** at least three chapters from the same harness and starting profiles. Failed runs count; no picking the best.
 - **Reported with the result:** whether the starting style was trained automatically or steered. A pass from an automatic profile shows Flash found the style itself; a pass from a steered one shows it can keep to a style once shaped.

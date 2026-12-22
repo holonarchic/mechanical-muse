@@ -68,7 +68,7 @@ export function notesToSelf(prose: string): string[] {
   return prose
     .split('\n')
     .map((l) => l.trim())
-    .filter((l) => l && (/\b(TODO|FIXME)\b|\bnote to self\b|\bwriter'?s note\b|\bthat'?s a repeat\b/i.test(l) || /^\[[^\]]*\]$/.test(l) || (l.length < 60 && /(^|[.!?]\s+)(fix|rewrite|cut)( this| that)?\.?$/i.test(l))))
+    .filter((l) => l && ((!/["“”「」]/.test(l) && /\b(for|in|into|until) (the )?(next part|part (one|two|three|\d))\b/i.test(l)) || /\b(TODO|FIXME)\b|\bnote to self\b|\bwriter'?s note\b|\bthat'?s a repeat\b/i.test(l) || /^\[[^\]]*\]$/.test(l) || (l.length < 60 && /(^|[.!?]\s+)(fix|rewrite|cut)( this| that)?\.?$/i.test(l))))
 }
 
 /** Sentences of 7 words or more that appear word for word earlier in this take or in earlier scenes. */
@@ -568,8 +568,10 @@ export class Reader {
 
   /**
    * Unattended Optimize: one optimize redo, then the comparer reads both takes against the
-   * author's passages, in both orders, and says which is closer and why. The new take stays
-   * only if it wins both; otherwise its commit is reverted and the first take stays.
+   * author's passages, in both orders, and says which is closer and why. The commit is reverted
+   * and the first take stays only if the first take wins both orders. A split (each order picks
+   * a different take) means the comparer cannot tell them apart: the new take and its commit stay
+   * (post-mortem 2026-12-22-stage-d-run-2).
    */
   async #autoOptimize(scene: string, take: Take): Promise<Take> {
     let res: { take: Take; commit?: Commit }
@@ -601,14 +603,15 @@ export class Reader {
       )
     const first = await vote(take.text, res.take.text, 'first order')
     const second = await vote(res.take.text, take.text, 'second order')
-    const wins = first.closer === 'B' && second.closer === 'A'
+    const loses = first.closer === 'A' && second.closer === 'B'
+    const tie = first.closer === second.closer
     const commits = this.commits()
     const c = commits.find((x) => x.id === res.commit!.id)!
-    c.verdict = { kept: wins ? 'optimized' : 'original', why: [first.why, second.why] }
-    if (!wins) revertCommit(this.lib, this.ref, commits, c.id, 'auto', 'the comparer did not prefer the new take in both orders')
+    c.verdict = { kept: loses ? 'original' : 'optimized', ...(tie ? { tie: true } : {}), why: [first.why, second.why] }
+    if (loses) revertCommit(this.lib, this.ref, commits, c.id, 'auto', 'the comparer preferred the original take in both orders')
     this.#saveCommits(commits)
-    this.host.log(`  ${scene}: ${c.id} ${wins ? 'kept: the comparer preferred the new take in both orders' : 'reverted: the comparer did not prefer the new take in both orders'}`)
-    return wins ? res.take : take
+    this.host.log(`  ${scene}: ${c.id} ${loses ? 'reverted: the comparer preferred the original take in both orders' : tie ? 'kept: a tie (the comparer chose a different take in each order)' : 'kept: the comparer preferred the new take in both orders'}`)
+    return loses ? take : res.take
   }
 
   /** Keep a take: it joins the manuscript; the record keeper follows in the background. */

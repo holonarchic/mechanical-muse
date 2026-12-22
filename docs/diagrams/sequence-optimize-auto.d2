@@ -23,6 +23,6 @@ seq: "" {
   run -> ds: "chat" {class: sync}
   reader -> run: "7. comparer, both orders, against the author's passages" {class: sync}
   run -> ds: "chat ×2" {class: sync}
-  reader -> ws: "8. take 2 wins both → keep it, commit stays;\nelse revert oNNN (by auto) and keep take 1 · verdict logged" {class: sync}
+  reader -> ws: "8. take 1 wins both → revert oNNN (by auto), keep take 1;\nelse keep take 2 and the commit (a split is a tie) · verdict logged" {class: sync}
   reader -> run: "9. keep → record keeper (background)" {class: async}
 }

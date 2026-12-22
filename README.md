@@ -70,7 +70,7 @@ In the app's reader, each take has a Redo menu:
 - **Optimize** sends the take to the reviewer, with any passages you highlighted and commented on. The reviewer first says what the author does in this kind of moment, quoting the author, then where the take departs from it, then commits one to three rule edits to the work's own profile. Each edit says what to do, with a before/after example from the take. The writer then redoes the take with the new rules.
 - **Reoptimize** reverts the scene's last optimize commit, then optimizes again. The reviewer sees the reverted commit as tried and rejected.
 
-Every commit is listed under the take and can be reverted. With `inference.optimize: auto`, Write a chapter optimizes each scene once and keeps the new take only if the comparer prefers it in both orders; otherwise the commit is reverted.
+Every commit is listed under the take and can be reverted. With `inference.optimize: auto`, Write a chapter optimizes each scene once and reverts the commit only if the comparer prefers the original take in both orders; a split is logged as a tie and the new take stays.
 
 ## Where things go
 
