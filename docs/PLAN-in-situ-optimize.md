@@ -1,50 +1,84 @@
-# Plan: training in situ, through an "Optimize" redo (draft for approval, 2026-12-22)
+# Plan: training in situ, through Redo (draft 2 for approval, 2026-12-22)
 
-Status: **proposed, not built.** Nothing in the code has changed. This replaces the four-item plan of 2026-12-15 (docs/JUDGEMENT-REVIEW-2026-12-15.md); its items are re-sorted at the end.
+Status: **proposed, not built.** Nothing in the code has changed. Draft 2 takes in the user's changes to draft 1:
 
-## The idea (the user's, 2026-12-22)
+- drop boxed training altogether;
+- tell story context and writing context apart;
+- make Optimize a kind of Redo, with Reoptimize to revert and try again;
+- make the reviewer lead toward the author, not only find faults.
 
-Training stops being a separate phase before writing. While reading, the user can ask for a redo of a take with **Optimize** on. With or without the user's criticism, a reviewer finds what keeps the take from the style. It updates the work's context set, and the writer redoes the take from the updated set. Later scenes inherit the change. User-steered and automatic training become one mechanism. The only difference is who supplies the criticism and who decides whether it stays.
+## The idea
 
-## How it maps onto the code
+A style config can only be judged on a full long-form text. So training happens only while a work is being written. Every take can be redone three ways:
 
-| Piece of the idea | Existing code it reuses | Change |
+| Redo option | What it does |
+|---|---|
+| **Redo** (plain) | Another take from the same brief and the same writing context. This is today's Retry |
+| **Optimize** | The reviewer reads the take, with the user's comments if there are any. It changes the writing context, logged as one *optimize commit*, and the writer redoes the take with the new context |
+| **Reoptimize** | Reverts the last optimize commit made on this scene, like `git revert`, then runs Optimize again from the reverted context. The reverted commit is shown to the reviewer as tried and rejected |
+
+Edits take effect when Optimize runs, not when a take is kept. The user's control is Reoptimize, or reverting any commit from the history (profile edits already have undo). That keeps the model simple: the writing context is always what the latest commits say.
+
+## 1. Two contexts, kept apart
+
+| | **Writing context**: how the story is written | **Story context**: what the story is |
 |---|---|---|
-| "Context state" | The **work's own profile items** (`works/<name>/profile/profile.yml`, with undo history). These are the style rules the writer gets | None to the format. Story state (`state/`) and the outline aren't touched: those stay with the record keeper and the curator |
-| Reviewer | The **evaluator**, `Trainer.propose` in `training.ts`. Its steered mode already turns user comments into 1 to 3 item edits, and its automatic mode finds faults against the reference passages and the discriminator's notes | Move `propose`/`#parseProposals` into a shared function both paths call. Its input becomes a real take and its brief, not practice drafts |
-| Criticism given | Steered comments: a highlighted quote plus a note, the same shape as the Training page uses | The reader gets the same highlight-and-comment box on a take |
-| Criticism not given | Automatic mode: the evaluator compares the take with the reference passages of the brief's kinds of moment, and the discriminator's notes on the take | The discriminator runs on the take: 2 unseen author passages of the same kind, both orders (4 calls) |
-| Redo | `Reader.write(scene, { fix })`, which retry and contradiction fixes already use | A `context(edits)` option, so the redo uses the proposed edits before they are saved |
-| Keep or drop the edits | Steered rounds: the user picks blind between before and after | **The take the user keeps decides.** Keep the optimized take: its edits go into the work's profile, logged with undo. Keep any other take, or retry: the edits are dropped and logged as tried |
-| Automatic training | `writeChapter`'s scene loop | A work setting, `inference.optimize: off | auto` (default `off`). With `auto`, after each scene's take, Write a chapter runs one optimize redo, and the comparer decides between the two takes. The winner is kept, with its edits if it is the redo |
+| What's in it | The work's own profile items (rules and their before/after examples), and the settings for author passages | `outline/` (book and acts), `state/`, the manuscript, briefs |
+| Who changes it | Optimize and Reoptimize; the user by hand; the curator's `propose_item` | The curator, the record keeper, the planner (briefs), the user |
+| Optimize may touch it | Yes, only this | Never |
 
-Recurring faults matter more than one-off ones, but one take is a single scene. So the reviewer also sees the last two kept scenes, read-only, and its rule that edits must suit any scene stays.
+The code already stores the two separately. The leak is `outline/book.md`. Its format asks for "themes and mood", and the writer reads it. Stage B traced the grave register partly to the curator writing a dread-first mood there.
 
-## Files
+**Change:** mood leaves the story context.
+- `prompts/templates/outline.md` drops "mood" from book.md's format.
+- The curator puts tone into writing items instead, and its prompt already says voice goes there.
+- `packet.ts` sends the writer the outline's facts and shape, with no tone section.
 
-- `packages/engine/src/training.ts`: pull proposal-making out of `Trainer` into a function both the Trainer and the Reader call. Practice-round training stays (see question 3).
-- `packages/engine/src/inference.ts`: add `optimizeRedo(scene, takeN, { comments? })`. It returns the new take and its pending edits, saved as `takes/<scene>/NN.edits.json`. `keep()` applies the pending edits of the take it keeps. `writeChapter()` gets the `auto` path.
-- `packages/engine/src/settings.ts`: `inference.optimize`.
-- `packages/engine/src/server.ts`, `ui/index.html`: an Optimize button beside Retry, with the comment box. The pending edits show beside the new take, so the user sees what would change before keeping it.
-- `SPEC.md` §5 and §8, README, a sequence diagram: describe the flow.
-- Tests on the fake API: a redo with comments, a redo without them, keep applies the edits, retry or keeping the old take drops them, undo, and `auto` in Write a chapter.
+## 2. Redo with three options
+
+- `inference.ts`: `redo(scene, { mode: 'plain' | 'optimize' | 'reoptimize', comments? })` replaces `retry`.
+  - Optimize: the reviewer proposes 1 to 3 item edits, which are applied with `lib.editProfile` under a commit id that the scene's take records (`takes/<scene>/NN.json`). The writer then writes the new take.
+  - Reoptimize: finds this scene's last optimize commit, reverts exactly its edits through the profile history, and runs Optimize.
+- `server.ts`, `ui/index.html`: Retry becomes a Redo button with the three options, plus a highlight-and-comment box for Optimize. Each optimized take shows the edits it made.
+- **Unattended** (Write a chapter, and the GOAL.md test): the setting `inference.optimize: off | auto`. With `auto`, each scene gets one Optimize. The comparer then reads the two takes and says in words which is closer to the author's passages, and why. If the original wins, the commit is reverted and the original kept. This is the "reasoned keep/drop" from the 2026-12-15 review, in place of the noisy discriminator score.
+
+## 3. The reviewer leads toward the author
+
+Today the evaluator mostly lists faults ("ornate", "lyrical padding"), and its rules come out as prohibitions ("Do not add a closing image"). That pushes the writer away from something without showing where to go. The change is to the order and form of its task, and supplies no style:
+
+1. **What the author does first.** For the kinds of moment in this scene's brief, it reads the author's passages of those kinds and says what the author does in such a moment, citing the passage. The author's text is the only source.
+2. **Then where the take departs from that,** quoting the take.
+3. **Each edit is a positive instruction.** It says what to do, carries a before/after example (before is copied from the take; after is the same moment done the author's way), and names the author passage it's drawn from.
+   - Code refuses an edit whose text is only prohibitions ("Do not…", "Never…", "Avoid…" with no instruction).
+   - Code refuses an edit that has no example or names no passage.
+   - These are mechanical checks on form, not judgements of style.
+4. With the user's comments, the comments say what is wrong. The reviewer still has to write the fix as what to do, from the author's passages.
+
+The discriminator gives up its role. Its "what gave it away" note was purely negative, and its score was noise. In `auto` the comparer decides, and the reviewer reads the author directly.
+
+## 4. Boxed training goes
+
+| Goes | Where |
+|---|---|
+| Practice prompts, practice rounds, removal rounds, the Optimize run on a profile, the discriminator score, `discriminatorMargin`, `discriminatorTarget`, held-out passages, `muse train` and `muse optimize` | `training.ts` (most of it), `settings.ts`, `cli.ts`, `app.ts`, the Training page in `ui/` and `server.ts`, their tests |
+| Kept and moved | The evaluator's proposal parsing and its checks (copied wording, word-for-word "before", placeholders), into a small `optimize.ts` used by the reader |
+| Pruning | Not lost. Reoptimize and revert take items out, and the reviewer may still propose `off` or `remove` |
+
+Profiles stay: a work can still inherit a style profile. A profile gets better by being the parent of works that were optimized, with its items moved up by hand, as today.
+
+Docs to update in the same change:
+- SPEC.md §4 (agents), §5 (the reader) and §8, which becomes "Optimize: training in the reader";
+- GOAL.md: a test run is `write a chapter` with `optimize: auto`, starting from frozen profiles;
+- CLAUDE.md: its "automatic training is part of the pipeline" rule now means `auto`;
+- README and the sequence diagrams for steered and automatic training, which get replaced.
 
 ## Questions only you can answer (recommendation first)
 
-1. **What may an optimize redo change?** Recommended: only the work's own style items. Not the story state, the outline or the parent profiles. Moving a rule to a shared profile stays a manual step.
-2. **Rejecting the redo.** Recommended: its edits are dropped, but logged, so the reviewer sees next time what was tried and lost (the history input it already has).
-3. **The existing Training page** (practice prompts, rounds on a profile with no manuscript). Recommended: keep it as it is, for shaping a style before any work exists. In-situ optimize becomes the main path. CLAUDE.md says automatic training must stay in the pipeline, and `auto` keeps it there.
-4. **GOAL.md's test** runs unattended, with nobody steering. Recommended: a test run uses only `auto`. Your own Optimize redos happen outside test runs, and they count as a "steered" starting profile, as GOAL.md already allows.
-
-## The 2026-12-15 items under this design
-
-| Item | Still needed? |
-|---|---|
-| 1. Keep or drop by a reasoned check, not a score | **Only for `auto`.** When you optimize, the take you keep decides. With `auto`, the comparer's choice between two takes replaces the discriminator's score margin, so the noisy 0.05 margin and 0.6 stop don't apply to in-situ training |
-| 2. Critics also say what the author does that the draft doesn't | **Yes**, for redos without your criticism. It is one line in the discriminator's task |
-| 3. Practise on the premise's heavy scenes | **No longer needed.** In-situ training works on the real scenes, heavy ones included |
-| 4. A comparative read in the judge | Unchanged and optional. It's about how tests are judged, not the engine |
+1. **When an edit takes effect.** Recommended: when Optimize runs, with Reoptimize or revert to back out. The alternative is to apply edits only when the take is kept, but Reoptimize then has nothing to revert.
+2. **What Reoptimize reverts.** Recommended: the last optimize commit made on this scene only, not other scenes' later commits. If a later scene's commit touched the same item, the revert stops and says so rather than undoing that one too.
+3. **Mood out of book.md.** Recommended yes: tone lives in writing items only.
+4. **The GOAL.md test.** Recommended: `optimize: auto`, starting profiles frozen. Your own Optimize redos happen outside test runs and count as a steered starting profile.
 
 ## Validation once built
 
-Typecheck and tests (free). Then, only with your go-ahead: one `auto` chapter on `cli:haiku` on your laptop ($0, about 30 minutes of plan usage), with blind reads and a post-mortem.
+Typecheck and tests on the fake API (free). Then, only with your go-ahead: one `auto` chapter on `cli:haiku` on your laptop ($0, about 30 minutes of plan usage), with blind reads and a post-mortem.
