@@ -1,6 +1,6 @@
 # Plan: training in situ, through Redo (draft 2 for approval, 2026-12-22)
 
-Status: **proposed, not built.** Nothing in the code has changed. Draft 2 takes in the user's changes to draft 1:
+Status: **approved 2026-12-22 (all four recommendations) and built** on branch `claude/project-thread-uakbq9`. Draft 2 takes in the user's changes to draft 1:
 
 - drop boxed training altogether;
 - tell story context and writing context apart;
