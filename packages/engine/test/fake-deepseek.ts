@@ -95,6 +95,8 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
         const take = all.match(/<drafts[^>]*>\n([\s\S]*?)\n<\/drafts>/)?.[1] ?? ''
         const author = all.match(/<reference[^>]*>\n([\s\S]*?)\n<\/reference>/)?.[1] ?? ''
         const words = (x: string) => x.split(/\s+/).slice(0, 4).join(' ')
+        // Step 1, describing the author: only the passages, no take.
+        if (!all.includes('<drafts')) return JSON.stringify({ description: [{ what: 'lets lines stand untagged', quote: words(author) }] })
         return JSON.stringify({
           findings: [{ author: 'lets lines stand untagged', author_quote: words(author), take: 'tags every line', take_quote: words(take) }],
           edits: [{ op: 'set', name: 'dialogue-tags', text: 'Let most lines of dialogue stand without a tag when the speaker is clear.', examples: [{ before: words(take), after: 'Rin, from the doorway: "Bless you."' }], from_author: words(author), why: 'tags everywhere' }],

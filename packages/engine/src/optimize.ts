@@ -26,6 +26,12 @@ export interface Finding {
   takeQuote: string
 }
 
+/** One thing the author does, described from the passages before the take is read, with the words that show it. */
+export interface Trait {
+  what: string
+  quote: string
+}
+
 export interface Commit {
   id: string
   scene: string
@@ -35,6 +41,8 @@ export interface Commit {
   take?: number
   mode: 'optimize' | 'reoptimize'
   comments: Comment[]
+  /** What the author does, described from the passages alone, before the reviewer read the take. */
+  description?: Trait[]
   findings: Finding[]
   edits: Edit[]
   /** The work profile's own entries the edits touched, before and after (null: no entry). */
@@ -95,11 +103,58 @@ export interface ReviewOrder {
   brief: string
   /** The author's passages of the scene's kinds of moment, as `reference` inputs. Empty: no reference. */
   passages: Input[]
+  /** What the author does, described from the passages before the take (describeAuthor). */
+  description: Trait[]
   comments: Comment[]
   history: string
   max: number
   /** Throws when the edits would make a profile that copies the reference or does not resolve. */
   check: (edits: Edit[]) => void
+}
+
+/**
+ * Step 1 of a review: the reviewer reads only the author's passages and describes what they
+ * do, in every part of the prose, without the take, so the description is not shaped by the
+ * take's faults (post-mortem 2026-12-22-stage-d-run-3). Quotes must be found word for word;
+ * a point whose quote is not found is dropped.
+ */
+export async function describeAuthor(host: Host, o: { ctx: ContextSet; label: string; logDir: string; passages: Input[] }): Promise<Trait[]> {
+  const task = [
+    "Read only the author's passages. Describe what the author does in them, in every part of the prose: the narration between and around the spoken lines, how people talk, how a moment opens and ends, and anything else that marks this writing. Say what each thing adds, not only what it leaves out.",
+    'Each point quotes a few exact words from a passage that show it.',
+    'Return only JSON: {"description": [{"what": "what the author does", "quote": "exact words from a passage"}]}',
+  ].join('\n\n')
+  return ask(host, { agent: 'evaluator', label: o.label, task, settings: o.ctx.settings, inputs: o.passages }, { logDir: o.logDir }, (res) => {
+    const v = extractJson(res.text) as { description?: unknown } | undefined
+    const raw = Array.isArray(v?.description) ? (v.description as Record<string, unknown>[]) : []
+    const traits = raw.map((t) => ({ what: String(t?.what ?? '').trim(), quote: String(t?.quote ?? '').trim() })).filter((t) => t.what)
+    const found = traits.filter((t) => t.quote && o.passages.some((p) => findQuote(p.text, t.quote).match !== 'missing'))
+    if (!found.length)
+      throw new AnswerError(traits.length ? `no point's "quote" was found word for word in the passages (${traits.map((t) => `"${t.quote}"`).join('; ')}). Copy a few exact words` : 'the answer must be the JSON object with "description" listing what the author does')
+    return found
+  })
+}
+
+export const renderDescription = (traits: Trait[]) => traits.map((t) => `- ${t.what} ("${t.quote}")`).join('\n')
+
+/** Content words of a rule, for telling whether two rules make the same point. */
+const STOP = new Set('that this with from into then them they their than when what which while each line lines short plain keep one two let the and for not any'.split(' '))
+const contentWords = (t: string) => new Set((t.toLowerCase().match(/[a-z]+/g) ?? []).filter((w) => w.length >= 4 && !STOP.has(w)))
+
+/**
+ * The rule in force that a new rule restates, if any: one whose content words mostly recur in
+ * the other's (at least 0.4 of the shorter rule's). A check on form: it compares words, not
+ * style. On stage D's 23 rules it caught only pairs that make the same point, and about half of them.
+ */
+export function restates(text: string, inForce: { name: string; text: string }[]): string | undefined {
+  const a = contentWords(text)
+  for (const r of inForce) {
+    const b = contentWords(r.text)
+    const shared = [...a].filter((w) => b.has(w)).length
+    const n = Math.min(a.size, b.size)
+    if (n && shared / n >= 0.4) return r.name
+  }
+  return undefined
 }
 
 /**
@@ -114,8 +169,9 @@ export async function review(host: Host, o: ReviewOrder): Promise<{ findings: Fi
       ? "The reader commented on this take. Their comments say what is wrong. Your edits must still say what to do instead, from the author's passages."
       : `Find what most keeps this take from reading as the author's work.`,
     hasAuthor
-      ? "1. First, for the kinds of moment in this scene, say what the author does in such a moment. Read it from the author's passages and quote the words that show it.\n2. Then say where the take departs from that, quoting the take.\n3. Then propose edits to the writer's rules that lead the writer to what the author does."
+      ? "1. The description says what the author does, read from the passages before anyone looked at this take. Go through it point by point: for each, say whether the take does it, quoting the author's passage and the take. Something the author does that the take never does is a gap.\n2. Then propose edits to the writer's rules that lead the writer to what the author does, biggest gap first."
       : "1. Say where the take departs from what the reader wants, quoting the take.\n2. Then propose edits to the writer's rules that lead the writer there.",
+    `If a rule in force already makes a point, change that rule by its name ("set" with its name) rather than adding another that says the same thing.`,
     `Propose 1 to ${o.max} edits, each to a single rule. "set" adds or replaces a rule in this work; "off" switches an inherited rule off; "remove" deletes this work's own rule. A rule says what to do. A rule made only of "do not" sentences is refused. Each "set" carries at least one example: "before" copied word for word from the take, "after" the same moment done the author's way.${hasAuthor ? ' Each "set" also names the author\'s words it is drawn from, in "from_author".' : ''} Rules must suit any scene of this story: no events from this take.`,
     `Return only JSON: {"findings": [{"author": "what the author does", "author_quote": "exact words from an author's passage", "take": "what the take does instead", "take_quote": "exact words from the take"}], "edits": [{"op": "set", "name": "lower-case-name", "text": "what to do", "examples": [{"before": "...", "after": "..."}], "from_author": "exact words from an author's passage", "why": "..."}]}`,
   ].join('\n\n')
@@ -128,6 +184,7 @@ export async function review(host: Host, o: ReviewOrder): Promise<{ findings: Fi
       settings: o.ctx.settings,
       inputs: [
         ...o.passages,
+        ...(o.description.length ? [{ name: 'description', source: 'what the author does, described from the passages before the take was read', text: renderDescription(o.description) }] : []),
         { name: 'context-set', source: `writing rules of ${o.ref}`, text: renderContextSet(o.ctx, o.ref) },
         { name: 'history', source: 'earlier optimize commits', text: o.history },
         { name: 'brief', source: `brief ${o.scene}`, text: o.brief },
@@ -170,6 +227,8 @@ export function parseReview(text: string, o: Pick<ReviewOrder, 'ctx' | 'take' | 
     const ruleText = String(e.text ?? '').trim()
     if (!ruleText) throw new AnswerError(`"${name}" has no text`)
     if (onlyProhibits(ruleText)) throw new AnswerError(`"${name}" only says what not to do. Say what the writer should do instead, as the author does it`)
+    const same = restates(ruleText, o.ctx.items.filter((i) => !i.fixed && i.name !== name).map((i) => ({ name: i.name, text: i.text })))
+    if (same) throw new AnswerError(`"${name}" says what the rule in force "${same}" already says. Change "${same}" by its name instead ("set" with name "${same}"), or make a different point`)
     const examples = Array.isArray(e.examples) ? (e.examples as { before?: unknown; after?: unknown }[]) : []
     if (!examples.length) throw new AnswerError(`"${name}" needs an example: "before" from the take, "after" the same moment done the author's way`)
     for (const ex of examples) {

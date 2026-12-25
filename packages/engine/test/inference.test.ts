@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Reader, notesToSelf, personMismatch, repeatedLines, repeatedSentences } from '../src/inference.ts'
-import { onlyProhibits } from '../src/optimize.ts'
+import { onlyProhibits, restates } from '../src/optimize.ts'
 import { PROSE, agentOf, type FakeRequest } from './fake-deepseek.ts'
 import { BOOK, withFake } from './helpers.ts'
 
@@ -196,11 +196,15 @@ test('Optimize: the reviewer reads the author first, then the take, and commits 
   assert.equal(commit!.reviewed, 1)
   assert.equal(commit!.take, 2)
   assert.ok(commit!.findings[0].authorQuote)
-  const review = text(fake.of('evaluator')[0])
+  const [describe] = fake.of('evaluator')
+  assert.ok(!text(describe).includes('<drafts') && text(describe).includes('<reference'), 'the author is described before the take is read')
+  const review = text(reviews(fake)[0])
+  assert.match(review, /<description[^>]*>\n- lets lines stand untagged/)
+  assert.ok(commit!.description?.length)
   assert.match(review, /<reference source="book passage/) // the author's passages, though the writer may not see them
   assert.match(review, /<brief[^>]*>\n# Brief: ch01\/s01/)
   assert.match(review, /<comments[^>]*>\n- "Haruki sneezed": Too plain\./)
-  assert.match(review, /First, for the kinds of moment in this scene, say what the author does/)
+  assert.match(review, /The description says what the author does, read from the passages before anyone looked at this take/)
   assert.ok(!review.includes('rain came down on the old harbor'), 'the held-back chapter never reaches the reviewer')
   // The commit is in the work's own rules, with undo history; the story context is untouched.
   assert.ok(lib.resolve('works/tale').items.some((i) => i.name === 'dialogue-tags' && i.from === 'works/tale' && i.examples.length === 1))
@@ -222,7 +226,7 @@ test('a rule that only forbids, or that has no example from the take, is sent ba
   let n = 0
   const { r, fake } = await withBook(t, {
     reply: (q) => {
-      if (agentOf(q) !== 'evaluator' || n++ > 1) return undefined
+      if (!isReview(q) || n++ > 1) return undefined
       const take = text(q).match(/<drafts[^>]*>\n([\s\S]*?)\n<\/drafts>/)![1].split(/\s+/).slice(0, 3).join(' ')
       const author = text(q).match(/<reference[^>]*>\n([\s\S]*?)\n<\/reference>/)![1].split(/\s+/).slice(0, 3).join(' ')
       const finding = { author: 'x', author_quote: author, take: 'y', take_quote: take }
@@ -232,7 +236,7 @@ test('a rule that only forbids, or that has no example from the take, is sent ba
   })
   const { scene } = await r.continue()
   await r.redo(scene, { mode: 'optimize' })
-  const asks = fake.of('evaluator')
+  const asks = reviews(fake)
   assert.equal(asks.length, 3)
   assert.match(text(asks[1]), /"no-tags" only says what not to do\. Say what the writer should do instead/)
   assert.match(text(asks[2]), /"no-tags" needs an example/)
@@ -308,13 +312,13 @@ test('a note about the scene\'s parts, outside dialogue, is a note to self', () 
 })
 
 async function lastEvaluator(r: Reader): Promise<FakeRequest> {
-  return (r as unknown as { __fake: { of: (a: string) => FakeRequest[] } }).__fake.of('evaluator').at(-1)!
+  return (r as unknown as { __fake: { of: (a: string) => FakeRequest[] } }).__fake.of('evaluator').filter(isReview).at(-1)!
 }
 
 test('a finding or an edit whose quote is not found is dropped, not the whole review; the reviewer never sees earlier kept scenes', async (t) => {
   const { r, fake } = await withBook(t, {
     reply: (q) => {
-      if (agentOf(q) !== 'evaluator') return undefined
+      if (!isReview(q)) return undefined
       const take = text(q).match(/<drafts[^>]*>\n([\s\S]*?)\n<\/drafts>/)![1].split(/\s+/).slice(0, 3).join(' ')
       const author = text(q).match(/<reference[^>]*>\n([\s\S]*?)\n<\/reference>/)![1].split(/\s+/).slice(0, 3).join(' ')
       return JSON.stringify({
@@ -333,6 +337,19 @@ test('a finding or an edit whose quote is not found is dropped, not the whole re
     assert.deepEqual(commit!.edits.map((e) => e.name), ['real-one'])
     assert.equal(commit!.findings.length, 1)
   }
-  assert.equal(fake.of('evaluator').length, 1)
-  assert.ok(!text(fake.of('evaluator')[0]).includes('kept scene'))
+  assert.equal(reviews(fake).length, 1)
+  assert.ok(!text(reviews(fake)[0]).includes('kept scene'))
+})
+
+function isReview(q: FakeRequest): boolean {
+  return agentOf(q) === 'evaluator' && text(q).includes('<drafts')
+}
+function reviews(fake: { of: (a: string) => FakeRequest[] }): FakeRequest[] {
+  return fake.of('evaluator').filter(isReview)
+}
+
+test('a rule that restates one in force is sent back: change that rule by its name instead', () => {
+  const inForce = [{ name: 'jab-carries-the-feeling', text: 'In an emotional exchange, let the feeling come out through a short jab, a deflection, or a plain action, and do not follow it with a sentence that explains what the character felt.' }]
+  assert.equal(restates('In an emotional or confrontational exchange, let the reply be a short jab, tease, or flat refusal, then move straight to a plain physical beat. Do not add a sentence that explains what the character thought or felt.', inForce), 'jab-carries-the-feeling')
+  assert.equal(restates('Use at most one simile in a passage, kept to a few words inside an otherwise literal sentence.', inForce), undefined)
 })

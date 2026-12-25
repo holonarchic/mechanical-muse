@@ -164,11 +164,11 @@ A style can only be judged on long text, so training happens while a work is wri
 
 **The reviewer leads toward the author.** Its order is fixed:
 
-1. For the scene's kinds of moment, say what the author does, quoting the author's passages.
-2. Then where the take departs from that, quoting the take.
+1. In a call of its own, with only the author's passages of the scene's kinds of moment, describe what the author does in every part of the prose, quoting the passages. It does not see the take, so the description is not shaped by the take's faults.
+2. Then, with the take, go through the description and say where the take departs from it, quoting the take.
 3. Then the edits. Each says what to do, carries a before/after example (before copied from the take), and names the author passage it comes from.
 
-Code checks the form, never the style: quotes must be found word for word; a rule that only prohibits ("Do not…", "Never…") is sent back; an edit with no example or no author passage is sent back; copied wording is refused. With the user's comments, the comments say what is wrong, and the reviewer still writes the fix as what to do.
+Code checks the form, never the style: quotes must be found word for word; a rule that only prohibits ("Do not…", "Never…") is sent back; an edit with no example or no author passage is sent back; a rule that restates one in force (most of its content words recur) is sent back, to change that rule by name instead; copied wording is refused. A finding or edit whose quote isn't found is dropped, not the whole review. With the user's comments, the comments say what is wrong, and the reviewer still writes the fix as what to do.
 
 **Commits.** Edits take effect when Optimize runs. Each commit is logged with what it replaced (`log/optimize.json`), and any commit can be reverted. A revert stops, and says why, if a later commit or a hand edit has changed the same rule since.
 

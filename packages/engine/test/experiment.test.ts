@@ -17,7 +17,7 @@ test('the GOAL test runs unattended: frozen profiles, an empty work, Optimize on
   assert.deepEqual(r1.scenes, ['ch01/s01', 'ch01/s02'])
   // Optimize on every scene: a review, a second take, and the comparer in both orders; a take that does not win both is reverted.
   assert.match(r1.optimize, /^optimize auto: 2 commit\(s\), 2 kept$/)
-  assert.equal(fake.of('evaluator').length, 2)
+  assert.equal(fake.of('evaluator').length, 4) // per scene: describe the author, then review
   assert.equal(fake.of('comparer').length, 4)
   assert.ok(fake.of('evaluator').every((q) => !text(q).includes('rain came down on the old harbor')))
   assert.ok(r1.words > 0 && r1.longestSharedRun.words < 9)

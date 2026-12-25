@@ -23,7 +23,7 @@ import { type Library, type Reference, fullText, referencePassages, spread, trai
 import { type MomentIndex, briefMoments, ensureMoments, momentPassages, pickExemplars } from './moments.ts'
 import type { Input } from './packet.ts'
 import type { ContextSet } from './profiles.ts'
-import { type Comment, type Commit, applyCommit, review, renderHistory, revertCommit } from './optimize.ts'
+import { type Comment, type Commit, applyCommit, describeAuthor, review, renderHistory, revertCommit } from './optimize.ts'
 import { describeEdit } from './profiles.ts'
 import { AnswerError, ask, extractJson, type Host, nonEmpty, run } from './run.ts'
 import { type Contradiction, type FactSource, briefPath, keeperTools, loreList, plannerTools } from './tools.ts'
@@ -536,6 +536,7 @@ export class Reader {
     if (!passages.length && !comments.length) throw new Error('This work has no reference to measure against: comment on the take to say what is wrong')
     const commits = this.commits()
     const mode = o.mode ?? 'optimize'
+    const description = passages.length ? await describeAuthor(this.host, { ctx, label: `${scene} · describe the author`, logDir: this.logDir, passages }) : []
     const { findings, edits } = await review(this.host, {
       ctx,
       ref: this.ref,
@@ -545,6 +546,7 @@ export class Reader {
       take: reviewed.text,
       brief,
       passages,
+      description,
       comments,
       history: renderHistory(commits),
       max: ctx.settings.inference.optimizeEdits,
@@ -552,7 +554,7 @@ export class Reader {
     })
     const id = `o${String(commits.length + 1).padStart(3, '0')}`
     const { prior, after } = applyCommit(this.lib, this.ref, edits, `optimize ${id} (${scene}): ${edits.map(describeEdit).join('; ')}`)
-    const commit: Commit = { id, scene, reviewed: reviewed.n, mode, comments, findings, edits, prior, after, ...(o.revertOf ? { revertOf: o.revertOf } : {}), at: new Date().toISOString() }
+    const commit: Commit = { id, scene, reviewed: reviewed.n, mode, comments, ...(description.length ? { description } : {}), findings, edits, prior, after, ...(o.revertOf ? { revertOf: o.revertOf } : {}), at: new Date().toISOString() }
     this.#saveCommits([...commits, commit])
     this.host.log(`  ${id}: ${edits.map(describeEdit).join('; ')}`)
     return commit
