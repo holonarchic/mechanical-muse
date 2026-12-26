@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { listenSafe } from './ports.ts'
 
 /** A local stand-in for DeepSeek's API. Records every request and answers each agent with a canned reply. */
 export interface FakeRequest {
@@ -89,17 +90,22 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
         const scenes = [...t.matchAll(/(near|far): (\d+)/g)].flatMap(([, v, n]) => Array.from({ length: Number(n) }, (_, i) => ({ variation: v, prompt: `A ${v} scene number ${i + 1}: two strangers wait out a storm in a ${v}-off station and argue about a lost umbrella.` })))
         return JSON.stringify({ scenes })
       }
-      case 'evaluator':
-        return JSON.stringify({ question: null, faults: [{ what: 'Every line of dialogue gets a tag', scenes: ['p01'], quote: 'said Rin' }], edits: [{ op: 'set', name: 'dialogue-tags', text: 'Let most lines of dialogue stand without a tag when the speaker is clear.', why: 'tags everywhere', note: 'Cut the tags.' }] })
+      case 'evaluator': {
+        // The reviewer: what the author does (quoted from a passage), where the take departs (quoted), one rule that says what to do.
+        const take = all.match(/<drafts[^>]*>\n([\s\S]*?)\n<\/drafts>/)?.[1] ?? ''
+        const author = all.match(/<reference[^>]*>\n([\s\S]*?)\n<\/reference>/)?.[1] ?? ''
+        const words = (x: string) => x.split(/\s+/).slice(0, 4).join(' ')
+        // Step 1, describing the author: only the passages, no take.
+        if (!all.includes('<drafts')) return JSON.stringify({ description: [{ what: 'lets lines stand untagged', quote: words(author) }] })
+        return JSON.stringify({
+          findings: [{ author: 'lets lines stand untagged', author_quote: words(author), take: 'tags every line', take_quote: words(take) }],
+          edits: [{ op: 'set', name: 'dialogue-tags', text: 'Let most lines of dialogue stand without a tag when the speaker is clear.', examples: [{ before: words(take), after: 'Rin, from the doorway: "Bless you."' }], from_author: words(author), why: 'tags everywhere' }],
+        })
+      }
       case 'comparer': {
         const a = all.match(/<version-a[^>]*>([\s\S]*?)<\/version-a>/)?.[1] ?? ''
         const b = all.match(/<version-b[^>]*>([\s\S]*?)<\/version-b>/)?.[1] ?? ''
         const n = (s: string) => (s.match(/Written with: ([^.]*)/)?.[1].split(',').length ?? 0)
-        // The discriminator: the author's passage is the one that is not a draft; the more rules a draft was written with, the less sure.
-        if (t.includes('"author"')) {
-          const draft = /Draft \d+/.test(a) ? 'A' : 'B'
-          return JSON.stringify({ author: draft === 'A' ? 'B' : 'A', sure: Math.max(1, 5 - 2 * n(draft === 'A' ? a : b)), tell: 'too tidy' })
-        }
         return JSON.stringify({ closer: n(b) > n(a) ? 'B' : 'A' })
       }
       case 'planner': {
@@ -150,7 +156,7 @@ export async function fakeDeepSeek(o: FakeOptions = {}) {
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ choices: [{ index: 0, message, finish_reason }], usage }))
     })
   })
-  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+  await listenSafe(server)
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     requests,

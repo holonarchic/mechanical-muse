@@ -8,17 +8,17 @@ import { type ContextSet, type Edit, type Profile, applyEdits, parseProfile, res
 export interface Reference {
   name: string
   kind: 'text' | 'guideline'
-  /** Left out of training: a benchmark, for example. The curator may still read them when it starts a work. */
+  /** Held back from the writer, reviewer and comparer: a benchmark, for example. The curator may still read them when it starts a work. */
   exclude: number[]
   chapters: { number: number; text: string }[]
 }
 
-/** Text of the chapters training may use. */
+/** Text of the chapters that are not held back. */
 export const trainingText = (r: Reference) => r.chapters.filter((c) => !r.exclude.includes(c.number)).map((c) => c.text).join('\n\n')
 /** Every chapter, for copy checks and for the curator starting a work. */
 export const fullText = (r: Reference) => r.chapters.map((c) => c.text).join('\n\n')
 
-/** Passages from across the training chapters, about `words` long each. A guideline is one passage. */
+/** Passages from across the chapters not held back, about `words` long each. A guideline is one passage. */
 export function referencePassages(r: Reference, words = 350): string[] {
   if (r.kind === 'guideline') return [fullText(r)]
   return r.chapters.filter((c) => !r.exclude.includes(c.number)).flatMap((c) => splitPassages(c.text, words))
@@ -45,7 +45,7 @@ const WORK_REF = /^works\/([a-z0-9][a-z0-9-]*)$/
 
 /**
  * The folder holding profiles, references and works (SPEC §3):
- *   profiles/<name>/profile.yml, history.jsonl, training/
+ *   profiles/<name>/profile.yml, history.jsonl
  *   references/<name>/meta.yml, chapters/ or guideline.md
  *   works/<name>/profile/, outline/, manuscript/, state/, takes/, log/
  *   archive/
@@ -93,7 +93,7 @@ export class Library {
     return p
   }
 
-  /** The profile and all it inherits, optionally with edits laid over it (a training candidate). */
+  /** The profile and all it inherits, optionally with edits laid over it (a candidate). */
   resolve(ref: string, overlay: Edit[] = []): ContextSet {
     if (!overlay.length) return resolveProfile(ref, (n) => this.loadProfile(n))
     const edited = applyEdits(this.loadProfile(ref), overlay)

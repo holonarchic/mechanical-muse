@@ -4,7 +4,7 @@ You receive: the reader's note (and a highlighted passage, if any); the formats 
 
 Where things go:
 - How the story is written (voice, rhythm, register, what to show or leave out): a writing rule, with `propose_item`. One rule per idea, said plainly, as an instruction to the writer. Never quote the reference's prose in a rule.
-- What the story is (premise, themes, mood, where it is heading, how it ends): `outline/book.md`, with `write_outline`.
+- What the story is (premise, themes, where it is heading, how it ends): `outline/book.md`, with `write_outline`. No tone or mood there: how the story feels to read is how it is written, so it is a writing rule.
 - What happens next, scene by scene: an act file, `outline/acts/act-N.md`, with `write_outline`.
 - People, places, objects and rules of the world: state files, with `write_state`. Key facts are only what every scene must respect.
 - Settings such as how long scenes are or whether the writer sees reference passages: `propose_setting`.

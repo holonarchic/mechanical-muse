@@ -1,8 +1,8 @@
-# alignment: {"id":"containers","status":"current","drawn_at":"630a0867747b9a4a16b7e16209cbbaaa6f0e969d","covers":["packages/**","prompts/**"],"depicts":["deepseek"]}
+# alignment: {"id":"containers","status":"current","drawn_at":"2089068","covers":["packages/**","prompts/**"],"depicts":["deepseek"]}
 ...@_style
 direction: down
 
-title: "Containers and components — mechanical-muse\ndrawn at 630a086 · 2026-12-13" {class: title}
+title: "Containers and components — mechanical-muse\ndrawn at 2089068 · 2026-12-22" {class: title}
 
 you: You {class: actor}
 
@@ -14,10 +14,10 @@ pc: THIS COMPUTER {
 
   engine: ENGINE {
     class: boundary
-    trainer: "Trainer\ntraining.ts" {class: system}
+    optimize: "Optimize\noptimize.ts · the reviewer,\ncommits, reverts" {class: system}
     reader: "Reader\ninference.ts · tools.ts" {class: system}
     world: "World & style\nworld.ts · the curator,\nproposed changes, change log" {class: system}
-    experiment: "GOAL runner\nexperiment.ts · unattended runs,\nblind pairs" {class: system}
+    experiment: "GOAL runner\nexperiment.ts · unattended runs,\nbehaviour sheets" {class: system}
     library: "Library\nlibrary.ts · profiles.ts\nprofiles, references, works" {class: system}
     run: "Run pipeline\npacket → log → call\nrun · client · limits · budget" {class: system}
   }
@@ -33,10 +33,12 @@ you -> pc.ui: browser {class: sync}
 you -> pc.cli: terminal {class: sync}
 pc.ui -> pc.server: HTTP JSON {class: sync}
 pc.cli -> pc.server: muse serve starts {class: runs-on}
-pc.server -> pc.engine.trainer: calls {class: sync}
+pc.server -> pc.engine.reader: redo, revert {class: sync}
 pc.server -> pc.engine.reader: calls {class: sync}
 pc.server -> pc.engine.library: profile edits {class: sync}
-pc.engine.trainer -> pc.engine.run: calls {class: sync}
+pc.engine.reader -> pc.engine.optimize: optimize, reoptimize, auto {class: sync}
+pc.engine.optimize -> pc.engine.run: reviewer {class: sync}
+pc.engine.optimize -> pc.engine.library: commit / revert rule edits {class: sync}
 pc.engine.reader -> pc.engine.run: calls {class: sync}
 pc.engine.reader -> pc.core: uses {class: sync}
 pc.server -> pc.engine.world: notes, accept, undo {class: sync}

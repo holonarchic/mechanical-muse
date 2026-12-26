@@ -23,7 +23,9 @@ import { type Library, type Reference, fullText, referencePassages, spread, trai
 import { type MomentIndex, briefMoments, ensureMoments, momentPassages, pickExemplars } from './moments.ts'
 import type { Input } from './packet.ts'
 import type { ContextSet } from './profiles.ts'
-import { AnswerError, ask, type Host, nonEmpty, run } from './run.ts'
+import { type Comment, type Commit, applyCommit, describeAuthor, review, renderHistory, revertCommit } from './optimize.ts'
+import { describeEdit } from './profiles.ts'
+import { AnswerError, ask, extractJson, type Host, nonEmpty, run } from './run.ts'
 import { type Contradiction, type FactSource, briefPath, keeperTools, loreList, plannerTools } from './tools.ts'
 import { type WorldChange, World, curate } from './world.ts'
 
@@ -66,7 +68,7 @@ export function notesToSelf(prose: string): string[] {
   return prose
     .split('\n')
     .map((l) => l.trim())
-    .filter((l) => l && (/\b(TODO|FIXME)\b|\bnote to self\b|\bwriter'?s note\b|\bthat'?s a repeat\b/i.test(l) || /^\[[^\]]*\]$/.test(l) || (l.length < 60 && /(^|[.!?]\s+)(fix|rewrite|cut)( this| that)?\.?$/i.test(l))))
+    .filter((l) => l && ((!/["“”「」]/.test(l) && /\b(for|in|into|until) (the )?(next part|part (one|two|three|\d))\b/i.test(l)) || /\b(TODO|FIXME)\b|\bnote to self\b|\bwriter'?s note\b|\bthat'?s a repeat\b/i.test(l) || /^\[[^\]]*\]$/.test(l) || (l.length < 60 && /(^|[.!?]\s+)(fix|rewrite|cut)( this| that)?\.?$/i.test(l))))
 }
 
 /** Sentences of 7 words or more that appear word for word earlier in this take or in earlier scenes. */
@@ -157,7 +159,7 @@ export class Reader {
     return ctx.reference && this.lib.hasReference(ctx.reference) ? this.lib.reference(ctx.reference) : undefined
   }
 
-  /** The reference's training chapters, for agents after the curator to search for facts. */
+  /** The reference's chapters not held back, for agents after the curator to search for facts. */
   facts(ctx = this.context()): FactSource | undefined {
     const ref = this.reference(ctx)
     if (!ref || ref.kind === 'guideline' || !ctx.settings.referenceWorld) return undefined
@@ -343,8 +345,13 @@ export class Reader {
    * `exemplarWords` words. Without an index, passages spread across the book.
    */
   exemplars(ctx: ContextSet, brief: string, index: MomentIndex | undefined): Input[] {
+    return ctx.settings.referenceForWriter === 'passages' ? this.authorPassages(ctx, brief, index) : []
+  }
+
+  /** The author's passages of the brief's kinds of moment, whatever the writer may see: what Optimize and the comparer measure against. */
+  authorPassages(ctx: ContextSet, brief: string, index: MomentIndex | undefined): Input[] {
     const ref = this.reference(ctx)
-    if (ctx.settings.referenceForWriter !== 'passages' || !ref) return []
+    if (!ref) return []
     const turn = this.scenes().length
     if (!index || ref.kind === 'guideline') {
       const all = referencePassages(ref, ctx.settings.inference.passageWords)
@@ -357,7 +364,7 @@ export class Reader {
   #writerInputs(ctx: ContextSet, scene: string, brief: string, direction: string, index: MomentIndex | undefined): Input[] {
     return [
       ...this.exemplars(ctx, brief, index),
-      // The work as a whole, as the curator described it: the writer writes in its mood, not only to the brief.
+      // The work as a whole, as the curator described it: what the story is and where it is heading. How it is written lives in the rules.
       ...(this.story.readOr('outline/book.md').trim() ? [{ name: 'book', source: 'outline/book.md', text: this.story.read('outline/book.md') }] : []),
       ...this.lore(brief, direction),
       // Only the last lines before the scene, for continuity: the writer's own earlier prose in bulk pulls its voice toward itself.
@@ -469,9 +476,144 @@ export class Reader {
     return { scene, take: await this.write(scene, o) }
   }
 
-  /** Another take of the same scene, from the same brief. */
+  /** Another take of the same scene, from the same brief and the same rules: Redo, plain. */
   async retry(scene: string, o: { onText?: (piece: string) => void } = {}): Promise<Take> {
     return this.write(scene, o)
+  }
+
+  // ---- Redo: plain, Optimize, Reoptimize (SPEC §5, §8) -------------------------------
+
+  /** Every optimize commit of this work, oldest first. */
+  commits(): Commit[] {
+    return this.story.exists('log/optimize.json') ? (JSON.parse(this.story.read('log/optimize.json')) as Commit[]) : []
+  }
+
+  #saveCommits(commits: Commit[]): void {
+    this.story.write('log/optimize.json', JSON.stringify(commits, null, 2) + '\n')
+  }
+
+  /**
+   * Redo a scene. Plain: another take with the same rules. Optimize: the reviewer reads a take
+   * (the latest, unless one is named), with the reader's comments if any, and commits edits to
+   * the work's writing rules; the writer then writes a new take with them. Reoptimize: the
+   * scene's last commit still in force is reverted first, then Optimize runs on the take that
+   * commit reviewed.
+   */
+  async redo(scene: string, o: { mode?: 'plain' | 'optimize' | 'reoptimize'; comments?: Comment[]; take?: number; onText?: (piece: string) => void } = {}): Promise<{ take: Take; commit?: Commit }> {
+    const mode = o.mode ?? 'plain'
+    if (!this.story.readOr(briefPath(scene))) throw new Error(`${scene} has no brief yet`)
+    if (mode === 'plain') return { take: await this.write(scene, { onText: o.onText }) }
+    let reviewed = o.take
+    let revertOf: string | undefined
+    if (mode === 'reoptimize') {
+      const commits = this.commits()
+      const last = [...commits].reverse().find((c) => c.scene === scene && !c.reverted)
+      if (!last) throw new Error(`${scene} has no optimize commit in force to revert: use Optimize`)
+      revertCommit(this.lib, this.ref, commits, last.id, 'reoptimize', 'the reader asked to optimize again')
+      this.#saveCommits(commits)
+      reviewed ??= last.reviewed
+      revertOf = last.id
+    }
+    const commit = await this.optimize(scene, { take: reviewed, comments: o.comments ?? [], mode, revertOf })
+    const take = await this.write(scene, { onText: o.onText })
+    const commits = this.commits()
+    const saved = commits.find((c) => c.id === commit.id)!
+    saved.take = take.n
+    this.#saveCommits(commits)
+    return { take, commit: saved }
+  }
+
+  /** The reviewer reads one take and commits its edits to the work's writing rules. The story context is never touched. */
+  async optimize(scene: string, o: { take?: number; comments?: Comment[]; mode?: Commit['mode']; revertOf?: string } = {}): Promise<Commit> {
+    const takes = this.takes(scene)
+    const reviewed = o.take !== undefined ? takes.find((t) => t.n === o.take) : takes.at(-1)
+    if (!reviewed) throw new Error(`${scene} has no take${o.take !== undefined ? ` ${o.take}` : ''} to optimize from`)
+    const comments = (o.comments ?? []).map((c) => ({ quote: (c.quote ?? '').trim(), text: String(c.text ?? '').trim() })).filter((c) => c.text)
+    for (const c of comments) if (c.quote && findQuote(reviewed.text, c.quote).match === 'missing') throw new Error('The highlighted text is not in the take')
+    const ctx = this.context()
+    const brief = this.story.readOr(briefPath(scene))
+    const passages = this.authorPassages(ctx, brief, await this.moments(ctx))
+    if (!passages.length && !comments.length) throw new Error('This work has no reference to measure against: comment on the take to say what is wrong')
+    const commits = this.commits()
+    const mode = o.mode ?? 'optimize'
+    const description = passages.length ? await describeAuthor(this.host, { ctx, label: `${scene} · describe the author`, logDir: this.logDir, passages }) : []
+    const { findings, edits } = await review(this.host, {
+      ctx,
+      ref: this.ref,
+      scene,
+      label: `${scene} · ${mode} take ${reviewed.n}`,
+      logDir: this.logDir,
+      take: reviewed.text,
+      brief,
+      passages,
+      description,
+      comments,
+      history: renderHistory(commits),
+      max: ctx.settings.inference.optimizeEdits,
+      check: (e) => this.lib.checkCopying(this.lib.resolve(this.ref, e)),
+    })
+    const id = `o${String(commits.length + 1).padStart(3, '0')}`
+    const { prior, after } = applyCommit(this.lib, this.ref, edits, `optimize ${id} (${scene}): ${edits.map(describeEdit).join('; ')}`)
+    const commit: Commit = { id, scene, reviewed: reviewed.n, mode, comments, ...(description.length ? { description } : {}), findings, edits, prior, after, ...(o.revertOf ? { revertOf: o.revertOf } : {}), at: new Date().toISOString() }
+    this.#saveCommits([...commits, commit])
+    this.host.log(`  ${id}: ${edits.map(describeEdit).join('; ')}`)
+    return commit
+  }
+
+  /** The reader takes a commit back out by hand. */
+  revert(id: string): Commit {
+    const commits = this.commits()
+    const c = revertCommit(this.lib, this.ref, commits, id, 'user')
+    this.#saveCommits(commits)
+    return c
+  }
+
+  /**
+   * Unattended Optimize: one optimize redo, then the comparer reads both takes against the
+   * author's passages, in both orders, and says which is closer and why. The commit is reverted
+   * and the first take stays only if the first take wins both orders. A split (each order picks
+   * a different take) means the comparer cannot tell them apart: the new take and its commit stay
+   * (post-mortem 2026-12-22-stage-d-run-2).
+   */
+  async #autoOptimize(scene: string, take: Take): Promise<Take> {
+    let res: { take: Take; commit?: Commit }
+    try {
+      res = await this.redo(scene, { mode: 'optimize', take: take.n })
+    } catch (e) {
+      if (!(e instanceof AnswerError)) throw e
+      this.#flag(scene, `Optimize found nothing it could use: ${e.message}`)
+      return take
+    }
+    const ctx = this.context()
+    const passages = this.authorPassages(ctx, this.story.readOr(briefPath(scene)), await this.moments(ctx))
+    const vote = (a: string, b: string, which: string) =>
+      ask(
+        this.host,
+        {
+          agent: 'comparer',
+          label: `${scene} · optimize · ${which}`,
+          task: 'Which version is closer to how the author writes? Return only JSON: {"why": "two or three sentences, with a short quote from each version", "closer": "A" or "B"}',
+          settings: ctx.settings,
+          inputs: [...passages, { name: 'version-a', source: 'version A', text: a }, { name: 'version-b', source: 'version B', text: b }],
+        },
+        { logDir: this.logDir },
+        (r) => {
+          const v = extractJson(r.text) as { closer?: unknown; why?: unknown } | undefined
+          if (v?.closer !== 'A' && v?.closer !== 'B') throw new AnswerError('the answer must be the JSON object with "closer" set to "A" or "B"')
+          return { closer: v.closer, why: typeof v.why === 'string' ? v.why : '' }
+        },
+      )
+    const first = await vote(take.text, res.take.text, 'first order')
+    const second = await vote(res.take.text, take.text, 'second order')
+    const loses = first.closer === 'A' && second.closer === 'B'
+    const tie = first.closer === second.closer
+    const commits = this.commits()
+    const c = commits.find((x) => x.id === res.commit!.id)!
+    c.verdict = { kept: loses ? 'original' : 'optimized', ...(tie ? { tie: true } : {}), why: [first.why, second.why] }
+    if (loses) revertCommit(this.lib, this.ref, commits, c.id, 'auto', 'the comparer preferred the original take in both orders')
+    this.#saveCommits(commits)
+    this.host.log(`  ${scene}: ${c.id} ${loses ? 'reverted: the comparer preferred the original take in both orders' : tie ? 'kept: a tie (the comparer chose a different take in each order)' : 'kept: the comparer preferred the new take in both orders'}`)
+    return loses ? take : res.take
   }
 
   /** Keep a take: it joins the manuscript; the record keeper follows in the background. */
@@ -685,7 +827,8 @@ export class Reader {
         chapter ??= ch
         if (ch !== chapter) break
       }
-      const { scene, take } = await this.continue({ direction: i === 0 ? o.direction : '', newChapter: i === 0 && o.newChapter })
+      const { scene, take: first } = await this.continue({ direction: i === 0 ? o.direction : '', newChapter: i === 0 && o.newChapter })
+      const take = this.context().settings.inference.optimize === 'auto' ? await this.#autoOptimize(scene, first) : first
       // Unattended, a take that contradicts the story so far goes back to the writer once.
       this.keep(scene, take.n, undefined, { hold: true })
       await this.background

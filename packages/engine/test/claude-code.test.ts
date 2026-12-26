@@ -83,7 +83,7 @@ test('with cli:haiku, the whole GOAL run goes through Claude Code, with no key a
   const factory = hostFactory(lib.root, { model: 'cli:haiku', claudeCommand: FAKE, retryDelayMs: 1 })
   lib.addReference('book', BOOK, { kind: 'text', exclude: [1] })
   lib.createProfile('style', { reference: 'book' })
-  const x: Experiment = { name: 'harbor', reference: 'book', premise: 'Mara cannot count.', benchmark: 1, profile: 'style', scenes: 2, training: { rounds: 0, budget: 0 } }
+  const x: Experiment = { name: 'harbor', reference: 'book', premise: 'Mara cannot count.', benchmark: 1, profile: 'style', scenes: 2 }
   const r = await runExperiment(lib, factory, x, 1, () => {})
   assert.deepEqual(r.scenes, ['ch01/s01', 'ch01/s02'])
   assert.equal(r.model, 'cli:haiku')

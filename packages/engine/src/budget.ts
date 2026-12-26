@@ -39,7 +39,7 @@ export class BudgetError extends Error {
 }
 
 /**
- * One overall spending budget (SPEC §9). Every paid call, in training, inference or
+ * One overall spending budget (SPEC §9). Every paid call, in writing, optimizing or
  * tests, checks it first and is charged to it after. Kept in the workspace's budget.json.
  */
 export class Budget {

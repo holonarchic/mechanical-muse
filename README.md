@@ -1,10 +1,10 @@
 # Mechanical Muse
 
-A standalone engine for writing long fiction with language models: like SillyTavern, but built around a manuscript instead of a chat. You shape a style once (training), reuse it across works, then read and grow a story in a web-novel reader (inference).
+A standalone engine for writing long fiction with language models: like SillyTavern, but built around a manuscript instead of a chat. You read and grow a story in a web-novel reader. When a take doesn't sound like the author, Redo it with Optimize: a reviewer reads the author and the take, changes the work's writing rules, and the writer tries again. Styles are reused across works through profiles.
 
 | Read | For |
 |---|---|
-| [SPEC.md](SPEC.md) | What it is and why it is built this way (v1.1, minimal) |
+| [SPEC.md](SPEC.md) | What it is and why it is built this way (v1.2, minimal) |
 | [GOAL.md](GOAL.md) | The test it must pass |
 | [CLAUDE.md](CLAUDE.md) | Standing rules for anyone (or any Claude) working here |
 | [docs/archive/requirements.xlsx](docs/archive/requirements.xlsx) | Past test results (they describe v0.2) |
@@ -25,9 +25,9 @@ Test records: the first six tests are in [docs/RESULTS-2026-12-13.md](docs/RESUL
 | 1. The cut | Done |
 | 2. Proof on DeepSeek | Done: tool calls work with thinking on (2026-12-13) |
 | 3. World & style | Built: the curator and its tools, diffs accepted per file, `[user]` facts, the change log and undo, starting a work from notes or a reference |
-| 4. Optimize on demand | Built: on a profile or a work, *untested* items first, the budget cap and stop rule, reading goes on |
+| 4. Optimize | Rebuilt 2026-12-22: training happens in the reader. Redo has three options (plain, Optimize, Reoptimize); every Optimize is a commit that can be reverted; Write a chapter can optimize each scene unattended (`optimize: auto`). Boxed training rounds are gone |
 | 5. Long story | Built: chapters break where the outline says, the next act through the curator, a 100-scene run on the fake API |
-| GOAL.md test | Built: the unattended runner (`muse experiment`) and a behaviour sheet per run. The verdict is two blind reads (GOAL.md) |
+| GOAL.md test | Built: the unattended runner (`muse experiment`) and a behaviour sheet per run. The verdict is the user's read (or a stand-in's) plus two blind reads (GOAL.md) |
 
 ## Quick start
 
@@ -52,18 +52,25 @@ The engine's model is DeepSeek Flash (`DEEPSEEK_API_KEY` in `.env`). For develop
 
 ```sh
 M="npm run muse --"
-$M reference add bunny-vol1 "test_texts/<the book>.txt" --exclude=1   # chapter 1 is the benchmark: never used in training
+$M reference add bunny-vol1 "test_texts/<the book>.txt" --exclude=1   # chapter 1 is the benchmark: held back from every agent but the curator
 $M profile new light-novel
 $M profile new bunny-style --parents=light-novel --reference=bunny-vol1
-$M train prompts bunny-style --spend                     # the scene-setter writes practice prompts
-$M serve --spend                                         # then train on the Training page
 $M work new kaede --parents=bunny-style
 $M start kaede --note="<premise>" --from-reference --spend   # the curator proposes the outline and starting state
 $M accept kaede c0001                                    # nothing changes until you accept
-$M chapter kaede --spend                                 # the outline's first chapter, unattended
+$M continue kaede --spend                                # the next scene, as a take
+$M redo kaede ch01/s01 --optimize --quote="<text>" --comment="<what is wrong>" --spend
+$M commits kaede                                         # every optimize commit; `muse revert kaede o001` backs one out
+$M chapter kaede --spend                                 # the outline's next chapter, unattended
 ```
 
-On the Training page: start a round, highlight text in the drafts, and comment. The evaluator turns your comments into one to three edits. You approve them, the writer redoes the scenes, and you pick the better version of each without knowing which is new. The edits stay only if you prefer the new versions.
+In the app's reader, each take has a Redo menu:
+
+- **Redo** writes another take with the same rules.
+- **Optimize** sends the take to the reviewer, with any passages you highlighted and commented on. The reviewer first says what the author does in this kind of moment, quoting the author, then where the take departs from it, then commits one to three rule edits to the work's own profile. Each edit says what to do, with a before/after example from the take. The writer then redoes the take with the new rules.
+- **Reoptimize** reverts the scene's last optimize commit, then optimizes again. The reviewer sees the reverted commit as tried and rejected.
+
+Every commit is listed under the take and can be reverted. With `inference.optimize: auto`, Write a chapter optimizes each scene once and reverts the commit only if the comparer prefers the original take in both orders; a split is logged as a tie and the new take stays.
 
 ## Where things go
 
@@ -73,13 +80,12 @@ workspace/                         yours; not in git
   profiles/<name>/
     profile.yml                    parents, reference, settings, items (only what differs from the parents)
     history.jsonl                  every edit, for undo
-    training/                      prompts, rounds and every draft, packets/
   references/<name>/               meta.yml, chapters/NN.md
   works/<name>/
     profile/                       the work's own profile (ref: works/<name>)
     outline/ manuscript/ state/    the story
     takes/<scene>/                 every take, and the scene's brief
-    log/                           packets/, flags.json, changes/ (proposed), changes.jsonl (accepted, for undo)
+    log/                           packets/, flags.json, optimize.json (commits), changes/ (proposed), changes.jsonl (accepted, for undo)
   archive/
 ```
 
@@ -113,8 +119,8 @@ packages/engine/src/
   anthropic.ts           the Claude stand-in through the API (Anthropic SDK)
   claude-code.ts         the Claude stand-in through Claude Code (cli:<model>); app.ts routes by model name
   limits.ts budget.ts    per-run hard limits; the one overall budget
-  training.ts            rounds (steered, automatic, removal), the stop rule
-  inference.ts tools.ts  the reader: Continue, Keep, Revise, state, chapters from the outline; the record keeper's flags
+  optimize.ts            Optimize: the reviewer's order, its checks on form, commits and reverts
+  inference.ts tools.ts  the reader: Continue, Redo (plain, Optimize, Reoptimize), Keep, Revise, auto Optimize in Write a chapter, state, chapters from the outline; the record keeper's flags
   world.ts               World & style: the curator and its tools, proposed changes, [user] facts, the change log
   moments.ts             kinds of moment: the reference's passages indexed by what they do
   experiment.ts          the GOAL.md test: unattended runs

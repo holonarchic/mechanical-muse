@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Reader, notesToSelf, personMismatch, repeatedLines, repeatedSentences } from '../src/inference.ts'
+import { onlyProhibits, restates } from '../src/optimize.ts'
 import { PROSE, agentOf, type FakeRequest } from './fake-deepseek.ts'
 import { BOOK, withFake } from './helpers.ts'
 
@@ -13,6 +14,7 @@ async function reader(t: Parameters<typeof withFake>[0], o: Parameters<typeof wi
   env.lib.editProfile('style', [{ op: 'set', name: 'tags', item: { text: 'Fewer tags.', for: ['writer'], nearTask: false, required: false, priority: 0, examples: [] } }], 'add')
   env.lib.createWork('tale', { parents: ['style'] })
   const r = new Reader(env.lib, 'tale', env.host('works/tale'))
+  Object.assign(r, { __fake: env.fake })
   r.story.write('state/characters/mara-velez.md', MARA)
   r.story.write('state/key-facts.md', '- The harbor floods every spring.\n')
   return { ...env, r }
@@ -176,4 +178,178 @@ test('the writer sees the work as a whole, as the curator described it', async (
   r.story.write('outline/book.md', '# A harbor story\n\nWry and quick, with a cold edge.\n')
   await r.continue()
   assert.match(text(fake.of('writer')[0]), /Wry and quick, with a cold edge/)
+})
+
+async function withBook(t: Parameters<typeof withFake>[0], o: Parameters<typeof withFake>[1] = {}) {
+  const env = await reader(t, o)
+  env.lib.addReference('book', BOOK, { kind: 'text', exclude: [1] })
+  env.lib.updateProfile('style', { reference: 'book' }, 'reference')
+  return env
+}
+
+test('Optimize: the reviewer reads the author first, then the take, and commits a rule that says what to do; the new take is written with it', async (t) => {
+  const { r, fake, lib } = await withBook(t)
+  const { scene } = await r.continue()
+  const { take, commit } = await r.redo(scene, { mode: 'optimize', comments: [{ quote: 'Haruki sneezed', text: 'Too plain.' }] })
+  assert.equal(take.n, 2)
+  assert.equal(commit!.id, 'o001')
+  assert.equal(commit!.reviewed, 1)
+  assert.equal(commit!.take, 2)
+  assert.ok(commit!.findings[0].authorQuote)
+  const [describe] = fake.of('evaluator')
+  assert.ok(!text(describe).includes('<drafts') && text(describe).includes('<reference'), 'the author is described before the take is read')
+  const review = text(reviews(fake)[0])
+  assert.match(review, /<description[^>]*>\n- lets lines stand untagged/)
+  assert.ok(commit!.description?.length)
+  assert.match(review, /<reference source="book passage/) // the author's passages, though the writer may not see them
+  assert.match(review, /<brief[^>]*>\n# Brief: ch01\/s01/)
+  assert.match(review, /<comments[^>]*>\n- "Haruki sneezed": Too plain\./)
+  assert.match(review, /The description says what the author does, read from the passages before anyone looked at this take/)
+  assert.ok(!review.includes('rain came down on the old harbor'), 'the held-back chapter never reaches the reviewer')
+  // The commit is in the work's own rules, with undo history; the story context is untouched.
+  assert.ok(lib.resolve('works/tale').items.some((i) => i.name === 'dialogue-tags' && i.from === 'works/tale' && i.examples.length === 1))
+  assert.match(lib.history('works/tale').at(-1)!.what, /^optimize o001 \(ch01\/s01\): set dialogue-tags/)
+  assert.match(text(fake.of('writer').at(-1)!), /name="dialogue-tags"/)
+  assert.ok(fake.of('writer').every((q) => !text(q).includes('<reference')))
+  await assert.rejects(r.redo(scene, { mode: 'optimize', comments: [{ quote: 'not in it', text: 'x' }] }), /not in the take/)
+})
+
+test('Optimize without a reference needs the reader to say what is wrong', async (t) => {
+  const { r } = await reader(t)
+  const { scene } = await r.continue()
+  await assert.rejects(r.redo(scene, { mode: 'optimize' }), /comment on the take/)
+  const { commit } = await r.redo(scene, { mode: 'optimize', comments: [{ quote: '', text: 'Fewer tags.' }] })
+  assert.equal(commit!.edits[0].name, 'dialogue-tags')
+})
+
+test('a rule that only forbids, or that has no example from the take, is sent back to the reviewer', async (t) => {
+  let n = 0
+  const { r, fake } = await withBook(t, {
+    reply: (q) => {
+      if (!isReview(q) || n++ > 1) return undefined
+      const take = text(q).match(/<drafts[^>]*>\n([\s\S]*?)\n<\/drafts>/)![1].split(/\s+/).slice(0, 3).join(' ')
+      const author = text(q).match(/<reference[^>]*>\n([\s\S]*?)\n<\/reference>/)![1].split(/\s+/).slice(0, 3).join(' ')
+      const finding = { author: 'x', author_quote: author, take: 'y', take_quote: take }
+      if (n === 1) return JSON.stringify({ findings: [finding], edits: [{ op: 'set', name: 'no-tags', text: 'Do not tag dialogue. Never explain.', examples: [{ before: take, after: 'z' }], from_author: author }] })
+      return JSON.stringify({ findings: [finding], edits: [{ op: 'set', name: 'no-tags', text: 'Let lines stand on their own.', examples: [], from_author: author }] })
+    },
+  })
+  const { scene } = await r.continue()
+  await r.redo(scene, { mode: 'optimize' })
+  const asks = reviews(fake)
+  assert.equal(asks.length, 3)
+  assert.match(text(asks[1]), /"no-tags" only says what not to do\. Say what the writer should do instead/)
+  assert.match(text(asks[2]), /"no-tags" needs an example/)
+})
+
+test('rules that only forbid are told apart from rules that say what to do', () => {
+  assert.equal(onlyProhibits('Do not add a closing image. Never summarise.'), true)
+  assert.equal(onlyProhibits("Don't explain the joke."), true)
+  assert.equal(onlyProhibits('End on the last line of dialogue. Do not add a closing image.'), false)
+  assert.equal(onlyProhibits('Let the narrator comment on what he sees, briefly and dryly.'), false)
+})
+
+test('Reoptimize reverts the scene\'s last commit, then optimizes again from the take it reviewed; revert refuses to undo later work', async (t) => {
+  const { r, lib } = await withBook(t)
+  const { scene } = await r.continue()
+  await r.redo(scene, { mode: 'optimize' })
+  const again = await r.redo(scene, { mode: 'reoptimize' })
+  assert.equal(again.commit!.revertOf, 'o001')
+  assert.equal(again.commit!.reviewed, 1)
+  assert.deepEqual(r.commits().map((c) => [c.id, c.reverted?.by ?? null]), [['o001', 'reoptimize'], ['o002', null]])
+  assert.match(text(await lastEvaluator(r)), /o001 \(ch01\/s01\): set dialogue-tags[^\n]* → reverted \(reoptimize/)
+  // o002 is in force; a hand edit to its rule blocks its revert; undoing the hand edit lets it through.
+  lib.editProfile('works/tale', [{ op: 'set', name: 'dialogue-tags', item: { text: 'Mine.', for: ['writer'], nearTask: false, required: false, priority: 0, examples: [] } }], 'by hand')
+  assert.throws(() => r.revert('o002'), /changed by hand since/)
+  lib.undo('works/tale')
+  const c = r.revert('o002')
+  assert.equal(c.reverted!.by, 'user')
+  assert.ok(!lib.resolve('works/tale').items.some((i) => i.name === 'dialogue-tags'))
+  await assert.rejects(r.redo(scene, { mode: 'reoptimize' }), /no optimize commit in force/)
+})
+
+test('a commit cannot be reverted alone when a later commit changed the same rule', async (t) => {
+  const { r } = await withBook(t)
+  for (let i = 0; i < 2; i++) {
+    const { scene, take } = await r.continue()
+    await r.redo(scene, { mode: 'optimize' })
+    r.keep(scene, take.n)
+    await r.background
+  }
+  assert.throws(() => r.revert('o001'), /o002 changed the same rule since/)
+  r.revert('o002')
+  r.revert('o001')
+})
+
+test('write a chapter with Optimize auto: the comparer reads both takes in both orders; the commit is reverted only when the original wins both', async (t) => {
+  // The comparer prefers version A first, then B: the original wins both orders.
+  let votes = 0
+  const { r, fake, lib } = await withBook(t, { reply: (q) => (agentOf(q) === 'comparer' ? JSON.stringify({ why: 'drier', closer: votes++ % 2 ? 'B' : 'A' }) : undefined) })
+  lib.updateProfile('works/tale', { settings: { inference: { optimize: 'auto' } } }, 'auto')
+  const done = await r.writeChapter({ scenes: 1 })
+  assert.deepEqual(done, ['ch01/s01'])
+  assert.equal(votes, 2)
+  assert.match(text(fake.of('comparer')[0]), /<reference source="book passage/)
+  const [c] = r.commits()
+  assert.deepEqual([c.verdict?.kept, c.verdict?.tie, c.reverted?.by], ['original', undefined, 'auto'])
+  assert.equal(r.story.sceneText('ch01/s01'), r.takes('ch01/s01')[0].text)
+  assert.ok(!lib.resolve('works/tale').items.some((i) => i.name === 'dialogue-tags'))
+})
+
+test('Optimize auto: a split vote is a tie, and the new take and its commit stay', async (t) => {
+  // The comparer always prefers version A: a different take in each order.
+  const { r, lib } = await withBook(t, { reply: (q) => (agentOf(q) === 'comparer' ? JSON.stringify({ why: 'A is drier.', closer: 'A' }) : undefined) })
+  lib.updateProfile('works/tale', { settings: { inference: { optimize: 'auto' } } }, 'auto')
+  await r.writeChapter({ scenes: 1 })
+  const [c] = r.commits()
+  assert.deepEqual([c.verdict?.kept, c.verdict?.tie, c.reverted], ['optimized', true, undefined])
+  assert.equal(r.story.sceneText('ch01/s01'), r.takes('ch01/s01')[1].text)
+  assert.ok(lib.resolve('works/tale').items.some((i) => i.name === 'dialogue-tags'))
+})
+
+test('a note about the scene\'s parts, outside dialogue, is a note to self', () => {
+  assert.deepEqual(notesToSelf('Hmm, I keep the rest for part two.\n"Save it for part two," she said.\nShe left.'), ['Hmm, I keep the rest for part two.'])
+})
+
+async function lastEvaluator(r: Reader): Promise<FakeRequest> {
+  return (r as unknown as { __fake: { of: (a: string) => FakeRequest[] } }).__fake.of('evaluator').filter(isReview).at(-1)!
+}
+
+test('a finding or an edit whose quote is not found is dropped, not the whole review; the reviewer never sees earlier kept scenes', async (t) => {
+  const { r, fake } = await withBook(t, {
+    reply: (q) => {
+      if (!isReview(q)) return undefined
+      const take = text(q).match(/<drafts[^>]*>\n([\s\S]*?)\n<\/drafts>/)![1].split(/\s+/).slice(0, 3).join(' ')
+      const author = text(q).match(/<reference[^>]*>\n([\s\S]*?)\n<\/reference>/)![1].split(/\s+/).slice(0, 3).join(' ')
+      return JSON.stringify({
+        findings: [{ author: 'x', author_quote: 'words the author never wrote', take: 'y', take_quote: take }, { author: 'x', author_quote: author, take: 'y', take_quote: take }],
+        edits: [
+          { op: 'set', name: 'made-up', text: 'Let lines stand alone.', examples: [{ before: take, after: 'z' }], from_author: 'words the author never wrote' },
+          { op: 'set', name: 'real-one', text: 'Let lines stand alone.', examples: [{ before: take, after: 'z' }], from_author: author },
+        ],
+      })
+    },
+  })
+  for (let i = 0; i < 2; i++) {
+    const { scene, take } = await r.continue()
+    if (i === 0) { r.keep(scene, take.n); await r.background; continue }
+    const { commit } = await r.redo(scene, { mode: 'optimize' })
+    assert.deepEqual(commit!.edits.map((e) => e.name), ['real-one'])
+    assert.equal(commit!.findings.length, 1)
+  }
+  assert.equal(reviews(fake).length, 1)
+  assert.ok(!text(reviews(fake)[0]).includes('kept scene'))
+})
+
+function isReview(q: FakeRequest): boolean {
+  return agentOf(q) === 'evaluator' && text(q).includes('<drafts')
+}
+function reviews(fake: { of: (a: string) => FakeRequest[] }): FakeRequest[] {
+  return fake.of('evaluator').filter(isReview)
+}
+
+test('a rule that restates one in force is sent back: change that rule by its name instead', () => {
+  const inForce = [{ name: 'jab-carries-the-feeling', text: 'In an emotional exchange, let the feeling come out through a short jab, a deflection, or a plain action, and do not follow it with a sentence that explains what the character felt.' }]
+  assert.equal(restates('In an emotional or confrontational exchange, let the reply be a short jab, tease, or flat refusal, then move straight to a plain physical beat. Do not add a sentence that explains what the character thought or felt.', inForce), 'jab-carries-the-feeling')
+  assert.equal(restates('Use at most one simile in a passage, kept to a few words inside an otherwise literal sentence.', inForce), undefined)
 })

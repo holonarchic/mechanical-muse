@@ -4,6 +4,9 @@ export type AgentName = (typeof AGENTS)[number]
 
 export const EFFORTS = ['none', 'low', 'high', 'max']
 export const REFERENCE_FOR_WRITER = ['none', 'passages'] as const
+export const OPTIMIZE_MODES = ['off', 'auto'] as const
+/** Settings that no longer exist, still accepted in old profile files and ignored. */
+const RETIRED = ['training']
 
 export interface Connection {
   model: string
@@ -30,39 +33,6 @@ export interface Settings {
   referenceWorld: boolean
   /** Longest run of words a profile item or a draft may share with the reference. */
   maxSharedRun: number
-  training: {
-    /** Scenes drafted each round. */
-    scenes: number
-    /** Practice prompts the scene-setter makes per profile. */
-    prompts: number
-    /** Most edits the evaluator may propose in one round. */
-    maxEdits: number
-    /** Scenes an edit must win, in both orders, to stay (automatic mode). */
-    winsNeeded: number
-    /** Words asked for in each practice scene. */
-    sceneWords: number
-    /** Reference passages the scene-setter, evaluator and comparer read. */
-    readerPassages: number
-    /** Reference passages the evaluator reads next to the drafts, and their length in words. */
-    evaluatorPassages: number
-    evaluatorPassageWords: number
-    /** Full passages the writer gets when referenceForWriter is `passages`. */
-    writerPassages: number
-    /** What one Optimize run may spend, in dollars, before it stops (SPEC §8). */
-    budget: number
-    /** Rounds one Optimize run tries at most. */
-    maxRounds: number
-    /** Losing rounds in a row after which training stops (SPEC §8: two). */
-    patience: number
-    /** Every this many indexed passages, one is held out for the discriminator and never shown to the writer in training. */
-    holdoutEvery: number
-    /** Unseen author passages each practice draft is tested against, each in both orders. */
-    realsPerScene: number
-    /** How much the discriminator's score must fall for an edit to stay (or may rise for a removal to go through). */
-    discriminatorMargin: number
-    /** Training stops once the discriminator's score for the current context set is at or below this (0.5: it cannot tell). */
-    discriminatorTarget: number
-  }
   inference: {
     /** Words of recent story text the writer and planner see. */
     recentWords: number
@@ -78,6 +48,10 @@ export interface Settings {
     passageWords: number
     /** A scene is written in parts of about this many words, near what the writer's model writes well in one call. 0: in one call. */
     partWords: number
+    /** Write a chapter, unattended: `auto` runs one Optimize on every scene and keeps the take the comparer prefers (SPEC §8). */
+    optimize: (typeof OPTIMIZE_MODES)[number]
+    /** Most edits one Optimize may make. */
+    optimizeEdits: number
   }
   /** Hard limits on one run. Retries count. */
   limits: { maxCalls: number; minutes: number }
@@ -91,25 +65,7 @@ export const DEFAULT_SETTINGS: Settings = {
   referenceWorld: false,
   placeholders: {},
   maxSharedRun: 8,
-  training: {
-    scenes: 3,
-    prompts: 9,
-    maxEdits: 3,
-    winsNeeded: 2,
-    sceneWords: 600,
-    readerPassages: 4,
-    evaluatorPassages: 2,
-    evaluatorPassageWords: 1500,
-    writerPassages: 3,
-    budget: 0.5,
-    maxRounds: 6,
-    patience: 2,
-    holdoutEvery: 5,
-    realsPerScene: 2,
-    discriminatorMargin: 0.05,
-    discriminatorTarget: 0.6,
-  },
-  inference: { recentWords: 2500, carryWords: 60, sceneWords: 0, loreTokens: 4000, exemplarWords: 4000, passageWords: 800, partWords: 700 },
+  inference: { recentWords: 2500, carryWords: 60, sceneWords: 0, loreTokens: 4000, exemplarWords: 4000, passageWords: 800, partWords: 700, optimize: 'off', optimizeEdits: 3 },
   limits: { maxCalls: 80, minutes: 45 },
   agents: {
     'scene-setter': flash(30000),
@@ -141,6 +97,7 @@ export function mergeSettings<T>(base: T, over: unknown, from: string, path = ''
     const out: Record<string, unknown> = { ...base }
     for (const [k, v] of Object.entries(over)) {
       const p = path ? `${path}.${k}` : k
+      if (!path && RETIRED.includes(k)) continue
       if (!Object.hasOwn(base, k)) throw new Error(`${from}: there is no setting "${p}" (known: ${Object.keys(base).join(', ')})`)
       out[k] = mergeSettings(base[k], v, from, p)
     }
@@ -150,5 +107,6 @@ export function mergeSettings<T>(base: T, over: unknown, from: string, path = ''
   if (typeof base !== typeof over) return bad(`a ${typeof base}`)
   if (path.endsWith('.effort') && !EFFORTS.includes(over as string)) return bad(EFFORTS.join(', '))
   if (path === 'referenceForWriter' && !REFERENCE_FOR_WRITER.includes(over as never)) return bad(REFERENCE_FOR_WRITER.join(', '))
+  if (path === 'inference.optimize' && !OPTIMIZE_MODES.includes(over as never)) return bad(OPTIMIZE_MODES.join(', '))
   return over as T
 }

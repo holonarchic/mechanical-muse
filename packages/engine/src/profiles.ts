@@ -14,7 +14,7 @@ export interface Item {
   priority: number
   /** Before/after pairs from the writer's own drafts (SPEC §8). */
   examples: { before: string; after: string }[]
-  /** Proposed by the curator and accepted, but not yet through a training round (SPEC §8). */
+  /** Proposed by the curator and accepted, but no take written with it has been through Optimize yet (SPEC §8). */
   untested?: boolean
 }
 

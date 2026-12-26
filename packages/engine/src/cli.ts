@@ -7,11 +7,10 @@ import { type HostFactory, apiKeys, budgetFor, hostFactory, modelOverride } from
 import { loadExperiment, runExperiment } from './experiment.ts'
 import { Reader } from './inference.ts'
 import { Library } from './library.ts'
-import { type Edit, parseItem, toRaw, type Item } from './profiles.ts'
+import { type Edit, describeEdit, parseItem, toRaw, type Item } from './profiles.ts'
 import { behaviourReport } from './behaviour.ts'
 import { listPackets, readPacket } from './run.ts'
 import { startServer } from './server.ts'
-import { Trainer, optimize } from './training.ts'
 import { World, renderChange } from './world.ts'
 
 const HELP = `muse: Mechanical Muse (SPEC.md v1.1)
@@ -30,28 +29,12 @@ Library
   profile off|remove <ref> <item>          switch an inherited item off | delete this profile's own entry
   profile parents <ref> <a,b>              later parents override earlier ones
   profile reference <ref> <name>
-  profile setting <ref> <path> <value>     e.g. training.scenes 3, referenceForWriter passages
+  profile setting <ref> <path> <value>     e.g. inference.optimize auto, referenceForWriter passages
   profile undo|history <ref>
   reference add <name> <file> [--guideline] [--exclude=1,2]
   work new <name> [--parents=a,b]
   archive profiles|references|works <name>
   (a work's own profile is the ref works/<name>)
-
-Training (SPEC §8)
-  train show <ref> [round]
-  train prompt <ref> "<text>"             write a scene prompt by hand
-  train prompts <ref>                     PAID: the scene-setter makes practice prompts
-  train round <ref> [--auto]              PAID: start a round (steered), or run a whole automatic round
-  train comment <ref> <round> <scene> "<highlighted text>" "<comment>"
-  train propose <ref> <round>             PAID: the evaluator turns comments into edits
-  train answer <ref> <round> "<text>"     PAID: answer its question
-  train approve <ref> <round> [--only=a,b]   PAID: approve edits; the writer redoes the scenes
-  train pick <ref> <round> <scene> A|B    your blind choice
-  train compare <ref> <round>             PAID: the comparer decides (automatic)
-  train discard <ref> <round>
-  train auto <ref> [--rounds=5]           PAID: automatic training until two rounds in a row win nothing
-  train prune <ref> [--auto]              PAID: test each own item by taking it out
-  optimize <ref> [--rounds=6] [--budget=0.5] [--patience=2]   PAID: Optimize on demand (SPEC §8): untested items first, then edit rounds
 
 World & style (SPEC §6)
   start <work> --note="..." [--from-reference]          PAID: the curator proposes the outline, first act and starting state
@@ -64,17 +47,23 @@ World & style (SPEC §6)
 Story (SPEC §5)
   read <work>                             print the story
   continue <work> [--direction="..."] [--new-chapter]     PAID: write the next scene (streams)
-  retry <work> <scene>                    PAID: another take
+  redo <work> <scene> [--optimize|--reoptimize] [--take=n] [--comment="..." --quote="..."]
+                                          PAID: another take. --optimize: the reviewer reads the take (with your comment, if
+                                          any) and commits edits to the work's writing rules first; --reoptimize: revert this
+                                          scene's last optimize commit, then optimize again (SPEC §8)
+  commits <work>                          the optimize commits, and which are reverted
+  revert <work> <commit>                  take one optimize commit back out
   keep <work> <scene> <take>              PAID: keep a take; the record keeper updates the state and flags contradictions
-  chapter <work> [--scenes=n] [--direction="..."] [--accept-acts]   PAID: the outline's next chapter (or n scenes), unattended
+  chapter <work> [--scenes=n] [--direction="..."] [--accept-acts]   PAID: the outline's next chapter (or n scenes), unattended;
+                                          with inference.optimize auto, each scene gets one Optimize and the comparer decides
   lint <work>
 
 GOAL.md test
   experiment <name> [--runs=1] [--from=1] PAID: unattended runs of experiments/<name>.yml
 
 Other
-  packets <ref|works/name> [--training] | packet <ref> <file> [--full]
-  behaviour <works/name> [--training]     the behaviour sheet: calls, inputs, tools, retries, writer output (docs/POST-MORTEM.md)
+  packets <works/name> | packet <works/name> <file> [--full]
+  behaviour <works/name>                  the behaviour sheet: calls, inputs, tools, retries, writer output (docs/POST-MORTEM.md)
   budget [dollars] [--warn-at=0.8] | budget prices <model> <input> <cached> <output>   ($ per million tokens)
   serve [--port=4321] [--spend]           the app, on this computer only
 `
@@ -115,11 +104,6 @@ async function main(argv: string[]) {
     budgetFor(workspace).check()
     return host()
   }
-  const trainer = (ref: string) => {
-    const make = paid()
-    return new Trainer(lib, ref, make(lib.resolve(ref).settings, log))
-  }
-  const freeTrainer = (ref: string) => new Trainer(lib, ref, { client: undefined as never, log })
 
   switch (cmd) {
     case 'profiles':
@@ -182,7 +166,7 @@ async function main(argv: string[]) {
       if (sub !== 'add') fail('reference add <name> <file> [--guideline] [--exclude=1]')
       const exclude = flag('exclude')?.split(',').map(Number)
       const r = lib.addReference(need(rest[0], 'name'), readFileSync(resolve(need(rest[1], 'file')), 'utf8'), { kind: flags.has('guideline') ? 'guideline' : 'text', exclude })
-      return out(`Added ${r.name}: ${r.chapters.length} chapter(s)${r.exclude.length ? `; left out of training: ${r.exclude.join(', ')}` : ''}`)
+      return out(`Added ${r.name}: ${r.chapters.length} chapter(s)${r.exclude.length ? `; held back (never shown to the writer or the reviewer): ${r.exclude.join(', ')}` : ''}`)
     }
     case 'work': {
       if (sub !== 'new') fail('work new <name> [--parents=a,b]')
@@ -191,48 +175,6 @@ async function main(argv: string[]) {
     }
     case 'archive':
       return out(`Archived to ${lib.archive(need(sub, 'kind') as 'profiles', need(rest[0], 'name'))}`)
-
-    case 'train': {
-      const ref = need(rest[0], 'profile')
-      const n = Number(rest[1])
-      if (sub === 'show') {
-        const t = freeTrainer(ref)
-        if (rest[1]) {
-          const r = t.round(n)
-          out(JSON.stringify({ ...r, shownFirst: r.state === 'done' ? r.shownFirst : '(hidden until decided)' }, null, 2))
-          for (const id of r.scenes) {
-            const blind = r.state === 'compare' && r.mode === 'steered'
-            if (blind) {
-              const a = r.shownFirst[id]
-              out(`\n===== ${id} · A =====\n${t.draft(n, id, a)}\n\n===== ${id} · B =====\n${t.draft(n, id, a === 'before' ? 'after' : 'before')}`)
-            } else out(`\n===== ${id} · before =====\n${t.draft(n, id, 'before')}${t.draft(n, id, 'after') ? `\n\n===== ${id} · after =====\n${t.draft(n, id, 'after')}` : ''}`)
-          }
-          return
-        }
-        const s = t.session()
-        out(`Prompts:\n${s.prompts.map((p) => `  ${p.id} [${p.variation}] ${p.text}`).join('\n') || '  none'}`)
-        out(`Rounds:\n${t.rounds().map((r) => `  ${r.n} ${r.mode} ${r.kind}: ${r.state}${r.result ? ` → ${r.result} (${r.why})` : ''}`).join('\n') || '  none'}`)
-        return
-      }
-      if (sub === 'prompt') return out(JSON.stringify(freeTrainer(ref).addPrompt(need(rest[1], 'prompt text'))))
-      if (sub === 'comment') return out(JSON.stringify(freeTrainer(ref).comment(n, { scene: need(rest[2], 'scene'), quote: rest[3] ?? '', text: need(rest[4], 'comment') }).comments))
-      if (sub === 'pick') return out(JSON.stringify(freeTrainer(ref).pick(n, need(rest[2], 'scene'), need(rest[3], 'A or B') as 'A' | 'B')))
-      if (sub === 'discard') return out(JSON.stringify(freeTrainer(ref).discard(n)))
-      const t = trainer(ref)
-      if (sub === 'prompts') return out(JSON.stringify(await t.makePrompts(), null, 2))
-      if (sub === 'round') return out(JSON.stringify(flags.has('auto') ? await t.automaticRound() : await t.startRound('steered'), null, 2))
-      if (sub === 'propose') return out(JSON.stringify(await t.propose(n), null, 2))
-      if (sub === 'answer') return out(JSON.stringify(await t.answer(n, need(rest[2], 'answer')), null, 2))
-      if (sub === 'approve') {
-        const only = flag('only')?.split(',')
-        const r = t.round(n)
-        return out(JSON.stringify(await t.approve(n, only ? r.proposals.filter((e) => only.includes(e.name)) : undefined), null, 2))
-      }
-      if (sub === 'compare') return out(JSON.stringify(await t.compare(n), null, 2))
-      if (sub === 'auto') return out(await t.train(Number(flag('rounds') ?? 5)))
-      if (sub === 'prune') return out(JSON.stringify(await t.prune(flags.has('auto') ? 'automatic' : 'steered'), null, 2))
-      return fail(`Unknown: train ${sub}`)
-    }
 
     case 'read': {
       const r = new Reader(lib, need(sub, 'work'), { client: undefined as never, log })
@@ -266,11 +208,14 @@ async function main(argv: string[]) {
       await r.background
       return out(`Accepted ${rest[0]}${files.length ? `: ${files.join(', ')}` : ''}${r.flags().length ? `\n${r.flags().map((f) => `FLAG ${f.scene}: ${f.what}`).join('\n')}` : ''}`)
     }
-    case 'optimize': {
-      const ref = need(sub, 'profile or works/<name>')
-      const t = trainer(ref)
-      const r = await optimize(t, { maxRounds: flag('rounds') ? Number(flag('rounds')) : undefined, budget: flag('budget') ? Number(flag('budget')) : undefined, patience: flag('patience') ? Number(flag('patience')) : undefined })
-      return out(`${r.rounds.map((q) => `round ${q.n} (${q.kind}): ${q.tried} → ${q.result} (${q.why})`).join('\n')}\nStopped: ${r.stopped}; spent $${r.spent.toFixed(4)}`)
+    case 'commits':
+    case 'revert': {
+      const r = new Reader(lib, need(sub, 'work'), { client: undefined as never, log })
+      if (cmd === 'revert') {
+        const c = r.revert(need(rest[0], 'commit id'))
+        return out(`Reverted ${c.id}: ${c.edits.map(describeEdit).join('; ')}`)
+      }
+      return out(r.commits().map((c) => `${c.id} ${c.scene} take ${c.reviewed}${c.take ? ` → take ${c.take}` : ''} (${c.mode})${c.reverted ? ` REVERTED by ${c.reverted.by}` : ''}\n  ${c.edits.map(describeEdit).join('\n  ')}${c.verdict ? `\n  comparer: kept the ${c.verdict.kept} take${c.verdict.tie ? ' (a tie)' : ''}. ${c.verdict.why.join(' / ')}` : ''}`).join('\n') || 'No optimize commits yet.')
     }
     case 'experiment': {
       const name = need(sub, 'experiment name')
@@ -288,6 +233,7 @@ async function main(argv: string[]) {
     case 'world':
     case 'continue':
     case 'retry':
+    case 'redo':
     case 'keep':
     case 'chapter': {
       const work = need(sub, 'work')
@@ -305,9 +251,11 @@ async function main(argv: string[]) {
         const { scene, take } = await r.continue({ direction: flag('direction'), newChapter: flags.has('new-chapter'), onText: stream })
         return out(`\n\n[${scene}, take ${take.n}] Keep it with: muse keep ${work} ${scene} ${take.n} --spend`)
       }
-      if (cmd === 'retry') {
-        const take = await r.retry(need(rest[0], 'scene'), { onText: stream })
-        return out(`\n\n[take ${take.n}]`)
+      if (cmd === 'retry' || cmd === 'redo') {
+        const mode = flags.has('reoptimize') ? 'reoptimize' : flags.has('optimize') ? 'optimize' : 'plain'
+        const comments = flag('comment') ? [{ quote: flag('quote') ?? '', text: flag('comment')! }] : []
+        const { take, commit } = await r.redo(need(rest[0], 'scene'), { mode, comments, take: flag('take') ? Number(flag('take')) : undefined, onText: stream })
+        return out(`\n\n[take ${take.n}]${commit ? `\n${commit.id}: ${commit.edits.map(describeEdit).join('; ')}${commit.revertOf ? ` (after reverting ${commit.revertOf})` : ''}` : ''}`)
       }
       if (cmd === 'keep') {
         r.keep(need(rest[0], 'scene'), Number(need(rest[1], 'take')))
@@ -321,14 +269,16 @@ async function main(argv: string[]) {
     case 'behaviour': {
       const ref = need(sub, 'owner')
       const work = ref.match(/^works\/(.+)$/)?.[1]
-      return out(behaviourReport(work && !flags.has('training') ? join(lib.workDir(work), 'log') : join(lib.profileDir(ref), 'training'), `${ref}: behaviour`))
+      if (!work) fail('behaviour needs a work: works/<name>')
+      return out(behaviourReport(join(lib.workDir(work), 'log'), `${ref}: behaviour`))
     }
 
     case 'packets':
     case 'packet': {
       const ref = need(sub, 'owner')
       const work = ref.match(/^works\/(.+)$/)?.[1]
-      const dir = work && !flags.has('training') ? join(lib.workDir(work), 'log') : join(lib.profileDir(ref), 'training')
+      if (!work) fail('packets belong to a work: works/<name>')
+      const dir = join(lib.workDir(work), 'log')
       if (cmd === 'packets') return out(listPackets(dir).map((p) => `${p.file}  ${p.agent} · ${p.label} · ~${p.tokens} tokens · ${p.result}${p.omitted ? ` · ${p.omitted} left out` : ''}`).join('\n') || 'No packets yet.')
       const p = readPacket(dir, need(rest[0], 'file'))
       out(`${p.agent} · ${p.label} · ~${p.tokens} of ${p.limit} tokens · ${p.model} (${p.effort}) · ${p.result}\nIncluded:\n${p.included.map((i) => `  ${String(i.tokens).padStart(6)} ${i.where.padEnd(6)} ${i.source}`).join('\n')}${p.omitted.length ? `\nLeft out:\n${p.omitted.map((o) => `  ${o.source}: ${o.why}`).join('\n')}` : ''}`)

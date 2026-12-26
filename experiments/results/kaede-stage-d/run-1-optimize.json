@@ -1,0 +1,398 @@
+[
+  {
+    "id": "o001",
+    "scene": "ch01/s01",
+    "reviewed": 1,
+    "mode": "optimize",
+    "comments": [],
+    "findings": [
+      {
+        "author": "Scene openings set the scene through a concrete, unhurried action and a plain statement, then move to the person, with the narration staying close to what the character notices.",
+        "authorQuote": "Unfortunately, the day after he pissed… (18 words)",
+        "take": "The take opens on a weather-and-mood generalization about the town and spends several paragraphs on the bike ride and the errand before any tension appears, so the scene's real subject arrives late.",
+        "takeQuote": "The ride to Shonandai took longer than it should have, because the afternoon had decided to be summer early."
+      },
+      {
+        "author": "Dialogue is clipped and banter-driven: each reply answers the last with a short retort, and the narration adds little between lines.",
+        "authorQuote": "“Hope I’m not interrupting,” he said… (18 words)",
+        "take": "Lines are long and explanatory, with the narration interpreting what each speaker means and how the pause lands, which slows the exchange.",
+        "takeQuote": "\"I'm fine.\" It came out clipped and precise, the way a person sets down a glass they're tired of holding. \"You don't know anything about me. Mind your own business.\""
+      },
+      {
+        "author": "Interior reflection is short, wry, and tied to a concrete idea in the room, ending on a deflating or sideways beat rather than a summarizing sentence.",
+        "authorQuote": "Yuuma was the only one who… (35 words)",
+        "take": "Sakuta's reflections state the mood outright in full sentences, closing on a line that tells the reader what to feel.",
+        "takeQuote": "That was odd enough. He didn't think it was anything more than that. Not yet."
+      },
+      {
+        "author": "Comparisons are sparse and dry, and the narration does not stop to unpack a figure of speech.",
+        "authorQuote": "“You’re at rock bottom today, Azusagawa,” Rio sighed.",
+        "take": "The take stacks figurative images in one paragraph after another, each extended and explained.",
+        "takeQuote": "The room had been built around her and was only waiting to notice."
+      }
+    ],
+    "edits": [
+      {
+        "op": "set",
+        "name": "short-banter-lines",
+        "item": {
+          "text": "In dialogue, let each reply be short and turn the previous line with a retort or a plain fact. Keep the narration between lines to a single action tag or none, and let the next speaker pick up the point without the narration explaining how it landed.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "\"I'm fine.\" It came out clipped and precise, the way a person sets down a glass they're tired of holding. \"You don't know anything about me. Mind your own business.\"",
+              "after": "\"I'm fine.\" She closed the book on one finger. \"You don't know me. Mind your business.\""
+            }
+          ]
+        },
+        "why": "The take's tags and narration explain each line, which the author's exchanges never do; short retorts with minimal tags match the author's pace."
+      },
+      {
+        "op": "set",
+        "name": "reflection-ends-flat",
+        "item": {
+          "text": "When a character reflects on what they have just seen, state one concrete observation in a short sentence and stop, or end on a wry, sideways line that turns the thought. Do not summarize the mood in the closing sentence.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "That was odd enough. He didn't think it was anything more than that. Not yet.",
+              "after": "Odd, but only in the ordinary way. Nobody was shouting at her, anyway."
+            }
+          ]
+        },
+        "why": "The author ends interior beats on a concrete or deflating line; the take closes on a summarizing 'Not yet' that tells the reader what to feel."
+      },
+      {
+        "op": "set",
+        "name": "one-comparison-per-passage",
+        "item": {
+          "text": "Use at most one simile or figurative comparison in a passage, kept to a few words inside a sentence that is otherwise literal. Do not extend a comparison into a second sentence to explain it.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "Cameras had been pointed at her for most of her life, and she had the face for it: calm, a little bored, arranged, as if the room had been built around her and was only waiting to notice.",
+              "after": "Cameras had been pointed at her most of her life, and she had the face for it: calm, a little bored."
+            }
+          ]
+        },
+        "why": "The take piles figurative description into extended images; the author gives a plain, short action or line and moves on."
+      }
+    ],
+    "prior": {
+      "short-banter-lines": null,
+      "reflection-ends-flat": null,
+      "one-comparison-per-passage": null
+    },
+    "after": {
+      "short-banter-lines": {
+        "text": "In dialogue, let each reply be short and turn the previous line with a retort or a plain fact. Keep the narration between lines to a single action tag or none, and let the next speaker pick up the point without the narration explaining how it landed.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "\"I'm fine.\" It came out clipped and precise, the way a person sets down a glass they're tired of holding. \"You don't know anything about me. Mind your own business.\"",
+            "after": "\"I'm fine.\" She closed the book on one finger. \"You don't know me. Mind your business.\""
+          }
+        ]
+      },
+      "reflection-ends-flat": {
+        "text": "When a character reflects on what they have just seen, state one concrete observation in a short sentence and stop, or end on a wry, sideways line that turns the thought. Do not summarize the mood in the closing sentence.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "That was odd enough. He didn't think it was anything more than that. Not yet.",
+            "after": "Odd, but only in the ordinary way. Nobody was shouting at her, anyway."
+          }
+        ]
+      },
+      "one-comparison-per-passage": {
+        "text": "Use at most one simile or figurative comparison in a passage, kept to a few words inside a sentence that is otherwise literal. Do not extend a comparison into a second sentence to explain it.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "Cameras had been pointed at her for most of her life, and she had the face for it: calm, a little bored, arranged, as if the room had been built around her and was only waiting to notice.",
+            "after": "Cameras had been pointed at her most of her life, and she had the face for it: calm, a little bored."
+          }
+        ]
+      }
+    },
+    "at": "2026-12-22T04:10:16.994Z",
+    "take": 2,
+    "verdict": {
+      "kept": "original",
+      "why": [
+        "Version A's prose is more expansive and interior, with long descriptive passages like \"It was small. A man two desks down from Mai shifted his chair\" and lingering observation, which tracks the reference's measured, detail-noticing narration. Version B's dialogue is sharper and more clipped, with lines like \"Don't be cute. It doesn't suit you,\" which feels closer to the reference's banter, but its ending (\"Don't,\" she said) and more stylized images like \"the page she was not reading\" diverge more from the reference's plainer register.",
+        "Version A's prose is more compact and reserved, with clipped observations like \"Odd, he thought\" and dialogue that moves briskly (\"Good for her.\"), closer to the reference's tight, wry narration. Version B leans into longer descriptive runs and extra interiority (\"it went through him like a draft under a door\") and explanatory asides, which feel less like the reference's economy, though it shares the same dry banter."
+      ]
+    },
+    "reverted": {
+      "at": "2026-12-22T04:10:57.215Z",
+      "by": "auto",
+      "why": "the comparer did not prefer the new take in both orders"
+    }
+  },
+  {
+    "id": "o002",
+    "scene": "ch01/s02",
+    "reviewed": 1,
+    "mode": "optimize",
+    "comments": [],
+    "findings": [
+      {
+        "author": "Banter lines are short and turn on a retort or plain fact; narration between lines is at most one action tag, and the next speaker takes the point up without explanation.",
+        "authorQuote": "“Futaba, you think I’m an idiot… (15 words)",
+        "take": "Yuuma's lines run into long speeches and narration explains each beat (\"Yuuma's expression was easy and open, the same expression he wore when he told a girl her hair looked nice and meant it.\"), so the exchanges feel summarized rather than played.",
+        "takeQuote": "Sakuta looked at him. Yuuma's expression was easy and open, the same expression he wore when he told a girl her hair looked nice and meant it."
+      },
+      {
+        "author": "Reflection stops on a concrete, unexplained beat or a wry sideways line, rather than closing on a summary of what the scene means.",
+        "authorQuote": "Sakuta wondered if he should consider… (33 words)",
+        "take": "The reflections close by interpreting the moment and drawing the emotional conclusion (\"It was a stupid thing to think on a crowded train\", \"Sakuta stayed where he was, watching her, and didn't look away.\"), explaining the meaning that the author would leave to the reader.",
+        "takeQuote": "Had the buzzing done that? He couldn't prove it. He couldn't prove anything. It was a stupid thing to think on a crowded train."
+      },
+      {
+        "author": "Dialogue answers sideways and playfully, with the characters' teasing carrying the scene rather than the narration.",
+        "authorQuote": "“Then stop talking about them!”",
+        "take": "Sakuta's replies are mostly flat acknowledgements (\"Something like that,\" \"Yeah. Sure.\", \"Not much.\"), and the sharp back-and-forth from the reference is absent; the banter has no edge.",
+        "takeQuote": "“Something like that,” Sakuta said."
+      }
+    ],
+    "edits": [
+      {
+        "op": "set",
+        "name": "short-banter-lines",
+        "item": {
+          "text": "In dialogue, keep each reply short and let it turn the previous line with a retort, a tease, or a plain fact. Keep narration between lines to one action tag or none, and let the next speaker pick up the point without the narration explaining how it landed.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "Sakuta looked at him. Yuuma's expression was easy and open, the same expression he wore when he told a girl her hair looked nice and meant it.\n\n“Riiight,” Sakuta said.",
+              "after": "“Riiight,” Sakuta said. “Sure you’re not just bored?”\n\n“Bored? I’m a delight.”"
+            }
+          ]
+        },
+        "why": "The take's banter is summarized by narration and its replies are flat; the author's exchanges are quick and answer each other with an edge."
+      },
+      {
+        "op": "set",
+        "name": "reflection-ends-on-a-beat",
+        "item": {
+          "text": "When Sakuta reflects on what he has just seen, state one concrete observation in a short sentence, then stop or end on a wry, sideways line. Do not close the reflection by stating its emotional meaning or summing up the moment.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "Had the buzzing done that? He couldn't prove it. He couldn't prove anything. It was a stupid thing to think on a crowded train.",
+              "after": "Had the buzzing done that? Her hand was still inside her sleeve, and the sleeve had not moved."
+            }
+          ]
+        },
+        "why": "The take ends its reflections on self-judgment and summary, where the author stops on an unresolved concrete point."
+      }
+    ],
+    "prior": {
+      "short-banter-lines": null,
+      "reflection-ends-on-a-beat": null
+    },
+    "after": {
+      "short-banter-lines": {
+        "text": "In dialogue, keep each reply short and let it turn the previous line with a retort, a tease, or a plain fact. Keep narration between lines to one action tag or none, and let the next speaker pick up the point without the narration explaining how it landed.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "Sakuta looked at him. Yuuma's expression was easy and open, the same expression he wore when he told a girl her hair looked nice and meant it.\n\n“Riiight,” Sakuta said.",
+            "after": "“Riiight,” Sakuta said. “Sure you’re not just bored?”\n\n“Bored? I’m a delight.”"
+          }
+        ]
+      },
+      "reflection-ends-on-a-beat": {
+        "text": "When Sakuta reflects on what he has just seen, state one concrete observation in a short sentence, then stop or end on a wry, sideways line. Do not close the reflection by stating its emotional meaning or summing up the moment.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "Had the buzzing done that? He couldn't prove it. He couldn't prove anything. It was a stupid thing to think on a crowded train.",
+            "after": "Had the buzzing done that? Her hand was still inside her sleeve, and the sleeve had not moved."
+          }
+        ]
+      }
+    },
+    "at": "2026-12-22T04:14:23.297Z",
+    "take": 2,
+    "verdict": {
+      "kept": "optimized",
+      "why": [
+        "Version B stays closer to the reference's clipped, banter-driven dialogue with light, wry asides (\"You look like hell,\" \"Sounds like a lot of headlines\") and leaves the emotional reading implied, ending on \"Sakuta watched the sleeve.\" Version A runs longer with more expository summary and explicit interior reasoning (\"It was a stupid thing to think on a crowded train\"), which departs from the reference's economy.",
+        "Version A's prose is more restrained and layered, with interior reflection that stays close to observation (\"Sakuta looked at it for both of them\") and a lot left unsaid. Version B leans into more explicit inference and stacked interior explanation (\"He thought of Kaede sitting on the bathroom floor\"; \"He couldn't prove anything\"), which is less like the reference's terse, understated narration. The reference's banter is quick and dry, and both versions' dialogue is similar, so the closer match is A."
+      ]
+    }
+  },
+  {
+    "id": "o003",
+    "scene": "ch01/s04",
+    "reviewed": 1,
+    "mode": "optimize",
+    "comments": [],
+    "findings": [
+      {
+        "author": "Dialogue lines are short, quick and turn on a tease or retort, with narration kept to a tag or nothing between lines.",
+        "authorQuote": "“You’re so uncute,” she said.\n\n“I’d… (11 words)",
+        "take": "Exchanges run long and each speaker explains the joke or adds a second beat of narration, so the banter loses its snap.",
+        "takeQuote": "“I’m sitting like a person who was not invited to be scolded in her own corner of the room.”"
+      },
+      {
+        "author": "The author lets an emotional beat land through a concrete action and leaves the feeling unstated, moving straight on to the next line.",
+        "authorQuote": "Mai reached up, but just before… (24 words)",
+        "take": "The take names the feeling after each gesture and stacks interior narration on top of it, such as explaining what Mai's hand means and what Sakuta thinks it means.",
+        "takeQuote": "He thought about his chest. The three raised lines ran from right shoulder to left hip under his shirt, and nobody had seen them since the hospital except Yuuma, once, by accident, at the pool."
+      }
+    ],
+    "edits": [
+      {
+        "op": "set",
+        "name": "dialogue-tease-and-move",
+        "item": {
+          "text": "Keep each spoken line to one or two sentences and let it answer the last line with a tease or a flat fact. Between lines, use one action or none, and let the other speaker take the point without a sentence explaining what the line meant.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "“I’m sitting like a person who was not invited to be scolded in her own corner of the room.”",
+              "after": "“I’m sitting.”\n\n“You’re sitting like it’s a throne.”"
+            },
+            {
+              "before": "“Is it the kind with the potatoes or the kind without?” she asked.",
+              "after": "“Is it the kind with potatoes?”"
+            }
+          ]
+        },
+        "why": "The author's banter is brief and turns on a single retort; the take's replies run long and explain their own jokes, which flattens the exchanges."
+      },
+      {
+        "op": "set",
+        "name": "gesture-without-gloss",
+        "item": {
+          "text": "When a character reacts physically to a feeling, give the gesture and the wording the character says or does, then move on. Do not add a sentence that names what the gesture meant to the character or to the viewpoint character.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "He thought about his chest. The three raised lines ran from right shoulder to left hip under his shirt, and nobody had seen them since the hospital except Yuuma, once, by accident, at the pool.",
+              "after": "Her hand came off the cuff and went back. He didn't say anything about it."
+            }
+          ]
+        },
+        "why": "The author shows the hesitation in the gesture and its cause in a short clause, while the take adds a memory paragraph that explains the feeling instead of trusting the gesture."
+      }
+    ],
+    "prior": {
+      "dialogue-tease-and-move": null,
+      "gesture-without-gloss": null
+    },
+    "after": {
+      "dialogue-tease-and-move": {
+        "text": "Keep each spoken line to one or two sentences and let it answer the last line with a tease or a flat fact. Between lines, use one action or none, and let the other speaker take the point without a sentence explaining what the line meant.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "“I’m sitting like a person who was not invited to be scolded in her own corner of the room.”",
+            "after": "“I’m sitting.”\n\n“You’re sitting like it’s a throne.”"
+          },
+          {
+            "before": "“Is it the kind with the potatoes or the kind without?” she asked.",
+            "after": "“Is it the kind with potatoes?”"
+          }
+        ]
+      },
+      "gesture-without-gloss": {
+        "text": "When a character reacts physically to a feeling, give the gesture and the wording the character says or does, then move on. Do not add a sentence that names what the gesture meant to the character or to the viewpoint character.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "He thought about his chest. The three raised lines ran from right shoulder to left hip under his shirt, and nobody had seen them since the hospital except Yuuma, once, by accident, at the pool.",
+            "after": "Her hand came off the cuff and went back. He didn't say anything about it."
+          }
+        ]
+      }
+    },
+    "at": "2026-12-22T04:21:20.661Z",
+    "take": 2,
+    "verdict": {
+      "kept": "original",
+      "why": [
+        "Version A stays in a calm, observational register with precise physical beats and dry, clipped banter (\"Shoes off, Sakuta. You're in the way.\"), closely matching the reference's understated narration. Version B leans into heavier, more explicit emotional exposition and long monologues (Kaede's self-harm account, \"I know how it looks when it's new\") and repeats gestures more insistently, which drifts further from the reference's lighter, banter-driven, less-explained style.",
+        "Version A leans on heavier, more layered interiority and explanatory beats, such as \"It did not get less strange\" and a long explicit account of Kaede's injury, which reads like an imitation adding emotional weight. Version B keeps dialogue quick and playful with lines like \"That's the most honest thing you've said all day,\" and its restraint and banter match the reference's rhythm more closely, so it is the closer match."
+      ]
+    },
+    "reverted": {
+      "at": "2026-12-22T04:22:02.471Z",
+      "by": "auto",
+      "why": "the comparer did not prefer the new take in both orders"
+    }
+  }
+]

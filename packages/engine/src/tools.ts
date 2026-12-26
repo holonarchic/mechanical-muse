@@ -26,7 +26,7 @@ const string = (description?: string) => ({ type: 'string', ...(description ? { 
 /** Where a scene's brief lives, beside its takes. */
 export const briefPath = (scene: string) => `takes/${scene.replace('/', '-')}/brief.md`
 
-/** What agents after the curator may search for facts: the reference's training chapters, never the benchmark. */
+/** What agents after the curator may search for facts: the reference's chapters not held back, never the benchmark. */
 export interface FactSource {
   name: string
   /** Chapters agents may search. */

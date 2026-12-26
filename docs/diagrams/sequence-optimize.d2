@@ -1,0 +1,28 @@
+# alignment: {"id":"sequence-optimize","status":"current","drawn_at":"2089068","covers":["packages/engine/src/optimize.ts","packages/engine/src/inference.ts","packages/engine/src/server.ts","packages/engine/src/ui/**","prompts/evaluator.md"],"depicts":["deepseek"]}
+...@_style
+
+title: "Sequence · Redo with Optimize (steered, in the reader) — mechanical-muse\ndrawn at 2089068 · 2026-12-22" {class: title}
+
+seq: "" {
+  class: sequence
+  you: "You\nReader page" {class: actor}
+  server: "Server\nserver.ts" {class: system}
+  reader: "Reader\ninference.ts" {class: system}
+  opt: "Optimize\noptimize.ts" {class: system}
+  run: "Run pipeline\npacket · log" {class: system}
+  ds: "DeepSeek API\ndeepseek-flash" {class: external}
+  ws: "Workspace\nworks/<name>/" {class: store}
+
+  you -> server: "1. highlight text + comment (optional) · Redo: Optimize" {class: sync}
+  server -> reader: "2. redo(scene, optimize, comments)" {class: sync}
+  reader -> opt: "3. review: take, brief, writing context, history,\nauthor passages of the brief's kinds of moment" {class: sync}
+  opt -> run: "4. reviewer: what the author does → where the take departs → 1–3 edits" {class: sync}
+  run -> ds: "chat" {class: sync}
+  opt -> opt: "5. checks on form: quotes found, says what to do,\nexample from the take, author passage, no copying" {class: sync}
+  opt -> run: "6. any failed check → back to the reviewer" {class: async}
+  opt -> ws: "7. commit oNNN: edits into profile/ · log/optimize.json" {class: sync}
+  reader -> run: "8. writer: new take with the new rules" {class: sync}
+  run -> ds: "chat (streamed)" {class: sync}
+  reader -> you: "9. new take on the page · commit listed under it" {class: sync}
+  you -> server: "10. Reoptimize: revert this scene's last commit, optimize again\n(or Revert any commit)" {class: sync}
+}
