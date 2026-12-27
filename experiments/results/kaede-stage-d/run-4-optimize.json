@@ -1,0 +1,712 @@
+[
+  {
+    "id": "o001",
+    "scene": "ch01/s01",
+    "reviewed": 1,
+    "mode": "optimize",
+    "comments": [],
+    "description": [
+      {
+        "what": "Narration is dry and observational, with short declarative sentences and little adjectival ornament; mood comes from concrete detail (a sign, a stall, a train's wheels) rather than stated feeling.",
+        "quote": "The wheels emitted a grinding sound… (12 words)"
+      },
+      {
+        "what": "Interior reflection is brief and sits inside a spoken exchange, often as a single line of the character's own thought that lands after dialogue and turns the scene's weight without explaining it.",
+        "quote": "Yuuma was the only one who… (35 words)"
+      },
+      {
+        "what": "Emotional weight is carried by physical gesture and small action in place of named feeling: a hand drifting to the chest, a bitten lip, a pause before speaking.",
+        "quote": "His hand drifted to his chest."
+      },
+      {
+        "what": "Moments often open on a plain statement of time, place or situation, then move straight into the action without a transitional lead-in.",
+        "quote": "It was now seven PM."
+      },
+      {
+        "what": "Scenes often close on an image or an unanswered question rather than a summarizing line, leaving the emotional reading open to the reader.",
+        "quote": "“The scars bother you?”"
+      },
+      {
+        "what": "Humor comes from understatement and a character's dry reaction to an absurd premise, with the narrator reporting the reaction flatly.",
+        "quote": "“That’s surprisingly ordinary.”"
+      },
+      {
+        "what": "Narration reports sensory and physical texture of settings (sand pulling at feet, sun over water, the stillness of a platform) to ground each place and pace the walk or journey.",
+        "quote": "The sand pulled at their feet… (11 words)"
+      },
+      {
+        "what": "Intimacy is built through close physical detail and the narrator's noticing of small contact, such as proximity and warmth, rather than declared attraction.",
+        "quote": "Sakuta felt her warmth pressed against him."
+      }
+    ],
+    "findings": [
+      {
+        "author": "Interior reflection is brief and sits inside a spoken exchange, as one line of the character's own thought that lands after dialogue and turns the scene's weight without explaining it.",
+        "authorQuote": "QED.",
+        "take": "The take lets the reflection run long and explanatory: it lists Mai's habits in a paragraph and then ends the thought on a stated conclusion.",
+        "takeQuote": "So he would wait. He could wait."
+      },
+      {
+        "author": "Emotional weight is carried by physical gesture and small action in place of named feeling.",
+        "authorQuote": "His hand drifted to his chest.",
+        "take": "The take names the feeling beside the gesture and reaches for figurative comparisons to carry it.",
+        "takeQuote": "a look that could have frozen the rain"
+      },
+      {
+        "author": "Narration is dry and observational, with short declarative sentences and little adjectival ornament.",
+        "authorQuote": "The wheels emitted a grinding sound… (12 words)",
+        "take": "The take stacks similes and lyrical clauses into the narration, making the prose more ornate than the author's flat reporting.",
+        "takeQuote": "the way someone checks the time without wanting to be seen checking"
+      },
+      {
+        "author": "Scenes often close on an image or an unanswered question rather than a summarizing line.",
+        "authorQuote": "“The scars bother you?”",
+        "take": "The take closes on a long summarizing paragraph that explains Sakuta's choice and its meaning.",
+        "takeQuote": "to give her the head start she had asked for without saying it."
+      }
+    ],
+    "edits": [
+      {
+        "op": "set",
+        "name": "reflection-one-line-after-dialogue",
+        "item": {
+          "text": "When the character's own thought follows a spoken exchange, keep it to one short line that lands on the moment and stop. Do not list supporting evidence or close the thought with a conclusion about what the character will do.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "So he would wait. He could wait.",
+              "after": "He looked out the window. That was the polite thing to do."
+            }
+          ]
+        },
+        "why": "The take's reflection runs long and states its conclusion, while the author lands a single short line after dialogue and leaves the weight unexplained."
+      },
+      {
+        "op": "set",
+        "name": "gesture-over-named-feeling",
+        "item": {
+          "text": "Show emotion through a physical gesture or small action placed at the moment it happens. Keep comparisons plain and out of the narration's own voice.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "Her voice was even and clipped, the voice she used when she was reading a line she didn't like.",
+              "after": "She said it to the window, her thumb still on the edge of the phone."
+            }
+          ]
+        },
+        "why": "The take names feeling and uses figurative comparison where the author uses one physical action."
+      }
+    ],
+    "prior": {
+      "reflection-one-line-after-dialogue": null,
+      "gesture-over-named-feeling": null
+    },
+    "after": {
+      "reflection-one-line-after-dialogue": {
+        "text": "When the character's own thought follows a spoken exchange, keep it to one short line that lands on the moment and stop. Do not list supporting evidence or close the thought with a conclusion about what the character will do.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "So he would wait. He could wait.",
+            "after": "He looked out the window. That was the polite thing to do."
+          }
+        ]
+      },
+      "gesture-over-named-feeling": {
+        "text": "Show emotion through a physical gesture or small action placed at the moment it happens. Keep comparisons plain and out of the narration's own voice.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "Her voice was even and clipped, the voice she used when she was reading a line she didn't like.",
+            "after": "She said it to the window, her thumb still on the edge of the phone."
+          }
+        ]
+      }
+    },
+    "at": "2026-12-26T15:58:11.536Z",
+    "take": 2,
+    "verdict": {
+      "kept": "optimized",
+      "tie": true,
+      "why": [
+        "Version A leans on explanatory interiority and sentimental summary, e.g. \"He had been dating her for about three weeks\" and \"So he would wait. He could wait.\" Version B stays in clipped, undercut dialogue and concrete surface detail, e.g. \"You look like something the tide left behind\" and \"Did you eat breakfast?\", which matches the reference's dry banter and restraint more closely.",
+        "The reference uses brisk, dialogue-driven scenes with concrete, slightly comic banter and an economical narrator; Version B matches this more closely, with quick exchanges like \"You're early,\" \"You're late\" and playful jabs such as \"You have a stupid face, and it's getting worse.\" Version A is more lyrical and atmospheric, with long descriptive stretches (\"The rain had started before dawn and hadn't bothered to stop\") that feel less like the reference's brisk, joking rhythm, though both share the same sparse, unexplained handling of Mai's wrist."
+      ]
+    }
+  },
+  {
+    "id": "o002",
+    "scene": "ch01/s02",
+    "reviewed": 1,
+    "mode": "optimize",
+    "comments": [],
+    "description": [
+      {
+        "what": "Dialogue carries the scene and is mostly unattributed or bare: lines stand alone with a short tag or none, so exchanges move quickly and the rhythm of back-and-forth does the work of scene-setting.",
+        "quote": "“Futaba, you think I’m an idiot, right?”\n\n“No.”"
+      },
+      {
+        "what": "Banter is sharp and teasing, with characters pushing each other and answering questions with jabs; the humor comes from a character refusing the expected answer rather than from narration explaining the joke.",
+        "quote": "“I’m not into scat, so at… (17 words)"
+      },
+      {
+        "what": "Narration between lines is short and physical, placing a gesture or small action (sipping, filling a beaker, reaching into a bag) so the speaker has something to do while talking, and the action often lands the beat.",
+        "quote": "Rio impassively took a sip of coffee."
+      },
+      {
+        "what": "Sakuta's inner reaction is given in brief, wry narration that undercuts the moment with a joke or a self-aware observation, keeping his voice close to the reader without over-explaining.",
+        "quote": "Honestly, he was more than willing… (19 words)"
+      },
+      {
+        "what": "Science and exposition are dramatized as conversation: explanations are broken up by interruptions, sarcasm, and Sakuta's misreadings, and the logic is tested rather than simply delivered, so the reader learns the idea alongside him.",
+        "quote": "“So is the cat alive or… (22 words)"
+      },
+      {
+        "what": "Narration links the mystery to the immediate scene by turning a line of theory into a question about Mai, so each explanation feeds back into the central puzzle, ending on an unresolved thought rather than a conclusion.",
+        "quote": "But this also didn’t quite match… (13 words)"
+      },
+      {
+        "what": "Emotional moments are handled with restraint: a character's struggle is shown through small physical details and what is not said, and the narration offers little consolation, leaving the feeling in the gap.",
+        "quote": "There was no comfort Sakuta could… (21 words)"
+      },
+      {
+        "what": "Scene transitions are plain and practical, using time stamps, clock readings, or logistics (a manager shouting, a store closing hour) to move the action forward without ceremony.",
+        "quote": "It was six in the evening… (10 words)"
+      },
+      {
+        "what": "Sensory and romantic detail is brief and understated, with a closing image or line that lingers on closeness or tension rather than describing feeling directly.",
+        "quote": "Mai was tall enough that her… (22 words)"
+      },
+      {
+        "what": "Interior curiosity is stated as a plain question the narration keeps returning to, so the mystery is framed as Sakuta's working problem, with his reasoning shown step by step.",
+        "quote": "What he wanted to know was… (13 words)"
+      }
+    ],
+    "findings": [
+      {
+        "author": "Narration between lines is short and physical, placing a gesture or small action so the speaker has something to do while talking, and the action often lands the beat.",
+        "authorQuote": "Rio impassively took a sip of coffee.",
+        "take": "Physical beats are present but often trail a clause of explanation or interior gloss, e.g. the bag hanging 'the way a bag hangs when someone has only just stood up and meant to come back.'",
+        "takeQuote": "Her bag hung from the back of the chair by its strap, the way a bag hangs when someone has only just stood up and meant to come back."
+      },
+      {
+        "author": "Emotional moments are handled with restraint: a character's struggle is shown through small physical details and what is not said, and the narration offers little consolation, leaving the feeling in the gap.",
+        "authorQuote": "There was no comfort Sakuta could… (21 words)",
+        "take": "The take explains the feeling after the gesture, stating Sakuta's reasoning about the empty seat and what it means for Mai.",
+        "takeQuote": "It was the only sign she had come in at all."
+      },
+      {
+        "author": "Sakuta's inner reaction is given in brief, wry narration that undercuts the moment with a joke or a self-aware observation.",
+        "authorQuote": "Honestly, he was more than willing… (19 words)",
+        "take": "Sakuta's interior beats are earnest and grave throughout; there is no wry undercut on the hallway or the stairs.",
+        "takeQuote": "Sakuta stood where he was. She had asked him not to walk her to class, and he hadn't. He hadn't walked her anywhere."
+      },
+      {
+        "author": "Dialogue carries the scene and is mostly unattributed or bare, so exchanges move quickly and the rhythm of back-and-forth does the work of scene-setting.",
+        "authorQuote": "“Futaba, you think I’m an idiot, right?”\n\n“No.”",
+        "take": "Exchanges with Yuuma are well paced, but the take gives long unbroken narration blocks in the classroom and hallway, which slow the scene.",
+        "takeQuote": "The teacher came in with the attendance sheet and a stack of worksheets, and the room went quiet in the usual way. Sakuta copied the date onto his notebook and kept his eyes on the board."
+      }
+    ],
+    "edits": [
+      {
+        "op": "set",
+        "name": "reflection-one-line-after-dialogue",
+        "item": {
+          "text": "When the character's own thought follows a spoken exchange, keep it to one short line that lands on the moment and stop. Do not list supporting evidence or close the thought with a conclusion about what the character will do. Let a physical beat carry the feeling and stop there, without explaining what the beat means.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "Sakuta had nothing to check. He sat with his pencil and listened to the windsurfers' voices carrying up from the beach, a thin sound through the glass.",
+              "after": "Sakuta sat with his pencil. Out past the glass, the windsurfers were calling to each other."
+            },
+            {
+              "before": "It was the only sign she had come in at all.",
+              "after": "Her bag hung from the chair."
+            }
+          ]
+        },
+        "why": "The take ends its beats with explanation or a restated conclusion after the physical image; the author lets the gesture stand alone and moves on."
+      }
+    ],
+    "prior": {
+      "reflection-one-line-after-dialogue": {
+        "text": "When the character's own thought follows a spoken exchange, keep it to one short line that lands on the moment and stop. Do not list supporting evidence or close the thought with a conclusion about what the character will do.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "So he would wait. He could wait.",
+            "after": "He looked out the window. That was the polite thing to do."
+          }
+        ]
+      }
+    },
+    "after": {
+      "reflection-one-line-after-dialogue": {
+        "text": "When the character's own thought follows a spoken exchange, keep it to one short line that lands on the moment and stop. Do not list supporting evidence or close the thought with a conclusion about what the character will do. Let a physical beat carry the feeling and stop there, without explaining what the beat means.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "Sakuta had nothing to check. He sat with his pencil and listened to the windsurfers' voices carrying up from the beach, a thin sound through the glass.",
+            "after": "Sakuta sat with his pencil. Out past the glass, the windsurfers were calling to each other."
+          },
+          {
+            "before": "It was the only sign she had come in at all.",
+            "after": "Her bag hung from the chair."
+          }
+        ]
+      }
+    },
+    "at": "2026-12-26T16:03:43.226Z",
+    "take": 2,
+    "verdict": {
+      "kept": "original",
+      "why": [
+        "Version A's prose is spare and restrained, with clean stage-like beats such as \"He didn't ask to see the phone\" and a short, controlled ending, which matches the reference's brisk, understated narration. Version B leans into more interior rumination and repetition (\"He had kept his distance on the coast road. He had kept it at the shoe lockers.\") and longer reflective sentences, which is less like the reference's economical dialogue-forward rhythm.",
+        "Version A leans on lyrical, scene-level imagery and interior reflection, such as \"It was like hearing a conversation through a wall\" and \"Her bag hung from the back of the chair... as if she'd meant to come right back.\" Version B is sparser and drier, with more clipped dialogue and rhythmic repetition, as in \"Nobody wanted you back.\" Those traits sit closer to the reference's brisk banter and light, economical narration, which moves quickly through dialogue and gives little interior commentary."
+      ]
+    },
+    "reverted": {
+      "at": "2026-12-26T16:04:23.307Z",
+      "by": "auto",
+      "why": "the comparer preferred the original take in both orders"
+    }
+  },
+  {
+    "id": "o003",
+    "scene": "ch01/s03",
+    "reviewed": 1,
+    "mode": "optimize",
+    "comments": [],
+    "description": [
+      {
+        "what": "Narration is short and clipped, built from fragments and one-line paragraphs that land a beat at a time, such as a bare action or a single observation, so the pacing stays light and quick.",
+        "quote": "Sakuta worked until nine, then stopped… (14 words)"
+      },
+      {
+        "what": "Dialogue runs as rapid exchanges with little or no tag, each line answering the last and often turning it into a joke, so the talk carries the scene and the reader hears who is speaking from the rhythm alone.",
+        "quote": "“You sound like the misguided wife… (12 words)"
+      },
+      {
+        "what": "Characters trade teasing insults and deadpan one-liners, and the banter reveals warmth and attraction under the ribbing rather than stating feelings outright.",
+        "quote": "“Standing up should solve the problem… (11 words)"
+      },
+      {
+        "what": "Narration tracks the protagonist's inner reaction in wry, self-aware asides that undercut or sharpen a moment, adding a comic commentary on what he notices and feels.",
+        "quote": "Sakuta wondered why he found it… (20 words)"
+      },
+      {
+        "what": "Physical gestures and small actions stand in for emotion, such as a hand on the head, a shove, or a grab of a sleeve, and they carry as much meaning as the spoken lines.",
+        "quote": "Sakuta put a hand on her… (11 words)"
+      },
+      {
+        "what": "Scenes open by placing the moment in concrete time, place, or routine, often with a short setting line, then move straight into the action without lengthy description.",
+        "quote": "It was six in the evening… (10 words)"
+      },
+      {
+        "what": "Descriptions of people are brief and selective, picking a few telling details such as clothing, makeup, or posture and letting them suggest character and mood.",
+        "quote": "Her natural makeup didn’t call attention to itself."
+      },
+      {
+        "what": "Moments end on a punchline, a wry reversal, or an abrupt cut, so each beat closes with a small sting or laugh rather than a summary.",
+        "quote": "“Don’t sweat it, man.”"
+      },
+      {
+        "what": "The narration often explains a character's reasoning or situation in plain, conversational sentences that feel like the protagonist talking to himself, with rhetorical questions and mock-serious asides.",
+        "quote": "What was there even to forget?"
+      },
+      {
+        "what": "Emotional beats are handled through understatement and a grounded tone, with sincerity surfacing briefly between jokes before the scene moves on.",
+        "quote": "He stood by his choices."
+      }
+    ],
+    "findings": [
+      {
+        "author": "Narration reports the moment in clipped fragments and one-line beats, each landing a small sting or laugh before moving on",
+        "authorQuote": "Sakuta worked until nine, then stopped… (14 words)",
+        "take": "Paragraphs run long and layered, with multi-clause sentences of atmosphere (rain, shop signs, the ring on the table) stacked before the action resumes, so the pace slows.",
+        "takeQuote": "She was looking out at the street, where the rain had started again and turned the shop signs into smears of color."
+      },
+      {
+        "author": "Narration tracks the protagonist's inner reaction in wry, self-aware asides that undercut the moment",
+        "authorQuote": "Sakuta wondered why he found it… (20 words)",
+        "take": "Interior commentary is earnest and heavy, explaining Sakuta's memory of Kaede and his restraint at length, with no comic undercut.",
+        "takeQuote": "He did not say that. He couldn't say what it was, and he didn't want to hear himself guess out loud at her in a restaurant with the rain coming down outside."
+      },
+      {
+        "author": "Emotion carried by a small physical action, with the narration moving on rather than explaining it",
+        "authorQuote": "“Standing up should solve the problem… (11 words)",
+        "take": "Gestures are followed by explanation of what they mean, such as the towel beat ending on a summarizing image and a restated mood.",
+        "takeQuote": "Nobody in the booth moved to answer it."
+      }
+    ],
+    "edits": [
+      {
+        "op": "set",
+        "name": "reflection-one-line-after-dialogue",
+        "item": {
+          "text": "When the character's own thought follows a spoken exchange, keep it to one short line with a wry or self-aware edge that lands on the moment and stop. Let the thought undercut or sharpen what was just said rather than explain its weight.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "He did not say that. He couldn't say what it was, and he didn't want to hear himself guess out loud at her in a restaurant with the rain coming down outside.",
+              "after": "He didn't say it. Saying it out loud in a restaurant didn't seem like much of a plan."
+            }
+          ]
+        },
+        "why": "The take's interior beats are long, earnest explanations; the author uses one wry aside that undercuts the moment and ends there."
+      }
+    ],
+    "prior": {
+      "reflection-one-line-after-dialogue": {
+        "text": "When the character's own thought follows a spoken exchange, keep it to one short line that lands on the moment and stop. Do not list supporting evidence or close the thought with a conclusion about what the character will do.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "So he would wait. He could wait.",
+            "after": "He looked out the window. That was the polite thing to do."
+          }
+        ]
+      }
+    },
+    "after": {
+      "reflection-one-line-after-dialogue": {
+        "text": "When the character's own thought follows a spoken exchange, keep it to one short line with a wry or self-aware edge that lands on the moment and stop. Let the thought undercut or sharpen what was just said rather than explain its weight.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "He did not say that. He couldn't say what it was, and he didn't want to hear himself guess out loud at her in a restaurant with the rain coming down outside.",
+            "after": "He didn't say it. Saying it out loud in a restaurant didn't seem like much of a plan."
+          }
+        ]
+      }
+    },
+    "at": "2026-12-26T16:08:15.031Z",
+    "take": 2,
+    "verdict": {
+      "kept": "optimized",
+      "tie": true,
+      "why": [
+        "Version A keeps a steadier, more restrained narration with fewer quips and sharper concrete beats, like \"Mai didn't move, and he didn't either,\" which is closer to the reference's measured pacing. Version B leans on more explicit banter and commentary such as \"Loitering's a crime now?\" and adds extra self-explaining interiority, which reads less like the reference's brisk, light-touch dialogue and scene-setting.",
+        "Version A's dialogue is quick and dry, with tidy observational beats like \"Ask the manager.\" and lines like \"A waiter in a movie gets to say something cutting,\" closer to the reference's banter. Version B leans more on explanatory interiority and softer phrasing (\"He had seen this before. He had sat on the edge of a bed...\"), and its exposition about Kaede runs longer than the reference's terse, unsentimental narration."
+      ]
+    }
+  },
+  {
+    "id": "o004",
+    "scene": "ch01/s04",
+    "reviewed": 1,
+    "mode": "optimize",
+    "comments": [],
+    "description": [
+      {
+        "what": "Dialogue carries most of the scene and is clipped and quick, with short exchanges where each line answers or jabs the previous one, so the characters' tension shows in the back-and-forth rather than in narration.",
+        "quote": "“You’re so uncute,” she said."
+      },
+      {
+        "what": "Banter runs on teasing and reversal: a line is met with a counter-jab, and the exchange ends on a neat sting instead of a resolution.",
+        "quote": "“You’re surprisingly frisky.”"
+      },
+      {
+        "what": "Narration between lines is brief and physical, placing a gesture or a glance right after a spoken line so the reader sees the reaction without an explanation of feeling.",
+        "quote": "She flicked a finger, scrolling past… (10 words)"
+      },
+      {
+        "what": "Interior observation appears as a single dry aside that comments on the moment with wry detachment, adding a second register to the scene.",
+        "quote": "This was a habit Sakuta usually… (9 words)"
+      },
+      {
+        "what": "Speech tags are sparse and often replaced by action beats, and lines frequently stand alone as a bare question or statement, which keeps the rhythm fast.",
+        "quote": "“Mm?” She didn’t look up from her phone."
+      },
+      {
+        "what": "Physical comedy and small embarrassments are described concretely, with the narrator noting odd details such as a gesture or a stomach growl, which adds humor through specificity.",
+        "quote": "He clapped his hands together. Then… (11 words)"
+      },
+      {
+        "what": "Emotional turns are grounded in a character's visible change, such as a face, a grip or a stare, instead of stated feelings, so the shift is read from the body.",
+        "quote": "Mai’s cold stare was downright unnerving."
+      },
+      {
+        "what": "Reflective passages move from a concrete memory or fact to a plain general truth stated in short declaratives, which gives weight to the moment without heavy description.",
+        "quote": "Being lonely wasn’t the worst thing… (16 words)"
+      },
+      {
+        "what": "Sentences in reflection are short and matter-of-fact, with fragments used for emphasis and a plain tone that lets emotional weight come from the content.",
+        "quote": "Only the results remained."
+      },
+      {
+        "what": "Scenes open on a concrete setting or action and close on a small beat, such as a line of dialogue or a transitional movement, rather than on a summarizing thought.",
+        "quote": "The train stopped at Kamakura High School Station."
+      },
+      {
+        "what": "Characterization comes through speech habits and reactions: one character teases with mock-formal or exaggerated phrasing, while another answers with a flat rebuttal, and each voice stays distinct.",
+        "quote": "“Yes, Your Majesty.”"
+      }
+    ],
+    "findings": [
+      {
+        "author": "Dialogue is clipped and quick, with short exchanges where each line answers or jabs the previous one, so tension shows in the back-and-forth.",
+        "authorQuote": "“You’re so uncute,” she said.",
+        "take": "Kaede delivers long, explanatory speeches with several sentences of physical description and mechanism, so the exchange slows into a monologue.",
+        "takeQuote": "It always starts with the pain. Like something's pressing on the spot from the inside. And then you look down and there it is."
+      },
+      {
+        "author": "Reflection moves from a concrete fact to a short plain truth in short declaratives, with fragments for weight.",
+        "authorQuote": "Only the results remained.",
+        "take": "Interior reflection runs on in long, clause-stacked sentences that list the things the character thinks about, which explains the weight instead of letting it land.",
+        "takeQuote": "He thought about the sea, and his phone at the bottom of it, and how useful that thing would be right now if he still had it."
+      },
+      {
+        "author": "Scenes close on a small beat such as a line of dialogue or a transitional movement, not on a summarizing thought.",
+        "authorQuote": "The train stopped at Kamakura High School Station.",
+        "take": "The scene's last paragraph ends on a summarizing thought about what he must do, rather than on a physical beat.",
+        "takeQuote": "the knowledge that he would have to walk across the street and knock."
+      }
+    ],
+    "edits": [
+      {
+        "op": "set",
+        "name": "clipped-banter-with-a-sting",
+        "item": {
+          "text": "Let dialogue run in short lines where each speaker answers or jabs the last one. Keep any one spoken line to a few words or a single sentence, and let a gesture between lines carry the feeling. End an exchange on a short sting, not on a resolution or a full explanation.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "\"I didn't say you had to be there every night. I said someone.\" She met his eyes. \"And you're not going to tell her to stop reading the way you'd tell someone to stop eating sugar. You're going to take her phone away. Or get her away from the thing that's showing it to her. That's the only way it stops.\"",
+              "after": "\"Every night?\" she said. \"Someone. Not you, necessarily.\" She tapped the cat's back, once. \"Don't make it a whole thing.\""
+            }
+          ]
+        },
+        "why": "The take's dialogue turns into monologues explaining mechanism, the opposite of the author's quick jab-and-sting rhythm."
+      }
+    ],
+    "prior": {
+      "clipped-banter-with-a-sting": null
+    },
+    "after": {
+      "clipped-banter-with-a-sting": {
+        "text": "Let dialogue run in short lines where each speaker answers or jabs the last one. Keep any one spoken line to a few words or a single sentence, and let a gesture between lines carry the feeling. End an exchange on a short sting, not on a resolution or a full explanation.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "\"I didn't say you had to be there every night. I said someone.\" She met his eyes. \"And you're not going to tell her to stop reading the way you'd tell someone to stop eating sugar. You're going to take her phone away. Or get her away from the thing that's showing it to her. That's the only way it stops.\"",
+            "after": "\"Every night?\" she said. \"Someone. Not you, necessarily.\" She tapped the cat's back, once. \"Don't make it a whole thing.\""
+          }
+        ]
+      }
+    },
+    "at": "2026-12-26T16:11:51.989Z",
+    "take": 2,
+    "verdict": {
+      "kept": "optimized",
+      "why": [
+        "Version A leans on long, reflective interior description and lyrical images like \"the glass was cool\" and \"a warm sack of flour,\" which drift from the reference's brisk, dialogue-forward texture. Version B keeps the reference's tight exchanges and light, clipped narration, such as \"Nasuno got the fish, so don't ask\" and \"Kaede's hand stopped moving on the cat's back,\" which match the reference's rhythm and comic undercutting more closely.",
+        "Version A stays on the reference's plain, declarative narration with restrained dialogue tags and few flourishes, such as \"He hadn't meant to say that last part. It came out flat, like he was reading it off a card.\" Version B leans more on lyrical imagery and repeated atmospheric beats, such as \"the building stood with its windows dark, one floor stacked over another, each square the same as the next,\" and its banter (\"You're a dishwasher with a name tag\") is more playful than the reference's clipped, witty exchanges. A's terse, grounded rhythm and short quoted dialogue match the reference's style more closely."
+      ]
+    }
+  },
+  {
+    "id": "o005",
+    "scene": "ch01/s05",
+    "reviewed": 1,
+    "mode": "optimize",
+    "comments": [],
+    "description": [
+      {
+        "what": "Narration is close third person, lightly comic and interior. Sakuta's reactions are reported as quick thoughts that undercut the dialogue, e.g. he is dejected while waiting and then makes a joke, so the narration keeps adding a private layer beneath what is said aloud.",
+        "quote": "He mostly thought she was sexy… (9 words)"
+      },
+      {
+        "what": "Dialogue is clipped and bantering, with short lines that volley back and forth. Each reply turns the previous line into a small jab or tease, so the exchange reads as play rather than information.",
+        "quote": "“Clearly, we’re learning what you think of me.”"
+      },
+      {
+        "what": "Physical detail is concrete and observed, often with a small comic or romantic note. Clothing, posture and gestures are described precisely, which grounds the emotion in the body.",
+        "quote": "A long-sleeve blouse with a… (12 words)"
+      },
+      {
+        "what": "Scenes open on a plain action or setting line and close on a short, deflating or tender beat, often a single line of dialogue or a sensory image. The ending leaves a little tension or warmth rather than resolving the point.",
+        "quote": "“Why does it sound like you’re… (12 words)"
+      },
+      {
+        "what": "Emotional stakes are carried by restrained interior admissions set among the jokes. A serious thought appears briefly and plainly, then the narration returns to lightness, which keeps the weight without heavy sentiment.",
+        "quote": "Being lonely wasn’t the worst thing… (16 words)"
+      },
+      {
+        "what": "Reflection moves through short declarative paragraphs that build a point step by step, often ending on a single-line resolution. This gives the quiet passages a measured, contemplative rhythm.",
+        "quote": "But a year had gone by… (13 words)"
+      },
+      {
+        "what": "Characters speak with distinct voices: Mai is sharp, formal and withholding, using ironic phrasing and cold sarcasm, while Sakuta is self-deprecating and evasive, deflecting with humor. Their contrast creates the friction that drives the flirtation.",
+        "quote": "“Okay, now you’re just being creepy… (9 words)"
+      },
+      {
+        "what": "Exposition about the wider situation arrives through the characters' dialogue and small observed facts, not through summary. Background is revealed in pieces, with uncertainty and realism rather than tidy explanation.",
+        "quote": "Strictly speaking, she couldn’t leave the house."
+      },
+      {
+        "what": "Sensory and atmospheric touches, such as the smell, breath, train views and the sea, set mood briefly between the exchanges. They are kept short and tied to the characters' attention.",
+        "quote": "He could feel her breath on… (11 words)"
+      }
+    ],
+    "findings": [
+      {
+        "author": "Narration reports Sakuta's reactions as quick, undercutting private thoughts that keep a comic layer under the spoken line",
+        "authorQuote": "He mostly thought she was sexy… (9 words)",
+        "take": "Interior beats are mostly long, atmospheric or grave (the lobby cold, the blind coming down, Kaede's voice), with little quick wry undercut after the dialogue. The only lighter beat is near the end, and it is a tidy closing thought.",
+        "takeQuote": "He was holding the jacket instead. It would have to do."
+      },
+      {
+        "author": "Dialogue is clipped volleys where each reply jabs or teases the last, reading as play rather than information",
+        "authorQuote": "“Okay, now you’re just being creepy… (9 words)",
+        "take": "Exchanges are mostly informational questions and answers (\"What were you reading?\" / \"Everything.\"), and the banter is thin. Mai's sting appears once, then the talk turns to explanation.",
+        "takeQuote": "\"You're hurting my pride. That's different.\""
+      },
+      {
+        "author": "Scenes close on a short deflating or tender beat, often a single line of dialogue, leaving a little warmth or tension",
+        "authorQuote": "“Why does it sound like you’re… (12 words)",
+        "take": "The scene closes on a reflective, self-summing line that resolves the thought about the tape rather than leaving a spoken sting.",
+        "takeQuote": "He was holding the jacket instead. It would have to do."
+      }
+    ],
+    "edits": [
+      {
+        "op": "set",
+        "name": "clipped-banter-with-a-sting",
+        "item": {
+          "text": "Let dialogue run in short volleys where each reply jabs, teases or deflects the last line instead of answering it plainly. Keep spoken lines to a few words, let one gesture sit between them, and end the exchange on a short sting or a tease in the speaker's voice, not on a line that sums up what it meant.",
+          "for": [
+            "writer"
+          ],
+          "nearTask": false,
+          "required": false,
+          "priority": 0,
+          "examples": [
+            {
+              "before": "\"What were you reading?\" he asked.\n\n\"Everything.\"",
+              "after": "\"What were you reading?\"\n\n\"Everything. Don't look so worried, it's not like I'm reading your mail.\""
+            },
+            {
+              "before": "\"You're hurting my pride. That's different.\"",
+              "after": "\"Careful, younger boy.\"\n\n\"Tell me if I'm hurting you.\"\n\n\"Only my pride. Keep going.\""
+            }
+          ]
+        },
+        "why": "The take's dialogue answers questions plainly and ends on explanation; the author's exchanges volley jabs and end on a sting. This rule already exists, so it is changed by name."
+      }
+    ],
+    "prior": {
+      "clipped-banter-with-a-sting": {
+        "text": "Let dialogue run in short lines where each speaker answers or jabs the last one. Keep any one spoken line to a few words or a single sentence, and let a gesture between lines carry the feeling. End an exchange on a short sting, not on a resolution or a full explanation.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "\"I didn't say you had to be there every night. I said someone.\" She met his eyes. \"And you're not going to tell her to stop reading the way you'd tell someone to stop eating sugar. You're going to take her phone away. Or get her away from the thing that's showing it to her. That's the only way it stops.\"",
+            "after": "\"Every night?\" she said. \"Someone. Not you, necessarily.\" She tapped the cat's back, once. \"Don't make it a whole thing.\""
+          }
+        ]
+      }
+    },
+    "after": {
+      "clipped-banter-with-a-sting": {
+        "text": "Let dialogue run in short volleys where each reply jabs, teases or deflects the last line instead of answering it plainly. Keep spoken lines to a few words, let one gesture sit between them, and end the exchange on a short sting or a tease in the speaker's voice, not on a line that sums up what it meant.",
+        "for": [
+          "writer"
+        ],
+        "nearTask": false,
+        "required": false,
+        "priority": 0,
+        "examples": [
+          {
+            "before": "\"What were you reading?\" he asked.\n\n\"Everything.\"",
+            "after": "\"What were you reading?\"\n\n\"Everything. Don't look so worried, it's not like I'm reading your mail.\""
+          },
+          {
+            "before": "\"You're hurting my pride. That's different.\"",
+            "after": "\"Careful, younger boy.\"\n\n\"Tell me if I'm hurting you.\"\n\n\"Only my pride. Keep going.\""
+          }
+        ]
+      }
+    },
+    "at": "2026-12-26T16:17:24.128Z",
+    "take": 2,
+    "verdict": {
+      "kept": "original",
+      "why": [
+        "The reference uses clipped, dialogue-driven scenes with light, teasing banter and sparse physical description, and it often ends on a dry line of dialogue. Version A stays closer to that: it keeps exposition short and restrained, as in \"He was holding the jacket instead. It would have to do.\" Version B piles on more interiority and lingering sensory detail, such as \"Warm wetness spread under his palm,\" and its ending is more lyrical than the reference's.",
+        "The reference favors brisk, dialogue-driven scenes with light comic banter and sparse interiority, and Version A leans into heavy, lyrical interiority (\"He had heard that sentence before, in a different voice...\") and long reflective paragraphs. Version B is closer in its clipped dialogue and restrained narration (\"\"Don't look at it,\" she said. Her voice was steady\") and its teasing exchanges like \"Careful, younger boy.\""
+      ]
+    },
+    "reverted": {
+      "at": "2026-12-26T16:18:24.308Z",
+      "by": "auto",
+      "why": "the comparer preferred the original take in both orders"
+    }
+  }
+]

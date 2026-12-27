@@ -1,6 +1,6 @@
 # kaede-stage-d
 
-Three runs: run 1; run 2, after the reviewer fix; run 3, where a split vote keeps the new take.
+Five runs: run 1; run 2, after the reviewer fix; run 3, where a split vote keeps the new take; runs 4 and 5, where the reviewer describes the author before it reads the take (run 4 was cut short, run 5 is the full chapter).
 
 ## Run 1
 
@@ -61,3 +61,40 @@ The same experiment at commit 40cac1c (a split vote is a tie that keeps the new 
 | s07 | o007 kept, tie | B / B |
 
 s03 and s06 were written again after the record keeper found contradictions, so their compared takes are not the text in the chapter.
+
+## Run 4 (cut short)
+
+The same experiment at commit d57d123 (the reviewer describes the author's passages in a call without the take, then reviews the take against that; a rule that restates one in force is sent back), `cli:haiku`, $0, 2026-12-26. Same starting profiles.
+
+The computer went to sleep during scene 5, and on waking the run stopped at its 6,720-second deadline. It has 5 of 7 scenes, so it was not read and is not a verdict on the change. Kept as history.
+
+- `run-4.md`, `run-4.json`, `run-4-behaviour.md`, `run-4-optimize.json`: as for the other runs.
+
+**Optimize.** 5 commits in 5 scenes: s01 kept (tie), s02 reverted, s03 kept (tie), s04 kept (win), s05 reverted.
+
+## Run 5
+
+The full chapter at the same commit, `cli:haiku`, $0, 2026-12-26 16:05 to about 16:36, 30 minutes. Same starting profiles.
+
+The computer slept again during the last call, the record keeper's check of s07's rewritten take. The chapter text was already complete; that one take was not checked for contradictions and the state was not updated after it. The run's own clock (to 21:47) includes the sleep.
+
+- `run-5.md`, `run-5.json`, `run-5-behaviour.md`: as written by the run.
+- `run-5-optimize.json`: the work's `log/optimize.json`. Book quotes over 8 words, in the findings and in `description`, are cut to their first 6 words plus a word count.
+- `run-5-read-standin.md`, `run-5-read-blind-1.md`, `run-5-read-blind-2.md`: the reads, isolated as in runs 2 and 3.
+
+**Optimize.** 7 commits in 7 scenes: 4 kept (all ties), 3 reverted.
+
+| Scene | Optimize | Comparer, original first / new take first |
+|---|---|---|
+| s01 | o001 kept, tie | B / B |
+| s02 | o002 kept, tie | B / B |
+| s03 | o003 reverted | A / B: the original both times |
+| s04 | o004 reverted | A / B: the original both times |
+| s05 | o005 kept, tie | A / A |
+| s06 | o006 reverted | A / B: the original both times |
+| s07 | o007 kept, tie | A / A |
+
+- s04, s05 and s07 were written again after the record keeper found contradictions, so their compared takes are not the text in the chapter.
+- No rule was sent back for restating one in force, in either run: the reviewer changed rules by name instead. Five of run 5's seven commits rewrite `narration-dry-aside-between-lines`.
+- That rule began (o001) as "one brief, dry observation or deadpan reaction that undercuts what was just said" and ended (o007) as "a single short fragment or one plain physical detail, with no reflection on the line before it".
+- The opening lines the readers quote as the author's narrator or banter ("which he decided was not technically following", "Technically, the platform has two sides", "Very convenient for her", "a golden retriever") are in s01's take 2, written under o001, and not in its take 1. The comparer's vote between those two takes was a split.

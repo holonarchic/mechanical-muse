@@ -1,0 +1,26 @@
+{
+  "run": 5,
+  "model": "cli:haiku",
+  "work": "kaede-stage-d-run-5",
+  "profiles": "2bcba822e923",
+  "optimize": "optimize auto: 7 commit(s), 4 kept",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05",
+    "ch01/s06",
+    "ch01/s07"
+  ],
+  "words": 9498,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.19854864568390854,
+  "longestSharedRun": {
+    "words": 7,
+    "run": "was at the end of the hall"
+  },
+  "flags": 28,
+  "spent": 0,
+  "at": "2026-12-26T23:05:56.500Z"
+}

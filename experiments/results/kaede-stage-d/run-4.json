@@ -1,0 +1,25 @@
+{
+  "run": 4,
+  "model": "cli:haiku",
+  "work": "kaede-stage-d-run-4",
+  "profiles": "2bcba822e923",
+  "optimize": "optimize auto: 5 commit(s), 3 kept",
+  "scenes": [
+    "ch01/s01",
+    "ch01/s02",
+    "ch01/s03",
+    "ch01/s04",
+    "ch01/s05"
+  ],
+  "words": 6833,
+  "benchmarkWords": 11851,
+  "lengthOff": -0.4234241836131972,
+  "longestSharedRun": {
+    "words": 6,
+    "run": "the seat in front of him"
+  },
+  "flags": 16,
+  "spent": 0,
+  "at": "2026-12-26T15:54:46.128Z",
+  "stopped": "6720s deadline reached"
+}
