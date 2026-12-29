@@ -13,6 +13,8 @@ Start with [README.md](README.md) (code map and commands), [GOAL.md](GOAL.md) (t
 - **Claude supplies no style.** Claude builds the harness and reads finished output. Its findings never become rules, comments or examples for the writer or reviewer (GOAL.md).
 - **Any book.** Harness changes must suit any book. No prompt, rule or code may name this book's characters, places or events.
 
+- **No pull requests.** Commit and push straight to `main` unless the user asks for a PR (the user, 2026-12-29).
+
 ## Where things go
 
 | What | Where |
